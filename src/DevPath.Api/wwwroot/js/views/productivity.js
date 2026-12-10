@@ -331,8 +331,23 @@ export async function renderProjects(container) {
 }
 
 function openProjectModal(existing, onSaved) {
+  const templates = [
+    { label: 'Beginner — Console Calculator CLI', name: 'Console Calculator CLI', tech: 'C#, .NET 10', desc: 'Interactive command-line calculator validating numeric input, handling division-by-zero cleanly, and keeping calculation history in a List<string>.' },
+    { label: 'Beginner — Student Records & Inventory CLI', name: 'Student & Inventory CLI', tech: 'C#, Collections, LINQ', desc: 'Menu-driven CLI managing student grades or product inventory using Dictionary<string, T>, records, and LINQ filtering.' },
+    { label: 'Early Backend — REST CRUD API with Validation', name: 'Validated Notes & Tasks REST API', tech: 'C#, ASP.NET Core, Swagger', desc: 'Clean ASP.NET Core Web API with separate Request/Response DTOs, DataAnnotations validation, RFC 7807 ProblemDetails, and accurate HTTP status codes.' },
+    { label: 'Intermediate — PostgreSQL + JWT RBAC Inventory API', name: 'Inventory & Orders Backend API', tech: 'C#, ASP.NET Core, EF Core, PostgreSQL, JWT, xUnit', desc: 'Authenticated multi-user backend persisted in PostgreSQL with EF Core migrations, ACID checkout transactions, RBAC + ownership checks, and xUnit integration tests.' },
+    { label: 'Advanced Capstone — Dockerized Multi-User Backend', name: 'Production Multi-User Backend Capstone', tech: 'C#, ASP.NET Core, PostgreSQL, Docker, GitHub Actions', desc: 'Complete deployed multi-user backend with JWT auth, per-user isolation, rate limiting, DB-aware /health checks, xUnit CI pipeline, and multi-stage Dockerfile.' }
+  ];
+
   openModal(existing ? 'Edit Project' : 'New Portfolio Project', `
     <form id="proj-form" class="form-stack">
+      ${!existing ? `
+        <label><span>Optional Progressive Project Blueprint (editable)</span>
+          <select id="proj-template-sel">
+            <option value="">Start from blank custom project...</option>
+            ${templates.map((t, i) => `<option value="${i}">${esc(t.label)}</option>`).join('')}
+          </select>
+        </label>` : ''}
       <label><span>Project Name</span><input type="text" name="name" required value="${esc(existing?.name || '')}" /></label>
       <label><span>Description</span><textarea name="description">${esc(existing?.description || '')}</textarea></label>
       <div class="form-row">
@@ -354,6 +369,14 @@ function openProjectModal(existing, onSaved) {
     </form>
   `, (body) => {
     body.querySelector('#m-cancel').addEventListener('click', closeModal);
+    body.querySelector('#proj-template-sel')?.addEventListener('change', (e) => {
+      const tpl = templates[Number(e.target.value)];
+      if (!tpl) return;
+      const form = body.querySelector('#proj-form');
+      form.querySelector('[name="name"]').value = tpl.name;
+      form.querySelector('[name="description"]').value = tpl.desc;
+      form.querySelector('[name="technologies"]').value = tpl.tech;
+    });
     body.querySelector('#proj-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -594,7 +617,7 @@ export async function renderSettings(container, onProfileUpdated) {
 
         <div style="margin-top:1.1rem;padding-top:0.9rem;border-top:1px solid var(--border)">
           <h4 class="small">Starter Curriculum Updates</h4>
-          <p class="small muted">Safely import newly authored DAYRO Academy starter lessons into any empty seeded modules without modifying or deleting your existing progress.</p>
+          <p class="small muted">Safely import the redesigned 6-stage DAYRO Academy starter curriculum and newly authored lessons alongside your existing courses without modifying or deleting any progress.</p>
           <button type="button" class="btn btn-secondary btn-sm" id="sync-starter-btn">Sync New Starter Lessons</button>
         </div>
       </section>

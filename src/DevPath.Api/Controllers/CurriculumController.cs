@@ -167,7 +167,7 @@ public class CurriculumController(
             var eval = tc is not null ? MasteryEvaluator.Evaluate(tc, rules, t.Lessons.Any(l => completedLessons.Contains(l.Id))) : null;
             return new TopicSummaryDto(
                 t.Id, t.ModuleId, t.Module.Title, t.Module.CourseId, t.Module.Course.Title,
-                t.Title, t.Description, t.Difficulty, t.EstimatedMinutes, t.SortOrder, t.IsRequired,
+                t.Title, t.Description, t.Difficulty, t.Tier, t.EstimatedMinutes, t.SortOrder, t.IsRequired,
                 t.Lessons.Count, t.Lessons.Count(l => completedLessons.Contains(l.Id)),
                 t.CodingExercises.Count, t.Assessments.Count,
                 eval?.EffectiveStage ?? CompetencyStage.NotStarted,
@@ -244,7 +244,7 @@ public class CurriculumController(
             return new AssessmentSummaryDto(
                 a.Id, a.CourseId, topic.Module.Course.Title, a.TopicId, topic.Title,
                 a.Title, a.Description, a.PassingScorePercent, a.TimeLimitMinutes,
-                a.QuestionCountToDraw, a.RandomizeQuestions, a.Questions.Count,
+                a.QuestionCountToDraw, a.RandomizeQuestions, a.IsDiagnosticPlacement, a.Questions.Count,
                 a.Attempts.Count, graded.Count > 0 ? graded.Max(g => g.ScorePercent) : null,
                 graded.Any(g => g.Passed));
         }).ToList();
@@ -252,7 +252,7 @@ public class CurriculumController(
         return Ok(new TopicDetailDto(
             topic.Id, topic.ModuleId, topic.Module.Title, topic.Module.CourseId, topic.Module.Course.Title,
             topic.Title, topic.Description, JsonHelpers.DeserializeStringList(topic.LearningObjectivesJson),
-            topic.Difficulty, topic.EstimatedMinutes, topic.SortOrder, topic.IsRequired,
+            topic.Difficulty, topic.Tier, topic.EstimatedMinutes, topic.SortOrder, topic.IsRequired,
             MasteryEvaluator.ResolveRules(topic.MasteryRulesJson, topic.Module.Course.DefaultMasteryRulesJson),
             topic.PersonalNotes, topic.RevisionSummaryMarkdown, prereqDtos, lessonDtos,
             topic.Resources.Select(r => new LearningResourceDto(r.Id, r.CourseId, r.TopicId, r.LessonId, r.Title, r.Provider, r.Url, r.ResourceType, r.RecommendationReason, r.IsRequired)).ToList(),
@@ -278,6 +278,7 @@ public class CurriculumController(
             Description = req.Description?.Trim() ?? string.Empty,
             LearningObjectivesJson = JsonHelpers.Serialize(req.LearningObjectives ?? []),
             Difficulty = req.Difficulty,
+            Tier = req.Tier,
             EstimatedMinutes = req.EstimatedMinutes,
             SortOrder = nextOrder,
             IsRequired = req.IsRequired,
@@ -322,6 +323,7 @@ public class CurriculumController(
         topic.Description = req.Description?.Trim() ?? string.Empty;
         topic.LearningObjectivesJson = JsonHelpers.Serialize(req.LearningObjectives ?? []);
         topic.Difficulty = req.Difficulty;
+        topic.Tier = req.Tier;
         topic.EstimatedMinutes = req.EstimatedMinutes;
         topic.SortOrder = req.SortOrder;
         topic.IsRequired = req.IsRequired;
@@ -540,7 +542,7 @@ public class CurriculumController(
         try
         {
             var eval = InteractivePayloadSanitizer.EvaluateKnowledgeCheck(sec.InteractivePayloadJson, req.SelectedIndex);
-            return Ok(new KnowledgeCheckResultDto(sec.Id, eval.IsCorrect, req.SelectedIndex, eval.CorrectIndex, eval.Explanation));
+            return Ok(new KnowledgeCheckResultDto(sec.Id, eval.IsCorrect, req.SelectedIndex, eval.CorrectIndex, eval.Feedback));
         }
         catch (ArgumentOutOfRangeException ex)
         {

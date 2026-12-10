@@ -127,9 +127,9 @@ public class MasteryAndRevisionUnitTests
     }
 
     [Fact]
-    public void InteractivePayloadSanitizer_StripsSecrets_AndEvaluatesServerSide()
+    public void InteractivePayloadSanitizer_StripsSecrets_AndEvaluatesServerSideWithGuidedFeedback()
     {
-        var raw = """{"prompt":"What is 2+2?","options":["3","4","5"],"correctIndex":1,"explanation":"2+2 equals 4."}""";
+        var raw = """{"prompt":"What is 2+2?","options":["3","4","5"],"correctIndex":1,"hint":"Count two pairs together carefully.","explanation":"2+2 equals 4."}""";
 
         var sanitized = InteractivePayloadSanitizer.StripSecrets(raw);
         using (var doc = System.Text.Json.JsonDocument.Parse(sanitized))
@@ -138,18 +138,24 @@ public class MasteryAndRevisionUnitTests
             Assert.Equal(3, doc.RootElement.GetProperty("options").GetArrayLength());
             Assert.False(doc.RootElement.TryGetProperty("correctIndex", out _));
             Assert.False(doc.RootElement.TryGetProperty("explanation", out _));
+            Assert.False(doc.RootElement.TryGetProperty("hint", out _));
         }
         Assert.DoesNotContain("correctIndex", sanitized, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("explanation", sanitized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Count two pairs", sanitized, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("equals 4", sanitized, StringComparison.OrdinalIgnoreCase);
 
+        // Wrong answer must guide toward reasoning WITHOUT revealing CorrectIndex
         var wrong = InteractivePayloadSanitizer.EvaluateKnowledgeCheck(raw, 0);
         Assert.False(wrong.IsCorrect);
-        Assert.Equal(1, wrong.CorrectIndex);
-        Assert.Equal("2+2 equals 4.", wrong.Explanation);
+        Assert.Null(wrong.CorrectIndex);
+        Assert.Equal("Count two pairs together carefully.", wrong.Feedback);
 
+        // Right answer confirms CorrectIndex and reveals full explanation
         var right = InteractivePayloadSanitizer.EvaluateKnowledgeCheck(raw, 1);
         Assert.True(right.IsCorrect);
+        Assert.Equal(1, right.CorrectIndex);
+        Assert.Equal("2+2 equals 4.", right.Feedback);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => InteractivePayloadSanitizer.EvaluateKnowledgeCheck(raw, 9));
     }

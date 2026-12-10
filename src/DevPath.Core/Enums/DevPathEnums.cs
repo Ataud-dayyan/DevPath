@@ -7,6 +7,13 @@ public enum DifficultyLevel
     Advanced = 3
 }
 
+public enum TopicTier
+{
+    Essential = 1,
+    Applied = 2,
+    Advanced = 3
+}
+
 public enum CourseStatus
 {
     NotStarted = 0,

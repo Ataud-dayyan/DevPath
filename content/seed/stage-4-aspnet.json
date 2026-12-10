@@ -1,0 +1,1056 @@
+{
+  "topics": [
+    {
+      "key": "s4-m01-t01",
+      "moduleKey": "s4-m01",
+      "title": ".NET Solutions, Multi-Project Structure & Kestrel Hosting",
+      "description": "Understand how professional ASP.NET Core backends are split into Core, Infrastructure, and Api projects and how Kestrel boots and listens for HTTP requests.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain the purpose of `.sln`, `.csproj`, and clean project references (Api -> Infrastructure -> Core)",
+        "Trace `WebApplication.CreateBuilder(args)` through `builder.Build()` and `app.Run()`",
+        "Explain Kestrel's role and how cloud hosts supply the listening port via environment variables"
+      ],
+      "revisionSummaryMarkdown": "A solution (`.sln`) groups multiple `.csproj` projects with strict one-way dependencies (Api -> Infrastructure -> Core) so domain rules stay independent of HTTP and database libraries. `WebApplication.CreateBuilder` wires configuration, logging, and DI; `app.Run()` starts Kestrel listening on configured URLs/PORT.",
+      "lessons": [
+        {
+          "title": "How a Real ASP.NET Core Backend Is Organized and Hosted",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Understand how professional ASP.NET Core backends are split into Core, Infrastructure, and Api projects and how Kestrel boots and listens for HTTP requests.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Moving Beyond Single-File Console Programs",
+              "contentMarkdown": "When you build a real backend API like DAYRO Academy, putting 4,000 lines of SQL, controllers, business rules, and tests into one `Program.cs` quickly becomes unmaintainable. Splitting a `.sln` into **3 focused projects** (`Core`, `Infrastructure`, `Api`) plus a `Tests` project gives you clean boundaries without over-engineering."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Clean Modular Monolith Dependency Flow",
+              "contentMarkdown": "Notice that arrows point strictly inward—`Core` has **zero** dependency on ASP.NET Core or PostgreSQL:",
+              "codeSnippet": "MyApp.Api  (Controllers, Middleware, Program.cs, Swagger)\n    |\n    +---> MyApp.Infrastructure  (EF Core DbContext, Migrations, External Services)\n    |         |\n    +---------+---> MyApp.Core  (Entities, DTOs, Enums, Pure Domain Logic)\n\nMyApp.Tests  ---> references Core, Infrastructure, and Api (for xUnit tests)",
+              "codeLanguage": "text"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Minimal ASP.NET Core Entry Point (`Program.cs`) in .NET 10",
+              "contentMarkdown": "Every ASP.NET Core app follows two phases: **1. Register services** (`builder.Services`), and **2. Build the HTTP pipeline** (`app.Use...` / `app.Map...`).",
+              "codeSnippet": "var builder = WebApplication.CreateBuilder(args);\n\n// Cloud hosts (Render, Fly.io, Cloud Run) inject PORT via env var\nvar port = Environment.GetEnvironmentVariable(\"PORT\");\nif (!string.IsNullOrWhiteSpace(port))\n    builder.WebHost.UseUrls($\"http://0.0.0.0:{port}\");\n\n// Phase 1: Register services into DI container\nbuilder.Services.AddControllers();\n\nvar app = builder.Build();\n\n// Phase 2: Configure HTTP request pipeline\napp.MapGet(\"/health\", () => Results.Ok(new { status = \"healthy\" }));\napp.MapControllers();\n\napp.Run();",
+              "codeLanguage": "csharp",
+              "expectedOutput": "Now listening on: http://localhost:5000\nGET /health -> 200 OK {\"status\":\"healthy\"}"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "What Happens Under the Hood",
+              "contentMarkdown": "- `WebApplication.CreateBuilder(args)` automatically loads `appsettings.json`, `appsettings.{Environment}.json`, User Secrets (in Development), environment variables, and command-line args, and registers the **Kestrel** web server.\n- **Kestrel** is ASP.NET Core's fast, cross-platform HTTP server written in C#. In production on Linux/cloud platforms, a reverse proxy (Render, Nginx, Cloudflare) terminates HTTPS and forwards HTTP to Kestrel on `0.0.0.0:$PORT`.\n- `app.Run()` blocks the main thread and keeps Kestrel serving requests until SIGTERM/Ctrl+C triggers graceful shutdown."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key .NET Hosting Terms",
+              "contentMarkdown": "- **Solution (`.sln`)**: Container file grouping related projects for builds and IDEs.\n- **Project (`.csproj`)**: XML manifest listing target framework (`net10.0`), NuGet packages, and project references.\n- **Kestrel**: The built-in cross-platform HTTP server powering ASP.NET Core.\n- **Reverse Proxy**: Front-facing edge server handling TLS certificates and forwarding requests to Kestrel."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Structure & Hosting Pitfalls",
+              "contentMarkdown": "- **Binding to `localhost` inside Docker/Cloud**: `http://localhost:8080` only accepts connections from inside the container itself; cloud containers MUST bind to `http://0.0.0.0:$PORT`.\n- **Circular project references**: `Core` must never reference `Api` or `Infrastructure`.\n- **Mutating `builder.Services` after `builder.Build()`**: The DI container is frozen once `Build()` runs."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Scaffold a Clean Multi-Project Solution Locally",
+              "contentMarkdown": "Run these exact commands in your terminal:\n```bash\ndotnet new sln -n BookShelf\ndotnet new classlib -n BookShelf.Core -o src/BookShelf.Core\ndotnet new webapi --use-controllers -n BookShelf.Api -o src/BookShelf.Api\ndotnet sln add src/BookShelf.Core src/BookShelf.Api\ndotnet add src/BookShelf.Api reference src/BookShelf.Core\ndotnet run --project src/BookShelf.Api\n```\nAdd a `/health` endpoint and test it with `curl` or your browser."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Clean Project Dependencies",
+              "contentMarkdown": "Recall why domain entities and pure calculation logic belong in a separate `Core` class library.",
+              "interactivePayload": {
+                "prompt": "In a 3-project solution (`Core`, `Infrastructure`, `Api`), which project reference is INVALID because it violates clean dependency direction?",
+                "options": [
+                  "Api -> Core",
+                  "Infrastructure -> Core",
+                  "Core -> Api",
+                  "Tests -> Api"
+                ],
+                "correctIndex": 2,
+                "hint": "Think about which layer is supposed to stay pure and reusable without knowing anything about HTTP controllers or Kestrel.",
+                "explanation": "`Core` is the innermost domain layer and must have zero dependencies on `Api` or `Infrastructure`. Having `Core -> Api` creates circular dependencies and couples business rules to HTTP."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Microsoft Learn — ASP.NET Core Fundamentals Overview",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide to WebApplicationBuilder, Kestrel, startup lifecycle, and hosting.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Build a Multi-Project Notes API Skeleton",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "instructionsMarkdown": "Create a 2-project solution (`Notes.Core` + `Notes.Api`) targeting `net10.0`. Define a `Note` record in `Notes.Core`, configure `PORT` environment variable support in `Program.cs`, and expose `GET /health` returning `{ status, utcTime, environment }`.",
+          "starterCode": "// In Notes.Core/Note.cs:\npublic sealed record Note(Guid Id, string Title, string Body, DateTime CreatedAtUtc);\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Solutions & Kestrel Hosting",
+        "description": "Verify your understanding of .NET Solutions, Multi-Project Structure & Kestrel Hosting",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What is Kestrel in ASP.NET Core?",
+            "explanationMarkdown": "Kestrel is ASP.NET Core's built-in, cross-platform HTTP web server.",
+            "options": [
+              {
+                "label": "An ORM for PostgreSQL",
+                "isCorrect": false
+              },
+              {
+                "label": "ASP.NET Core's built-in cross-platform HTTP web server",
+                "isCorrect": true
+              },
+              {
+                "label": "A JavaScript bundler",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why must a containerized ASP.NET Core API listen on `0.0.0.0:$PORT` instead of `localhost:5000`?",
+            "explanationMarkdown": "`localhost` only accepts loopback traffic inside the container; `0.0.0.0` binds all container network interfaces so the host proxy can reach it.",
+            "options": [
+              {
+                "label": "Because `localhost` rejects external traffic arriving from the cloud reverse proxy",
+                "isCorrect": true
+              },
+              {
+                "label": "Because Kestrel cannot use port 5000 on Linux",
+                "isCorrect": false
+              },
+              {
+                "label": "Because `0.0.0.0` automatically enables HTTPS certificates",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s4-m02-t01",
+      "moduleKey": "s4-m02",
+      "title": "Middleware Pipeline & HTTP Request Flow",
+      "description": "Master how ASP.NET Core processes every HTTP request through an ordered chain of middleware delegates and why middleware ordering prevents subtle bugs.",
+      "difficulty": "Intermediate",
+      "tier": "Essential",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Trace both the inbound (before `await next()`) and outbound (after `await next()`) middleware execution order",
+        "Order critical middleware accurately: Exception Handling, ForwardedHeaders, StaticFiles, Authentication, Authorization, Controllers",
+        "Write a clean custom middleware class that times requests or logs correlation IDs"
+      ],
+      "revisionSummaryMarkdown": "Middleware forms an onion around your controllers: each component runs code before `await next(context)` (request phase) and after `await next(context)` (response phase), or short-circuits by returning early. Order is critical: ExceptionHandler first; UseAuthentication MUST come before UseAuthorization.",
+      "lessons": [
+        {
+          "title": "Understanding the ASP.NET Core Request Pipeline",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Master how ASP.NET Core processes every HTTP request through an ordered chain of middleware delegates and why middleware ordering prevents subtle bugs.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Every Cross-Cutting Concern Lives in Middleware",
+              "contentMarkdown": "When an HTTP request hits Kestrel, it doesn't teleport straight to your controller. It passes through a sequence of components called **middleware**—handling global error catching, HTTPS headers, static files, authentication, authorization, and routing—before finally invoking your endpoint and unwinding back out."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "The Middleware Onion",
+              "contentMarkdown": "Notice how middleware #1 runs *first* on the way in and *last* on the way out—which is why `ExceptionHandlingMiddleware` MUST be registered near the very top!",
+              "codeSnippet": "Request ---> [1. ExceptionHandler] ---> [2. ForwardedHeaders] ---> [3. Authentication] ---> [4. Authorization] ---> [Controller]\nResponse <-- [1. ExceptionHandler] <--- [2. ForwardedHeaders] <--- [3. Authentication] <--- [4. Authorization] <--- [Controller]\n                     (catches any exception thrown downstream!)",
+              "codeLanguage": "text"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Writing a Clean Request-Timing Middleware",
+              "contentMarkdown": "Custom middleware accepts `RequestDelegate next` in its constructor and implements `InvokeAsync(HttpContext context)`:",
+              "codeSnippet": "using System.Diagnostics;\n\npublic sealed class RequestTimingMiddleware(RequestDelegate next, ILogger<RequestTimingMiddleware> logger)\n{\n    public async Task InvokeAsync(HttpContext context)\n    {\n        var sw = Stopwatch.StartNew();\n        try\n        {\n            await next(context); // Pass control to the next middleware/controller\n        }\n        finally\n        {\n            sw.Stop();\n            logger.LogInformation(\"HTTP {Method} {Path} -> {StatusCode} in {ElapsedMs}ms\",\n                context.Request.Method, context.Request.Path,\n                context.Response.StatusCode, sw.ElapsedMilliseconds);\n        }\n    }\n}\n\n// Registration in Program.cs:\napp.UseMiddleware<RequestTimingMiddleware>();\napp.UseAuthentication();\napp.UseAuthorization();\napp.MapControllers();",
+              "codeLanguage": "csharp",
+              "expectedOutput": "HTTP GET /api/v1/courses -> 200 in 14ms"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Why Middleware Ordering Breaks Apps When Wrong",
+              "contentMarkdown": "1. **`UseAuthentication()` MUST precede `UseAuthorization()`**: Authentication reads the `Authorization: Bearer ...` header and populates `HttpContext.User`. If `UseAuthorization()` runs first, `User` is anonymous and every `[Authorize]` route returns `401`!\n2. **`ExceptionHandlingMiddleware` MUST precede everything it protects**: If placed after `MapControllers()`, controller exceptions bypass it.\n3. **`UseForwardedHeaders()` MUST run early** behind cloud proxies (like Render) so ASP.NET Core knows the original request arrived over HTTPS (`X-Forwarded-Proto`).\n4. **Short-circuiting**: If a middleware responds directly (e.g., returning `429 Too Many Requests` or serving `index.html`) without calling `await next(context)`, downstream middleware never runs."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Pipeline Terms",
+              "contentMarkdown": "- **`HttpContext`**: Per-request object holding `Request`, `Response`, `User`, `RequestAborted` (`CancellationToken`), and `RequestServices`.\n- **`RequestDelegate`**: `Task RequestDelegate(HttpContext context)` representing the next stage in the pipeline.\n- **Short-Circuit**: Terminating the pipeline early by writing a response without calling `next(context)`."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Classic Middleware Bugs",
+              "contentMarkdown": "- **Modifying response headers AFTER `await next(context)`**: Once the controller starts streaming the body, headers are already sent (`InvalidOperationException: Headers are read-only`). Use `context.Response.OnStarting(...)` if you must add headers on the way out.\n- **Injecting a `Scoped` service (like `DbContext`) into a middleware constructor**: Middleware instances are created **once** as singletons! Inject scoped services as parameters of `InvokeAsync(HttpContext ctx, AppDbContext db)` instead."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Add a Correlation ID Header",
+              "contentMarkdown": "Modify `RequestTimingMiddleware` so it generates `string traceId = Guid.NewGuid().ToString(\"N\")[..8];`, registers `context.Response.OnStarting(...)` to set `context.Response.Headers[\"X-Request-Id\"] = traceId;`, and logs `traceId` alongside the elapsed time."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Scoped Dependencies in Middleware",
+              "contentMarkdown": "Think about how many times a middleware's constructor runs vs how many times `InvokeAsync` runs.",
+              "interactivePayload": {
+                "prompt": "Where should you inject a `Scoped` service (such as `DevPathDbContext`) inside a convention-based ASP.NET Core middleware class?",
+                "options": [
+                  "In the middleware constructor",
+                  "As a parameter on `InvokeAsync(HttpContext context, DevPathDbContext db)`",
+                  "In a static field on the middleware class",
+                  "Middleware cannot access scoped services"
+                ],
+                "correctIndex": 1,
+                "hint": "Middleware classes are constructed only ONCE when the application starts (effectively singleton lifetime). What happens if a singleton constructor holds a per-request DbContext?",
+                "explanation": "Convention-based middleware is instantiated once at startup. Passing scoped dependencies into `InvokeAsync(...)` resolves a fresh scoped instance safely for each HTTP request."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Microsoft Learn — ASP.NET Core Middleware",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Includes the official recommended middleware ordering diagram.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: API Key Guard & Timing Middleware",
+          "category": "BuildFromScratch",
+          "difficulty": "Intermediate",
+          "instructionsMarkdown": "Write a custom middleware that protects routes starting with `/api/internal` by checking an `X-Internal-Key` header against `IConfiguration`. If missing or mismatched, short-circuit with `401 Unauthorized` JSON without calling `next(context)`.",
+          "starterCode": "public sealed class InternalKeyMiddleware(RequestDelegate next, IConfiguration config)\n{\n    public async Task InvokeAsync(HttpContext context)\n    {\n        // TODO: Short-circuit /api/internal requests missing valid X-Internal-Key\n        await next(context);\n    }\n}\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Middleware Pipeline",
+        "description": "Verify your understanding of Middleware Pipeline & HTTP Request Flow",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What happens if `app.UseAuthorization()` is called BEFORE `app.UseAuthentication()`?",
+            "explanationMarkdown": "`HttpContext.User` has not yet been populated from the JWT/cookie when authorization runs, causing protected endpoints to fail.",
+            "options": [
+              {
+                "label": "Authorization runs before the user identity is parsed, breaking protected endpoints",
+                "isCorrect": true
+              },
+              {
+                "label": "ASP.NET Core automatically reorders them at runtime",
+                "isCorrect": false
+              },
+              {
+                "label": "Nothing changes; order does not matter",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why should global exception-handling middleware be registered near the very start of the pipeline?",
+            "explanationMarkdown": "Because middleware executes in an onion pattern, registering it first allows its `try/catch` block to wrap every downstream middleware and controller.",
+            "options": [
+              {
+                "label": "So its try/catch wraps all downstream middleware and controller calls",
+                "isCorrect": true
+              },
+              {
+                "label": "So it runs after controllers finish writing the HTTP body",
+                "isCorrect": false
+              },
+              {
+                "label": "Because Kestrel requires it to be line 1",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s4-m03-t01",
+      "moduleKey": "s4-m03",
+      "title": "Routing, Controllers, Model Binding & DTOs",
+      "description": "Build clean REST controllers with attribute routing, bind route/query/body parameters cleanly, and protect your database schema using dedicated DTOs.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 40,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Map HTTP verbs and route constraints (`{id:guid}`) using `[ApiController]` and `[Route]`",
+        "Bind parameters accurately from route, query string, and JSON request bodies",
+        "Explain why controllers must accept and return DTOs instead of EF Core entities (preventing over-posting and data leaks)"
+      ],
+      "revisionSummaryMarkdown": "`[ApiController]` enables automatic 400 validation responses and JSON body inference. Bind URL segments with `{id:guid}`, filters with `[FromQuery]`, and payloads with `[FromBody]`. Always use explicit Request/Response DTOs—never expose EF Core entities directly.",
+      "lessons": [
+        {
+          "title": "Controllers, Model Binding & Why DTOs Protect Your API",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Build clean REST controllers with attribute routing, bind route/query/body parameters cleanly, and protect your database schema using dedicated DTOs.",
+          "estimatedMinutes": 40,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Turning HTTP Requests Into Strongly Typed C# Calls",
+              "contentMarkdown": "Writing raw string parsing for URLs and JSON bodies would be tedious and bug-prone. ASP.NET Core **routing** matches an incoming path like `GET /api/v1/courses/3fa85f64-...` to a C# controller method, and **model binding** automatically parses route values, query parameters, and JSON bodies into typed C# parameters."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Clean REST Controller Using DTOs (Never Raw Entities)",
+              "contentMarkdown": "Notice how `CreateCourseRequest` only contains fields the user is allowed to set, while `CourseResponse` shapes the exact JSON contract:",
+              "codeSnippet": "using System.ComponentModel.DataAnnotations;\nusing Microsoft.AspNetCore.Mvc;\n\npublic sealed record CreateCourseRequest(\n    [Required, MaxLength(160)] string Title,\n    [MaxLength(1000)] string? Description);\n\npublic sealed record CourseResponse(Guid Id, string Title, string Description, DateTime CreatedAtUtc);\n\n[ApiController]\n[Route(\"api/v1/courses\")]\npublic sealed class CoursesController : ControllerBase\n{\n    [HttpGet]\n    public ActionResult<List<CourseResponse>> List([FromQuery] string? search = null)\n    {\n        // Query filtered courses and project to CourseResponse...\n        return Ok(new List<CourseResponse>());\n    }\n\n    [HttpGet(\"{id:guid}\")]\n    public ActionResult<CourseResponse> GetById(Guid id)\n    {\n        // Return 404 NotFound() if missing, otherwise 200 Ok(dto)\n        return NotFound();\n    }\n\n    [HttpPost]\n    public ActionResult<CourseResponse> Create([FromBody] CreateCourseRequest request)\n    {\n        var created = new CourseResponse(Guid.NewGuid(), request.Title.Trim(), request.Description ?? \"\", DateTime.UtcNow);\n        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);\n    }\n}",
+              "codeLanguage": "csharp",
+              "expectedOutput": "POST /api/v1/courses -> 201 Created + Location header + JSON CourseResponse"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Why Returning or Accepting EF Core Entities Is Dangerous",
+              "contentMarkdown": "1. **Over-posting (Mass Assignment)**: If `POST /users` accepts your database `User` entity directly, an attacker can send `{\"email\":\"a@b.com\", \"isAdmin\": true}` and escalate their privileges!\n2. **Accidental Data Leaks**: Returning `User` directly risks serializing `PasswordHash` or navigation cycles (`Course -> Modules -> Course -> ...` causing `JsonException: cycle detected`).\n3. **API Coupling**: Renaming a database column shouldn't break your mobile app's JSON contract. DTOs decouple your public API from your internal database tables."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Controller & Binding Terms",
+              "contentMarkdown": "- **DTO (Data Transfer Object)**: Plain `record` or `class` representing the exact input or output shape of an API endpoint.\n- **Model Binding**: Extracting values from route (`{id}`), query string (`?page=2`), headers, or JSON body into method parameters.\n- **Over-posting**: Security bug where a client supplies extra JSON fields (like `Role` or `UserId`) that get bound directly to a database entity.\n- **`[ApiController]`**: Attribute enabling automatic `400 Bad Request` responses when `ModelState` validation fails."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Controller Pitfalls",
+              "contentMarkdown": "- **Putting business logic and raw SQL directly inside huge 800-line controllers**: Keep controllers focused on HTTP concerns (extract user ID, validate, call service/query, map status code).\n- **Forgetting route constraints (`{id:guid}`)**: Without `:guid`, `/courses/not-a-guid` enters the route and returns `400` or collides with `/courses/featured`.\n- **Accepting `UserId` from the JSON request body**: Always read the authenticated user's ID from `User` claims on the server, never from the client's JSON!"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Build a Books CRUD Controller",
+              "contentMarkdown": "In a new Web API project, create `BooksController` backed by an in-memory `List<Book>` (until Stage 5 adds PostgreSQL):\n- `GET /api/v1/books?author=...`\n- `GET /api/v1/books/{id:guid}` (returns `404` if missing)\n- `POST /api/v1/books` (accepts `CreateBookRequest`, returns `201 Created`)\n- `DELETE /api/v1/books/{id:guid}` (returns `204 No Content`)"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Over-Posting & DTOs",
+              "contentMarkdown": "Think about what happens when an API accepts a database entity directly as a `[FromBody]` parameter.",
+              "interactivePayload": {
+                "prompt": "A developer writes `[HttpPut(\"{id}\")] public IActionResult Update(Guid id, [FromBody] UserEntity user)` where `UserEntity` has an `IsAdmin` property. What vulnerability does this introduce?",
+                "options": [
+                  "SQL injection",
+                  "Over-posting (mass assignment): an attacker can send `\"isAdmin\": true` in the JSON body to escalate privileges",
+                  "Deadlock in Kestrel",
+                  "Missing CORS headers"
+                ],
+                "correctIndex": 1,
+                "hint": "Ask what happens if a regular user adds extra properties from `UserEntity` into the JSON body they send to that PUT endpoint.",
+                "explanation": "Binding directly to database entities allows callers to supply fields they should never control (like `IsAdmin`, `Balance`, or `UserId`). Dedicated `UpdateProfileRequest` DTOs restrict input strictly to allowed fields."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Microsoft Learn — Create Web APIs with ASP.NET Core",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/aspnet/core/web-api/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide covering [ApiController], routing, model binding, and ActionResult<T>.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Inventory CRUD API with Separate Request/Response DTOs",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "instructionsMarkdown": "Build an ASP.NET Core `ItemsController` with `GET`, `GET /{id:guid}`, `POST`, `PUT /{id:guid}`, and `DELETE /{id:guid}` endpoints. Ensure `CreateItemRequest` validates `Name` (required, max 100) and `Price` (range 0.01 to 100000), and test every status code (`200`, `201`, `204`, `400`, `404`) via Swagger or Postman.",
+          "starterCode": "public sealed record CreateItemRequest([Required, MaxLength(100)] string Name, [Range(0.01, 100000)] decimal Price);\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Routing, Model Binding & DTOs",
+        "description": "Verify your understanding of Routing, Controllers, Model Binding & DTOs",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What automatic behavior does `[ApiController]` add when request DTO validation fails?",
+            "explanationMarkdown": "`[ApiController]` automatically returns an HTTP `400 Bad Request` with `ValidationProblemDetails` before your action body executes.",
+            "options": [
+              {
+                "label": "Automatically returns HTTP 400 Bad Request with validation errors",
+                "isCorrect": true
+              },
+              {
+                "label": "Silently ignores invalid fields",
+                "isCorrect": false
+              },
+              {
+                "label": "Returns HTTP 500 Internal Server Error",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Where should a backend API obtain the `UserId` when creating a user-owned resource?",
+            "explanationMarkdown": "Never trust a client-supplied `UserId`; always read the authenticated identity from `HttpContext.User` claims.",
+            "options": [
+              {
+                "label": "From the JSON request body sent by the frontend",
+                "isCorrect": false
+              },
+              {
+                "label": "From the verified `HttpContext.User` claims on the server",
+                "isCorrect": true
+              },
+              {
+                "label": "From a query string parameter `?userId=...`",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s4-m04-t01",
+      "moduleKey": "s4-m04",
+      "title": "Dependency Injection & Service Lifetimes",
+      "description": "Use ASP.NET Core's built-in DI container confidently, choose accurately between Singleton, Scoped, and Transient lifetimes, and avoid captive dependency bugs.",
+      "difficulty": "Intermediate",
+      "tier": "Essential",
+      "estimatedMinutes": 40,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Register and inject services via constructor injection using `builder.Services`",
+        "Choose accurately between `AddSingleton`, `AddScoped`, and `AddTransient`",
+        "Recognize and fix captive dependencies (e.g., Scoped DbContext inside a Singleton)"
+      ],
+      "revisionSummaryMarkdown": "Singleton = 1 instance for the whole app lifetime (must be thread-safe!). Scoped = 1 instance per HTTP request (DbContext, business services). Transient = fresh instance every injection (lightweight stateless helpers). Never inject a shorter-lived Scoped service into a Singleton (captive dependency).",
+      "lessons": [
+        {
+          "title": "Mastering Dependency Injection & Lifetimes in ASP.NET Core",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Use ASP.NET Core's built-in DI container confidently, choose accurately between Singleton, Scoped, and Transient lifetimes, and avoid captive dependency bugs.",
+          "estimatedMinutes": 40,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Controllers Never Call `new AppDbContext()`",
+              "contentMarkdown": "Imagine if every controller manually ran `new DevPathDbContext(connectionString)` and `new SmtpEmailSender(...)`. You could never swap PostgreSQL for a test database, connections would leak without proper disposal, and changing one constructor argument would break 40 files.\n\nASP.NET Core includes a fast, built-in **Dependency Injection (DI) container**. You declare what each class *needs* in its constructor, register implementations once in `Program.cs`, and ASP.NET Core constructs, wires, and disposes every object automatically."
+            },
+            {
+              "sectionType": "Explanation",
+              "title": "The Three Service Lifetimes",
+              "contentMarkdown": "| Lifetime | Created When | Disposed When | Use For |\n|---|---|---|---|\n| **Singleton** (`AddSingleton`) | Once per application startup | App shutdown | Stateless utilities, `IMemoryCache`, thread-safe caches, `JwtTokenService` |\n| **Scoped** (`AddScoped`) | Once per HTTP request | End of HTTP request | EF Core `DbContext`, domain services (`CompetencyService`) |\n| **Transient** (`AddTransient`) | Every time it is requested | End of scope | Lightweight, stateless, short-lived helpers |\n\n**Rule of Thumb**: When a service depends on `DbContext` (which is **Scoped**), make that service **Scoped** too!"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Registering & Injecting Services with Primary Constructors",
+              "contentMarkdown": "Notice how clean DI registration and consumption are in .NET 10:",
+              "codeSnippet": "// 1. Define contract + implementation\npublic interface IClock { DateTime UtcNow { get; } }\npublic sealed class SystemClock : IClock { public DateTime UtcNow => DateTime.UtcNow; }\n\npublic sealed class StreakService(IClock clock)\n{\n    public bool IsDueToday(DateTime scheduledUtc) => scheduledUtc.Date <= clock.UtcNow.Date;\n}\n\n// 2. Register in Program.cs\nbuilder.Services.AddSingleton<IClock, SystemClock>();\nbuilder.Services.AddScoped<StreakService>();\n\n// 3. Inject into Controller\n[ApiController, Route(\"api/v1/streaks\")]\npublic sealed class StreaksController(StreakService streaks) : ControllerBase\n{\n    [HttpGet(\"due\")]\n    public IActionResult Check([FromQuery] DateTime date) => Ok(new { due = streaks.IsDueToday(date) });\n}",
+              "codeLanguage": "csharp",
+              "expectedOutput": "DI container resolves SystemClock -> StreakService -> StreaksController automatically."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Captive Dependencies & Thread-Safety Bugs",
+              "contentMarkdown": "- **Captive Dependency**: Injecting a `Scoped` service (like `DbContext`) into a `Singleton`. Because the Singleton lives forever, the Scoped `DbContext` gets trapped across concurrent requests, corrupting data and throwing concurrency errors! In Development, ASP.NET Core's scope validation catches this immediately at startup.\n- **Storing mutable user state in a Singleton**: A `List<string>` field on a Singleton is shared by *every* logged-in user simultaneously (data leak + race condition).\n- **Calling `new HttpClient()` per request**: Causes socket exhaustion. Always register `builder.Services.AddHttpClient<MyClient>()` instead."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "DI Vocabulary",
+              "contentMarkdown": "- **Inversion of Control (IoC)**: The framework constructs and hands dependencies to your class instead of your class calling `new`.\n- **Captive Dependency**: A shorter-lived dependency (Scoped) accidentally held forever inside a longer-lived consumer (Singleton).\n- **Service Scope**: Per-request container (`IServiceScope`) that creates and disposes Scoped services cleanly when the HTTP response finishes."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Trigger and Fix Scope Validation",
+              "contentMarkdown": "1. Temporarily register a dummy `Scoped` service and inject it into a `Singleton` service in a local Web API project.\n2. Run `dotnet run` (in `Development` environment) and read the exact `InvalidOperationException: Cannot consume scoped service ... from singleton` message.\n3. Change the consumer to `AddScoped` (or inject `IServiceScopeFactory` if it's a background worker) and confirm startup succeeds."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Choosing Service Lifetimes",
+              "contentMarkdown": "Think about concurrency and how EF Core's `DbContext` tracks entities per request.",
+              "interactivePayload": {
+                "prompt": "You build `OrderService` which injects `AppDbContext` via its constructor to save orders. Which DI lifetime should `OrderService` use?",
+                "options": [
+                  "AddSingleton<OrderService>()",
+                  "AddScoped<OrderService>()",
+                  "Static class with a global DbContext field",
+                  "None — call `new AppDbContext()` inside every method"
+                ],
+                "correctIndex": 1,
+                "hint": "`AppDbContext` is registered as Scoped (one instance per HTTP request, NOT thread-safe). Which lifetime matches `AppDbContext` cleanly without causing a captive dependency?",
+                "explanation": "`AddScoped<OrderService>()` gives each HTTP request its own `OrderService` sharing that request's `AppDbContext`, and automatically disposes both when the request ends."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Microsoft Learn — Dependency Injection in ASP.NET Core",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/dependency-injection",
+          "resourceType": "Documentation",
+          "recommendationReason": "Authoritative explanation of lifetimes, disposal rules, and scope validation.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Testable Clock & Discount Service via DI",
+          "category": "RefactorCode",
+          "difficulty": "Intermediate",
+          "instructionsMarkdown": "Refactor a controller that calls `DateTime.UtcNow` directly so it depends on an `ITimeProvider` (or .NET's built-in `TimeProvider`) injected via DI. Register `TimeProvider.System` as a Singleton and prove in a small test that you can substitute a fake time without touching the controller.",
+          "starterCode": "// Register: builder.Services.AddSingleton(TimeProvider.System);\n// Inject TimeProvider into your service/controller.\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Dependency Injection & Lifetimes",
+        "description": "Verify your understanding of Dependency Injection & Service Lifetimes",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What is a 'captive dependency' in ASP.NET Core DI?",
+            "explanationMarkdown": "A captive dependency occurs when a longer-lived service (Singleton) captures a shorter-lived service (Scoped), preventing disposal and breaking thread safety.",
+            "options": [
+              {
+                "label": "Injecting a Scoped service into a Singleton so it lives forever across requests",
+                "isCorrect": true
+              },
+              {
+                "label": "Injecting a Singleton into a Scoped controller",
+                "isCorrect": false
+              },
+              {
+                "label": "Using an interface instead of a concrete class",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why should you use `AddHttpClient()` instead of calling `new HttpClient()` inside a controller action?",
+            "explanationMarkdown": "`IHttpClientFactory` pools and rotates underlying socket handlers, preventing port/socket exhaustion and stale DNS bugs.",
+            "options": [
+              {
+                "label": "It prevents socket exhaustion by managing underlying handler lifetimes",
+                "isCorrect": true
+              },
+              {
+                "label": "`new HttpClient()` does not support HTTPS",
+                "isCorrect": false
+              },
+              {
+                "label": "`AddHttpClient()` automatically caches all POST requests",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s4-m05-t01",
+      "moduleKey": "s4-m05",
+      "title": "Configuration, Environment Variables & Secret Management",
+      "description": "Separate code from environment configuration using `appsettings.json`, the strongly typed Options pattern, `dotnet user-secrets`, and production environment variables.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain ASP.NET Core's configuration precedence order (env vars override appsettings.json)",
+        "Bind configuration sections cleanly using `IOptions<T>` with startup validation",
+        "Keep database passwords and JWT signing keys completely out of Git using User Secrets and environment variables"
+      ],
+      "revisionSummaryMarkdown": "Never commit secrets to `appsettings.json` or Git. Use `dotnet user-secrets` locally and cloud environment variables (`ConnectionStrings__DefaultConnection`, `Jwt__SecretKey`) in production. Bind typed settings with `AddOptions<T>().Bind(...).ValidateDataAnnotations().ValidateOnStart()` so misconfiguration fails immediately at startup.",
+      "lessons": [
+        {
+          "title": "Safe Configuration & Secrets Across Dev and Production",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Separate code from environment configuration using `appsettings.json`, the strongly typed Options pattern, `dotnet user-secrets`, and production environment variables.",
+          "estimatedMinutes": 30,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why One Build Artifact Must Run Everywhere Without Editing Code",
+              "contentMarkdown": "Your local laptop talks to a local database; your deployed Render server talks to Neon PostgreSQL with a strong production JWT secret. The exact same compiled `.dll` runs in both environments—only **configuration** changes. And if you accidentally commit a Neon password or JWT key to a public GitHub repo, automated bots scrape it within seconds."
+            },
+            {
+              "sectionType": "Explanation",
+              "title": "Configuration Precedence (Last One Wins)",
+              "contentMarkdown": "By default, `WebApplication.CreateBuilder` loads settings in this order (later sources override earlier ones):\n1. `appsettings.json` (safe non-secret defaults committed to Git)\n2. `appsettings.{ASPNETCORE_ENVIRONMENT}.json` (e.g., `appsettings.Development.json`)\n3. **User Secrets** (local dev only, stored outside your repo in your OS profile)\n4. **Environment Variables** (production standard on Render/Docker; use double underscore `__` for nesting, e.g., `Jwt__SecretKey`)\n5. Command-line arguments"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Strongly Typed Options with Fail-Fast Startup Validation",
+              "contentMarkdown": "Rather than scattering magic string keys like `config[\"Jwt:SecretKey\"]` across 10 files, bind a validated Options class once:",
+              "codeSnippet": "using System.ComponentModel.DataAnnotations;\n\npublic sealed class JwtOptions\n{\n    [Required, MinLength(32)]\n    public string SecretKey { get; set; } = string.Empty;\n\n    [Required]\n    public string Issuer { get; set; } = \"DevPath\";\n\n    [Range(5, 10080)]\n    public int ExpiryMinutes { get; set; } = 60;\n}\n\n// In Program.cs:\nbuilder.Services.AddOptions<JwtOptions>()\n    .Bind(builder.Configuration.GetSection(\"Jwt\"))\n    .ValidateDataAnnotations()\n    .ValidateOnStart(); // Fails fast at boot if Jwt__SecretKey is missing or too short!",
+              "codeLanguage": "csharp",
+              "expectedOutput": "App refuses to boot with a clear validation error if Jwt:SecretKey is missing or < 32 chars."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Configuration Terms",
+              "contentMarkdown": "- **`ASPNETCORE_ENVIRONMENT`**: Environment variable (`Development`, `Staging`, `Production`) controlling diagnostics, Swagger defaults, and appsettings overrides.\n- **User Secrets**: Local JSON store outside your Git repository managed via `dotnet user-secrets set`.\n- **Fail-Fast**: Detecting a missing secret immediately at startup (`ValidateOnStart()`) instead of crashing hours later on the first user login."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Costly Configuration Mistakes",
+              "contentMarkdown": "- **Committing real connection strings or API keys in `appsettings.json`**: Even deleting the secret in a later commit leaves it permanently in Git history—you must rotate the leaked credential immediately!\n- **Using single colon `:` in Linux env vars**: Linux shells reject colons in env var names; always use double underscores (`ConnectionStrings__DefaultConnection`)."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Configure Local User Secrets",
+              "contentMarkdown": "In your local Web API project directory, run:\n```bash\ndotnet user-secrets init\ndotnet user-secrets set \"Jwt:SecretKey\" \"my-local-dev-secret-at-least-32-chars-long\"\ndotnet user-secrets list\n```\nConfirm with `git status` that zero secrets were added inside your repository folder."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Environment Variable Overrides",
+              "contentMarkdown": "Recall ASP.NET Core's nested key naming convention on Linux/Docker.",
+              "interactivePayload": {
+                "prompt": "Your `appsettings.json` defines `{ \"Jwt\": { \"SecretKey\": \"\" } }`. Which environment variable overrides `Jwt:SecretKey` reliably on Linux cloud hosts like Render?",
+                "options": [
+                  "JWT_SECRET",
+                  "Jwt__SecretKey",
+                  "appsettings.Jwt.SecretKey",
+                  "Jwt-SecretKey"
+                ],
+                "correctIndex": 1,
+                "hint": "ASP.NET Core maps a specific repeated punctuation character in environment variable names to the JSON section separator `:`.",
+                "explanation": "Double underscores (`__`) represent hierarchical configuration separators across all operating systems, so `Jwt__SecretKey` maps cleanly to `Jwt:SecretKey`."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Microsoft Learn — Safe Storage of App Secrets in Development",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide to dotnet user-secrets and production environment variables.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Validated AppOptions with Startup Guard",
+          "category": "ImplementFeature",
+          "difficulty": "Beginner",
+          "instructionsMarkdown": "Add an `EmailOptions` class (`SmtpHost`, `Port`, `FromAddress`) with `[Required]` and `[Range]` attributes, register it with `.ValidateDataAnnotations().ValidateOnStart()`, and verify that starting the app with a missing `SmtpHost` fails immediately with a descriptive message.",
+          "starterCode": "public sealed class EmailOptions\n{\n    // TODO: Add DataAnnotations and bind with ValidateOnStart()\n}\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Configuration & Secret Management",
+        "description": "Verify your understanding of Configuration, Environment Variables & Secret Management",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Where should a developer store a Neon PostgreSQL connection string during local development?",
+            "explanationMarkdown": "`dotnet user-secrets` or untracked local environment variables keep secrets completely outside Git history.",
+            "options": [
+              {
+                "label": "In `appsettings.json` committed to Git",
+                "isCorrect": false
+              },
+              {
+                "label": "In `dotnet user-secrets` or local environment variables (outside Git)",
+                "isCorrect": true
+              },
+              {
+                "label": "Hardcoded as a `const string` in `Program.cs`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What benefit does `.ValidateOnStart()` provide on `AddOptions<T>()`?",
+            "explanationMarkdown": "It validates configuration immediately at startup instead of failing unpredictably later during an HTTP request.",
+            "options": [
+              {
+                "label": "Fails fast at application startup if required config values are missing or invalid",
+                "isCorrect": true
+              },
+              {
+                "label": "Encrypts `appsettings.json` on disk",
+                "isCorrect": false
+              },
+              {
+                "label": "Automatically restarts PostgreSQL",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s4-m06-t01",
+      "moduleKey": "s4-m06",
+      "title": "Validation, ProblemDetails Error Handling, Logging & Swagger",
+      "description": "Build resilient, self-documenting APIs with input validation, standardized RFC 7807 ProblemDetails errors, structured ILogger messages, and OpenAPI/Swagger.",
+      "difficulty": "Intermediate",
+      "tier": "Applied",
+      "estimatedMinutes": 40,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Validate incoming DTOs cleanly with DataAnnotations and domain checks",
+        "Map domain exceptions (`KeyNotFoundException`, `DomainException`, unexpected errors) centrally to RFC 7807 `ProblemDetails` without leaking stack traces",
+        "Write structured `ILogger<T>` log templates and inspect endpoints with Swagger/OpenAPI"
+      ],
+      "revisionSummaryMarkdown": "Validate all inputs at the API boundary. Catch exceptions in ONE global middleware mapping known errors to 400/404/409 ProblemDetails and unexpected bugs to a safe 500 (never exposing stack traces in Production). Use structured logging `logger.LogWarning(\"Order {OrderId} failed\", id)` instead of string interpolation.",
+      "lessons": [
+        {
+          "title": "Production-Grade Error Handling, Structured Logging & OpenAPI",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Build resilient, self-documenting APIs with input validation, standardized RFC 7807 ProblemDetails errors, structured ILogger messages, and OpenAPI/Swagger.",
+          "estimatedMinutes": 40,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Consistent Errors and Good Logs Save Hours of Debugging",
+              "contentMarkdown": "Without centralized error handling, every controller ends up wrapped in repetitive `try/catch` blocks, returning inconsistent shapes (`{ \"msg\": ... }` in one place, raw HTML stack trace in another). Global exception middleware + RFC 7807 `ProblemDetails` makes every error predictable for clients while keeping server internals private."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Global Exception Middleware + Structured ILogger",
+              "contentMarkdown": "Notice `{UserId}` and `{Path}` message templates—these become searchable structured fields in log platforms:",
+              "codeSnippet": "using Microsoft.AspNetCore.Mvc;\n\npublic sealed class ExceptionHandlingMiddleware(\n    RequestDelegate next,\n    ILogger<ExceptionHandlingMiddleware> logger)\n{\n    public async Task InvokeAsync(HttpContext ctx)\n    {\n        try\n        {\n            await next(ctx);\n        }\n        catch (KeyNotFoundException ex)\n        {\n            await WriteProblem(ctx, StatusCodes.Status404NotFound, \"Not Found\", ex.Message);\n        }\n        catch (Exception ex)\n        {\n            logger.LogError(ex, \"Unhandled error on {Method} {Path}\", ctx.Request.Method, ctx.Request.Path);\n            await WriteProblem(ctx, StatusCodes.Status500InternalServerError,\n                \"Server Error\", \"An unexpected error occurred.\"); // Never leak ex.StackTrace!\n        }\n    }\n\n    private static Task WriteProblem(HttpContext ctx, int status, string title, string detail)\n    {\n        ctx.Response.StatusCode = status;\n        ctx.Response.ContentType = \"application/problem+json\";\n        return ctx.Response.WriteAsJsonAsync(new ProblemDetails\n        {\n            Status = status, Title = title, Detail = detail, Instance = ctx.Request.Path\n        });\n    }\n}",
+              "codeLanguage": "csharp",
+              "expectedOutput": "404 Not Found with application/problem+json body; 500 logs full exception server-side while returning a safe message to the caller."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Structured Logging vs String Interpolation",
+              "contentMarkdown": "- **Bad**: `logger.LogInformation($\"User {userId} bought {itemId}\");` — builds a plain string every time (even if Info logging is disabled!) and loses named properties.\n- **Good**: `logger.LogInformation(\"User {UserId} bought {ItemId}\", userId, itemId);` — keeps `UserId` and `ItemId` as structured queryable keys and skips formatting when the log level is filtered out.\n- **Never log secrets**: Never pass passwords, JWT tokens, or connection strings to `ILogger`."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "API Diagnostics Vocabulary",
+              "contentMarkdown": "- **RFC 7807 `ProblemDetails`**: Standard JSON error envelope containing `type`, `title`, `status`, `detail`, and `instance`.\n- **Structured Logging**: Logging named properties alongside a message template so logs can be filtered (`Path == \"/api/v1/login\"`).\n- **OpenAPI / Swagger**: Machine-readable API specification generating an interactive testing UI for your endpoints."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Validation & Logging Mistakes",
+              "contentMarkdown": "- **Returning `ex.ToString()` in a `500` response in Production**: Leaks SQL queries, table names, and file paths to attackers.\n- **Using `Console.WriteLine` instead of `ILogger<T>`**: Loses log levels (`Debug/Information/Warning/Error`), timestamps, categories, and structured filtering.\n- **Logging passwords or `Authorization` headers**: Turns log files into a credential breach."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Test ProblemDetails & Swagger Locally",
+              "contentMarkdown": "1. Add `ExceptionHandlingMiddleware` at the top of `Program.cs`.\n2. Throw `new KeyNotFoundException(\"Book not found.\")` from a test endpoint and inspect the `application/problem+json` response in Swagger UI.\n3. Throw an unhandled `InvalidOperationException(\"db password xyz\")` and verify the HTTP response returns a generic `500` detail while your terminal log records the full stack trace."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Safe Production Error Responses",
+              "contentMarkdown": "Think about what belongs in server logs vs what belongs in the HTTP response body.",
+              "interactivePayload": {
+                "prompt": "An unexpected PostgreSQL connection exception occurs in Production. What should the API do?",
+                "options": [
+                  "Return the full exception stack trace and connection string in the 500 JSON response",
+                  "Log the full exception details server-side via ILogger.LogError and return a generic 500 ProblemDetails message to the client",
+                  "Return 200 OK with an empty array so the user doesn't see an error",
+                  "Catch and swallow the exception silently"
+                ],
+                "correctIndex": 1,
+                "hint": "Think about two simultaneous goals: (1) developers need diagnostics to fix the bug, and (2) attackers must not learn internal database or code details.",
+                "explanation": "Always log full exception details privately on the server via `ILogger.LogError`, and send only a safe generic `500 ProblemDetails` response (ideally with a trace/correlation ID) to the client."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Microsoft Learn — Handle Errors in ASP.NET Core Web APIs",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/aspnet/core/web-api/handle-errors",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official reference on ProblemDetails, exception handling, and automatic 400 validation.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Global Exception Middleware with Custom DomainException",
+          "category": "ImplementFeature",
+          "difficulty": "Intermediate",
+          "instructionsMarkdown": "Create `DomainException(string message, int statusCode = 400)` and wire `ExceptionHandlingMiddleware` to map `DomainException` -> its status code, `KeyNotFoundException` -> `404`, `UnauthorizedAccessException` -> `401`, and everything else -> safe `500 ProblemDetails`.",
+          "starterCode": "public sealed class DomainException(string message, int statusCode = 400) : Exception(message)\n{\n    public int StatusCode { get; } = statusCode;\n}\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Validation, Error Handling & Logging",
+        "description": "Verify your understanding of Validation, ProblemDetails Error Handling, Logging & Swagger",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why is `logger.LogInformation(\"Created {CourseId}\", id)` preferred over `logger.LogInformation($\"Created {id}\")`?",
+            "explanationMarkdown": "Message templates preserve named structured fields (`CourseId`) and avoid unnecessary string formatting when the log level is disabled.",
+            "options": [
+              {
+                "label": "It preserves structured named fields and avoids unnecessary string allocation",
+                "isCorrect": true
+              },
+              {
+                "label": "C# string interpolation does not compile inside controllers",
+                "isCorrect": false
+              },
+              {
+                "label": "It encrypts the log message automatically",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What standard JSON error format does ASP.NET Core use by default for API errors?",
+            "explanationMarkdown": "RFC 7807 `ProblemDetails` (`application/problem+json`).",
+            "options": [
+              {
+                "label": "RFC 7807 ProblemDetails",
+                "isCorrect": true
+              },
+              {
+                "label": "XML SOAP Faults",
+                "isCorrect": false
+              },
+              {
+                "label": "Plaintext stack traces",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s4-m07-t01",
+      "moduleKey": "s4-m07",
+      "title": "JWT Authentication, Role/Policy Authorization & Preventing IDOR",
+      "description": "Implement real JWT Bearer authentication, protect routes with `[Authorize]`, roles, and policies, and enforce strict per-user resource ownership checks.",
+      "difficulty": "Intermediate",
+      "tier": "Applied",
+      "estimatedMinutes": 45,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Issue signed JWT access tokens with `sub`, `email`, and `role` claims and strict expiration",
+        "Configure `AddAuthentication().AddJwtBearer(...)` with full issuer, audience, lifetime, and signing key validation",
+        "Enforce both RBAC (`[Authorize(Roles = ...)]`) and per-record ownership (`x.UserId == currentUserId`) to stop IDOR attacks"
+      ],
+      "revisionSummaryMarkdown": "Configure `AddJwtBearer` with `ValidateIssuer`, `ValidateAudience`, `ValidateLifetime`, `ValidateIssuerSigningKey`, and `ClockSkew = TimeSpan.FromMinutes(1)`. Put `UseAuthentication()` before `UseAuthorization()`. Remember: `[Authorize]` only proves login—every user-owned query MUST also filter by `UserId == User.GetUserId()`.",
+      "lessons": [
+        {
+          "title": "Securing ASP.NET Core APIs with JWT & Ownership Checks",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Implement real JWT Bearer authentication, protect routes with `[Authorize]`, roles, and policies, and enforce strict per-user resource ownership checks.",
+          "estimatedMinutes": 45,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Putting Identity Concepts Into Working ASP.NET Core Code",
+              "contentMarkdown": "In Stage 3 you learned *what* AuthN, AuthZ, and JWTs are. Now you will wire them into a real ASP.NET Core API: issuing a signed token upon login, verifying it automatically on every protected request, restricting admin routes with policies, and making sure User A can never view or edit User B's data."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Configuring JWT Validation & Reading the Authenticated User ID",
+              "contentMarkdown": "Every single `Validate*` flag in `TokenValidationParameters` matters—never turn off lifetime or signature validation!",
+              "codeSnippet": "using System.Security.Claims;\nusing System.Text;\nusing Microsoft.AspNetCore.Authentication.JwtBearer;\nusing Microsoft.IdentityModel.Tokens;\n\n// In Program.cs:\nvar keyBytes = Encoding.UTF8.GetBytes(builder.Configuration[\"Jwt:SecretKey\"]!);\nbuilder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)\n    .AddJwtBearer(options =>\n    {\n        options.TokenValidationParameters = new TokenValidationParameters\n        {\n            ValidateIssuer = true,\n            ValidIssuer = builder.Configuration[\"Jwt:Issuer\"],\n            ValidateAudience = true,\n            ValidAudience = builder.Configuration[\"Jwt:Audience\"],\n            ValidateIssuerSigningKey = true,\n            IssuerSigningKey = new SymmetricSecurityKey(keyBytes),\n            ValidateLifetime = true,\n            ClockSkew = TimeSpan.FromMinutes(1)\n        };\n    });\nbuilder.Services.AddAuthorization();\n\n// Safe ClaimsPrincipal extension used in every controller:\npublic static class ClaimsExtensions\n{\n    public static Guid GetUserId(this ClaimsPrincipal user)\n    {\n        var raw = user.FindFirstValue(ClaimTypes.NameIdentifier)\n               ?? user.FindFirstValue(\"sub\");\n        return Guid.TryParse(raw, out var id)\n            ? id\n            : throw new UnauthorizedAccessException(\"Invalid user token.\");\n    }\n}",
+              "codeLanguage": "csharp",
+              "expectedOutput": "Valid Bearer token populates HttpContext.User; missing/expired/tampered token automatically returns 401."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Layered Security: AuthN + RBAC + Resource Ownership",
+              "contentMarkdown": "Real backend authorization has **two layers**:\n1. **Endpoint-level (Coarse)**: `[Authorize]` requires any logged-in user; `[Authorize(Roles = \"Admin\")]` or `[Authorize(Policy = \"CanPublish\")]` restricts by role/claim.\n2. **Record-level (Fine-Grained — Stops BOLA/IDOR)**: Even when a user is logged in, your database query MUST check ownership:\n```csharp\nvar userId = User.GetUserId();\nvar note = await db.Notes.FirstOrDefaultAsync(n => n.Id == id && n.UserId == userId, ct)\n    ?? throw new KeyNotFoundException(\"Note not found.\");\n```\nReturning `404 Not Found` (rather than `403`) also prevents attackers from probing which GUIDs exist in your database."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Top JWT & Authorization Vulnerabilities",
+              "contentMarkdown": "- **Forgetting `&& entity.UserId == userId` on foreign keys too**: When creating a `Lesson` inside `topicId`, you MUST verify the caller owns `topicId`—otherwise User B can inject lessons into User A's course!\n- **Using a weak short JWT secret like `\"secret123\"`**: HMAC-SHA256 requires at least 256 bits (32+ random bytes).\n- **Setting `ValidateLifetime = false`**: Allows stolen tokens to remain valid forever."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Write a Cross-User Isolation Check",
+              "contentMarkdown": "Imagine an endpoint `POST /api/v1/notes/{noteId}/tags` that links a tag to a note.\nList the TWO ownership checks the backend must run before inserting the link:\n1. Verify `noteId` belongs to `currentUserId`.\n2. Verify `tagId` (if user-scoped) also belongs to `currentUserId`."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Stopping IDOR (BOLA)",
+              "contentMarkdown": "Analyze what `[Authorize]` checks versus what your EF Core query must check.",
+              "interactivePayload": {
+                "prompt": "A controller has `[Authorize]` at the top. Inside `DELETE /api/v1/projects/{id}`, the code runs `var p = await db.Projects.FindAsync(id); db.Projects.Remove(p);`. What critical security flaw exists?",
+                "options": [
+                  "FindAsync does not support GUIDs",
+                  "Any logged-in user can delete ANY other user's project by passing its ID (IDOR / Broken Object Level Authorization)",
+                  "JWT tokens cannot be used with DELETE requests",
+                  "Remove() requires a Singleton DbContext"
+                ],
+                "correctIndex": 1,
+                "hint": "`[Authorize]` only verifies that the caller holds a valid login token. Does `db.Projects.FindAsync(id)` check WHO owns that project row?",
+                "explanation": "`[Authorize]` proves authentication, not resource ownership. Always query with `p => p.Id == id && p.UserId == User.GetUserId()` before reading, editing, or deleting user-owned records."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Microsoft Learn — Introduction to Authorization in ASP.NET Core",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/aspnet/core/security/authorization/introduction",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide covering [Authorize], roles, claims, and policy-based authorization.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Secure Notes API with JWT Auth & Ownership Enforcement",
+          "category": "ImplementFeature",
+          "difficulty": "Intermediate",
+          "instructionsMarkdown": "Add `POST /api/v1/auth/register` and `POST /api/v1/auth/login` (using `PasswordHasher<User>` and JWT Bearer tokens) to your Notes API. Protect `/api/v1/notes` with `[Authorize]`, filter every query by `User.GetUserId()`, and verify with two registered accounts (Alice & Bob) that Bob receives `404` when attempting to read or delete Alice's note.",
+          "starterCode": "// Verify Alice's note ID returns 404 when requested with Bob's Bearer token.\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: JWT Authentication & Authorization",
+        "description": "Verify your understanding of JWT Authentication, Role/Policy Authorization & Preventing IDOR",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What is the minimum recommended key length for an HMAC-SHA256 (`HS256`) JWT signing secret?",
+            "explanationMarkdown": "HS256 requires at least 256 bits (32+ random bytes) of entropy to resist brute-force key cracking.",
+            "options": [
+              {
+                "label": "8 characters",
+                "isCorrect": false
+              },
+              {
+                "label": "At least 32 random bytes (256 bits)",
+                "isCorrect": true
+              },
+              {
+                "label": "No key is needed for JWTs",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "When a user calls `POST /api/v1/modules/{moduleId}/topics`, which ownership check is required?",
+            "explanationMarkdown": "You must verify that `moduleId` belongs to a course owned by `User.GetUserId()` before attaching a child topic.",
+            "options": [
+              {
+                "label": "Verify that `moduleId` belongs to a course owned by the authenticated user",
+                "isCorrect": true
+              },
+              {
+                "label": "None, because the new topic gets a new GUID",
+                "isCorrect": false
+              },
+              {
+                "label": "Only check that `moduleId != Guid.Empty`",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

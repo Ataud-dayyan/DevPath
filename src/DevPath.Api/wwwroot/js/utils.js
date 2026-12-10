@@ -121,6 +121,16 @@ export function stageBadge(stage) {
   return `<span class="${cls}">${esc(label)}</span>`;
 }
 
+export function tierBadge(tier) {
+  const map = {
+    Essential: ['Essential', 'badge badge-primary', 'Core foundational knowledge required to progress'],
+    Applied: ['Applied', 'badge badge-info', 'Practised through building real backend features'],
+    Advanced: ['Advanced', 'badge badge-warning', 'Optional specialization — not a blocker for building real apps']
+  };
+  const [label, cls, tip] = map[tier] || [tier || 'Essential', 'badge', ''];
+  return `<span class="${cls}" title="${esc(tip)}">${esc(label)}</span>`;
+}
+
 export function formatMinutes(mins) {
   if (!mins || mins <= 0) return '0m';
   const h = Math.floor(mins / 60);

@@ -16,6 +16,7 @@ public class Assessment : BaseEntity
     public int? TimeLimitMinutes { get; set; }
     public int? QuestionCountToDraw { get; set; }
     public bool RandomizeQuestions { get; set; } = true;
+    public bool IsDiagnosticPlacement { get; set; }
 
     public ICollection<Question> Questions { get; set; } = new List<Question>();
     public ICollection<AssessmentAttempt> Attempts { get; set; } = new List<AssessmentAttempt>();

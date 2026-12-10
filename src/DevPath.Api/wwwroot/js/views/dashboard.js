@@ -2,9 +2,22 @@ import { api } from '../api.js';
 import { esc, stageBadge, formatMinutes, formatDateTime, renderBarChart, renderDailySparkBars, renderProgressRing } from '../utils.js';
 
 export async function renderDashboard(container, navigate) {
-  const data = await api.get('/dashboard');
+  const [data, assessments] = await Promise.all([
+    api.get('/dashboard'),
+    api.get('/assessments')
+  ]);
+  const untakenDiagnostic = assessments.find(a => a.isDiagnosticPlacement && a.attemptCount === 0);
 
   container.innerHTML = `
+    ${untakenDiagnostic ? `
+      <div class="card" style="margin-bottom:1rem;border-color:var(--primary);display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+        <div>
+          <span class="badge badge-primary" style="margin-bottom:0.3rem">Placement Diagnostic</span>
+          <h3 style="margin:0.15rem 0">${esc(untakenDiagnostic.title)}</h3>
+          <p class="small muted" style="margin:0">Already know some programming or C#? Take the quick diagnostic to find your exact starting stage and skip familiar beginner material.</p>
+        </div>
+        <button type="button" class="btn btn-primary" data-go="assessments">Take Placement Diagnostic &rarr;</button>
+      </div>` : ''}
     <div class="grid grid-4" style="margin-bottom:1rem">
       <div class="stat-card">
         <div>

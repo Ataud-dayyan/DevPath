@@ -1,322 +1,330 @@
 {
   "categories": [
-    { "name": "Backend Engineering", "slug": "backend-engineering", "description": "Server-side APIs, domain logic, data persistence, and distributed systems." },
-    { "name": "Computer Science Fundamentals", "slug": "cs-fundamentals", "description": "Algorithms, data structures, complexity analysis, and problem-solving patterns." },
-    { "name": "Data & Persistence", "slug": "data-persistence", "description": "Relational modeling, SQL, PostgreSQL, ORMs, transactions, and query optimization." },
-    { "name": "Quality & Reliability", "slug": "quality-reliability", "description": "Debugging, diagnostics, automated testing, and software craftsmanship." },
-    { "name": "DevOps & Infrastructure", "slug": "devops-infrastructure", "description": "Linux, containers, CI/CD pipelines, deployment, and production observability." },
-    { "name": "System Architecture", "slug": "system-architecture", "description": "Scalability, fault tolerance, caching, messaging, and backend system design." }
+    { "name": "Programming Foundations", "slug": "programming-foundations", "description": "First-principles programming concepts, problem solving, and debugging for complete beginners." },
+    { "name": "Backend Engineering", "slug": "backend-engineering", "description": "C#, web fundamentals, REST APIs, ASP.NET Core, and server-side engineering." },
+    { "name": "Data & Persistence", "slug": "data-persistence", "description": "Relational modeling, SQL, PostgreSQL, Entity Framework Core, transactions, and testing." },
+    { "name": "Production & DevOps", "slug": "production-devops", "description": "Git workflows, Docker, CI/CD, deployment, security, monitoring, and system architecture." }
   ],
   "technologies": [
-    { "name": "C#", "kind": "Language", "description": "Modern, type-safe, object-oriented and functional programming language for .NET." },
-    { "name": ".NET", "kind": "Framework", "description": "Cross-platform developer platform and runtime for building backend, web, and cloud apps." },
-    { "name": "ASP.NET Core", "kind": "Framework", "description": "High-performance web and REST API framework on .NET." },
-    { "name": "Entity Framework Core", "kind": "Framework", "description": "Modern object-database mapper for .NET." },
-    { "name": "PostgreSQL", "kind": "Database", "description": "Advanced open-source relational database management system." },
-    { "name": "xUnit", "kind": "Tool", "description": "Free, open-source, community-focused unit testing tool for .NET." },
+    { "name": "C#", "kind": "Language", "description": "Modern, type-safe language for .NET backend and application engineering." },
+    { "name": ".NET", "kind": "Framework", "description": "Cross-platform developer platform and runtime." },
+    { "name": "HTTP & REST", "kind": "Discipline", "description": "Web protocols, JSON APIs, status codes, and client-server communication." },
+    { "name": "ASP.NET Core", "kind": "Framework", "description": "High-performance web API framework on .NET." },
+    { "name": "PostgreSQL", "kind": "Database", "description": "Production open-source relational database." },
+    { "name": "Entity Framework Core", "kind": "Framework", "description": "Modern .NET object-relational mapper." },
+    { "name": "xUnit", "kind": "Tool", "description": "Automated unit and integration testing framework for .NET." },
     { "name": "Git", "kind": "Tool", "description": "Distributed version control system." },
-    { "name": "Docker", "kind": "Tool", "description": "Containerization platform for packaging and running applications consistently." },
-    { "name": "Linux", "kind": "Tool", "description": "Operating system powering most cloud and backend production environments." }
+    { "name": "Docker", "kind": "Tool", "description": "Container platform for consistent builds and cloud deployment." }
   ],
   "learningPath": {
-    "title": "C# and .NET Backend Engineering",
-    "description": "A rigorous, competency-driven pathway from C# language foundations to designing, testing, securing, and deploying production ASP.NET Core and PostgreSQL backend systems.",
+    "title": "C# and .NET Backend Engineering (6-Stage Mastery Path)",
+    "description": "A structured, beginner-to-production learning path designed by DAYRO Academy. Takes complete beginners from zero code to independently building, testing, securing, and deploying production ASP.NET Core + PostgreSQL backends—while allowing experienced developers to place directly into their right stage.",
     "targetDiscipline": "Backend Software Engineering",
-    "estimatedHours": 320,
-    "completionCriteria": "Master all core required modules across Courses 1–6 and complete at least one portfolio backend project demonstrating verified competencies."
+    "estimatedHours": 24,
+    "completionCriteria": "Demonstrate verified competency on Essential and Applied topics across Stages 1–6 and ship a complete tested, deployed backend capstone project."
   },
   "courses": [
     {
-      "key": "csharp-fundamentals",
-      "title": "C# Fundamentals",
+      "key": "stage-1-foundations",
+      "title": "Stage 1: Programming Foundations",
+      "categorySlug": "programming-foundations",
+      "technology": "C#",
+      "difficulty": "Beginner",
+      "estimatedHours": 4.5,
+      "isRequiredInPath": true,
+      "sortOrder": 1,
+      "prerequisites": "None — designed for complete beginners with zero prior coding experience.",
+      "description": "Build a rock-solid programming mental model from scratch: how computers run code, setting up .NET 10, variables, decisions, loops, methods, systematic debugging, and basic collections.",
+      "learningObjectives": [
+        "Explain what source code, compilers, and runtimes do when a program runs",
+        "Write, compile, run, and debug small C# console programs locally using .NET 10",
+        "Use variables, expressions, conditionals, loops, methods, and collections to build beginner console projects"
+      ],
+      "modules": [
+        { "key": "s1-m01", "title": "What Programming Is & How Computers Execute Code", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": true, "description": "Plain-language introduction to programs, instructions, source code, compilers, and runtimes." },
+        { "key": "s1-m02", "title": "Introduction to C#, .NET 10 & Environment Setup", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Installing the .NET 10 SDK, VS Code, creating your first project, and reading compiler messages." },
+        { "key": "s1-m03", "title": "Variables, Constants, Data Types & Operators", "difficulty": "Beginner", "estimatedMinutes": 35, "isRequired": true, "description": "Storing text, whole numbers, exact money (decimal), booleans, safe parsing, and arithmetic." },
+        { "key": "s1-m04", "title": "Conditional Statements & Decision Logic", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Making decisions with if/else, guard clauses, boolean logic, and switch expressions." },
+        { "key": "s1-m05", "title": "Loops & Controlling Repetition", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Repeating work reliably with foreach, for, and while while avoiding off-by-one bugs." },
+        { "key": "s1-m06", "title": "Methods, Parameters & Problem Decomposition", "difficulty": "Beginner", "estimatedMinutes": 35, "isRequired": true, "description": "Breaking problems into small reusable methods, passing parameters, and returning results." },
+        { "key": "s1-m07", "title": "Basic Debugging & Problem-Solving Habits", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Reproducing bugs, reading error messages & stack traces, using breakpoints, and verifying root causes." },
+        { "key": "s1-m08", "title": "Arrays, Lists, Dictionaries & Strings", "difficulty": "Beginner", "estimatedMinutes": 40, "isRequired": true, "description": "Working with arrays, List<T>, Dictionary<TKey,TValue>, string immutability, and building beginner CLI projects." }
+      ]
+    },
+    {
+      "key": "stage-2-csharp",
+      "title": "Stage 2: C# Fundamentals",
       "categorySlug": "backend-engineering",
       "technology": "C#",
       "difficulty": "Beginner",
-      "estimatedHours": 50,
-      "isRequiredInPath": true,
-      "sortOrder": 1,
-      "prerequisites": "None — starts from first principles.",
-      "description": "Build a rock-solid mental model of C#, the .NET runtime, type safety, object-oriented design, collections, LINQ, asynchronous programming, and memory management.",
-      "learningObjectives": [
-        "Write clear, idiomatic, type-safe C# programs and understand how .NET compiles and executes them",
-        "Model domains effectively using classes, records, interfaces, generics, and polymorphism",
-        "Transform and query in-memory data cleanly with collections and LINQ",
-        "Handle errors safely, manage nullable references, and write non-blocking async/await code"
-      ],
-      "modules": [
-        { "key": "cs-m01", "title": "C# syntax and program structure", "difficulty": "Beginner", "estimatedMinutes": 90, "isRequired": true, "description": "How .NET compiles C# into IL, executes on the CLR, and structures namespaces, top-level statements, and projects." },
-        { "key": "cs-m02", "title": "Variables, data types, and operators", "difficulty": "Beginner", "estimatedMinutes": 110, "isRequired": true, "description": "Value vs reference types, numeric precision (decimal vs double), type conversion, immutability, and expressions." },
-        { "key": "cs-m03", "title": "Conditional statements and loops", "difficulty": "Beginner", "estimatedMinutes": 95, "isRequired": true, "description": "Branching with if/switch expressions, pattern matching, deterministic iteration, and avoiding infinite or off-by-one bugs." },
-        { "key": "cs-m04", "title": "Methods and parameters", "difficulty": "Beginner", "estimatedMinutes": 100, "isRequired": true, "description": "Method signatures, call stack mechanics, value/ref/out/in parameters, expression-bodied members, and clean decomposition." },
-        { "key": "cs-m05", "title": "Arrays and collections", "difficulty": "Beginner", "estimatedMinutes": 110, "isRequired": true, "description": "Fixed-size arrays, List<T>, Dictionary<TKey,TValue>, HashSet<T>, Queue/Stack, and choosing the right collection for performance." },
-        { "key": "cs-m06", "title": "Strings and string manipulation", "difficulty": "Beginner", "estimatedMinutes": 75, "isRequired": true, "description": "String immutability, interpolation, Span<char>, StringBuilder performance, culture-aware comparison, and parsing." },
-        { "key": "cs-m07", "title": "Object-oriented programming", "difficulty": "Beginner", "estimatedMinutes": 90, "isRequired": true, "description": "Modeling behavior and state together, cohesion, coupling, and translating real-world concepts into objects." },
-        { "key": "cs-m08", "title": "Classes, objects, and constructors", "difficulty": "Beginner", "estimatedMinutes": 95, "isRequired": true, "description": "Reference semantics, properties, init-only setters, records, constructors, and enforcing valid object invariants." },
-        { "key": "cs-m09", "title": "Encapsulation, inheritance, and polymorphism", "difficulty": "Intermediate", "estimatedMinutes": 110, "isRequired": true, "description": "Access modifiers, virtual/override dispatch, composition over inheritance, and runtime polymorphism." },
-        { "key": "cs-m10", "title": "Interfaces and abstraction", "difficulty": "Intermediate", "estimatedMinutes": 100, "isRequired": true, "description": "Defining behavioral contracts, decoupling callers from implementations, abstract classes vs interfaces, and testability." },
-        { "key": "cs-m11", "title": "Generics", "difficulty": "Intermediate", "estimatedMinutes": 95, "isRequired": true, "description": "Type-safe reusable algorithms and data structures, generic constraints, and avoiding boxing overhead." },
-        { "key": "cs-m12", "title": "Delegates, events, and lambda expressions", "difficulty": "Intermediate", "estimatedMinutes": 100, "isRequired": true, "description": "Func/Action delegates, closures, lambda expressions, and publisher-subscriber event patterns." },
-        { "key": "cs-m13", "title": "LINQ", "difficulty": "Intermediate", "estimatedMinutes": 120, "isRequired": true, "description": "Deferred execution, IEnumerable vs IQueryable, filtering, projection, grouping, and avoiding multiple enumeration traps." },
-        { "key": "cs-m14", "title": "Exception handling", "difficulty": "Beginner", "estimatedMinutes": 80, "isRequired": true, "description": "try/catch/finally, custom exceptions, preserving stack traces with throw vs throw ex, and fail-fast validation." },
-        { "key": "cs-m15", "title": "File handling", "difficulty": "Beginner", "estimatedMinutes": 70, "isRequired": false, "description": "Streams, File/Path APIs, IDisposable and using declarations, and safe async file I/O." },
-        { "key": "cs-m16", "title": "Asynchronous programming", "difficulty": "Intermediate", "estimatedMinutes": 100, "isRequired": true, "description": "Why I/O-bound servers require non-blocking execution, threads vs tasks, and concurrency fundamentals." },
-        { "key": "cs-m17", "title": "Tasks and async/await", "difficulty": "Intermediate", "estimatedMinutes": 115, "isRequired": true, "description": "Task/ValueTask, CancellationToken propagation, Task.WhenAll, avoiding async void and sync-over-async deadlocks." },
-        { "key": "cs-m18", "title": "Memory management and garbage collection", "difficulty": "Advanced", "estimatedMinutes": 90, "isRequired": false, "description": "Stack vs managed heap, generational GC (Gen 0/1/2, LOH), IDisposable, and spotting memory leaks." },
-        { "key": "cs-m19", "title": "Nullable reference types", "difficulty": "Intermediate", "estimatedMinutes": 70, "isRequired": true, "description": "Eliminating NullReferenceException at compile time with nullable annotations, null-coalescing, and flow analysis." },
-        { "key": "cs-m20", "title": "C# best practices", "difficulty": "Intermediate", "estimatedMinutes": 85, "isRequired": false, "description": "Naming conventions, immutability, pattern matching, analyzer warnings, and writing code future teammates trust." }
-      ]
-    },
-    {
-      "key": "dsa",
-      "title": "Data Structures and Algorithms",
-      "categorySlug": "cs-fundamentals",
-      "technology": "C#",
-      "difficulty": "Intermediate",
-      "estimatedHours": 45,
+      "estimatedHours": 6.5,
       "isRequiredInPath": true,
       "sortOrder": 2,
-      "prerequisiteCourseKey": "csharp-fundamentals",
-      "prerequisites": "C# Fundamentals (arrays, collections, methods, generics).",
-      "description": "Develop algorithmic thinking, time and space complexity reasoning, and fluency implementing core data structures and problem-solving patterns in C#.",
+      "prerequisiteCourseKey": "stage-1-foundations",
+      "prerequisites": "Stage 1: Programming Foundations (or equivalent experience in another language).",
+      "description": "Master the C# language features used every day in professional .NET backend services: classes, invariants, interfaces, records, generics, LINQ, error handling, async/await, and null safety.",
       "learningObjectives": [
-        "Analyze time and space complexity using Big-O notation",
-        "Implement and choose between linked lists, stacks, queues, hash tables, trees, heaps, and graphs",
-        "Apply searching, sorting, recursion, and dynamic programming patterns to engineering problems"
+        "Model business domains safely with classes, encapsulation, interfaces, composition, and records",
+        "Write clean type-safe reusable code using generics, LINQ pipelines, and structured exception handling",
+        "Write non-blocking async/await code with CancellationToken and compile-time null safety"
       ],
       "modules": [
-        { "key": "dsa-m01", "title": "Big-O notation", "difficulty": "Beginner", "estimatedMinutes": 80, "isRequired": true, "description": "Asymptotic time and space complexity, amortized analysis, and recognizing hidden quadratic bottlenecks." },
-        { "key": "dsa-m02", "title": "Arrays and strings", "difficulty": "Beginner", "estimatedMinutes": 95, "isRequired": true, "description": "Contiguous memory, two-pointer techniques, prefix sums, and sliding windows." },
-        { "key": "dsa-m03", "title": "Linked lists", "difficulty": "Beginner", "estimatedMinutes": 85, "isRequired": true, "description": "Singly and doubly linked nodes, pointer manipulation, fast/slow pointers, and trade-offs vs arrays." },
-        { "key": "dsa-m04", "title": "Stacks and queues", "difficulty": "Beginner", "estimatedMinutes": 80, "isRequired": true, "description": "LIFO/FIFO semantics, monotonic stacks, ring buffers, and BFS traversal queues." },
-        { "key": "dsa-m05", "title": "Hash tables and dictionaries", "difficulty": "Intermediate", "estimatedMinutes": 100, "isRequired": true, "description": "Hashing, collision resolution, GetHashCode/Equals contracts in C#, and O(1) lookup patterns." },
-        { "key": "dsa-m06", "title": "Trees and binary search trees", "difficulty": "Intermediate", "estimatedMinutes": 110, "isRequired": true, "description": "Tree traversals (DFS/BFS), BST invariants, balanced trees, and hierarchical modeling." },
-        { "key": "dsa-m07", "title": "Heaps and priority queues", "difficulty": "Intermediate", "estimatedMinutes": 90, "isRequired": true, "description": "Binary heaps, PriorityQueue<TElement,TPriority> in .NET, top-K problems, and scheduling." },
-        { "key": "dsa-m08", "title": "Graph fundamentals", "difficulty": "Intermediate", "estimatedMinutes": 120, "isRequired": true, "description": "Adjacency lists, BFS/DFS, cycle detection, topological sort, and shortest paths." },
-        { "key": "dsa-m09", "title": "Searching algorithms", "difficulty": "Beginner", "estimatedMinutes": 75, "isRequired": true, "description": "Linear search, binary search on sorted arrays and answer spaces, and boundary invariants." },
-        { "key": "dsa-m10", "title": "Sorting algorithms", "difficulty": "Intermediate", "estimatedMinutes": 95, "isRequired": true, "description": "Merge sort, quicksort, heap sort, stability, and custom IComparer<T> sorting." },
-        { "key": "dsa-m11", "title": "Recursion", "difficulty": "Intermediate", "estimatedMinutes": 90, "isRequired": true, "description": "Base cases, recursive leap of faith, call stack depth, and backtracking." },
-        { "key": "dsa-m12", "title": "Basic dynamic programming", "difficulty": "Advanced", "estimatedMinutes": 120, "isRequired": false, "description": "Overlapping subproblems, memoization vs tabulation, and state transition modeling." },
-        { "key": "dsa-m13", "title": "Problem-solving patterns", "difficulty": "Intermediate", "estimatedMinutes": 100, "isRequired": true, "description": "Structured decomposition, edge-case testing, invariant checking, and complexity trade-offs." }
+        { "key": "s2-m01", "title": "Classes, Objects, Constructors & Properties", "difficulty": "Beginner", "estimatedMinutes": 35, "isRequired": true, "description": "Protecting business invariants with encapsulation, constructors, private setters, and init/required properties." },
+        { "key": "s2-m02", "title": "Encapsulation, Inheritance, Polymorphism & Composition", "difficulty": "Intermediate", "estimatedMinutes": 35, "isRequired": true, "description": "Access modifiers, virtual/override dispatch, sealed classes, and preferring composition over deep inheritance." },
+        { "key": "s2-m03", "title": "Interfaces, Abstraction & Testable Contracts", "difficulty": "Intermediate", "estimatedMinutes": 35, "isRequired": true, "description": "Decoupling business logic from I/O with focused interfaces and fakes for unit testing." },
+        { "key": "s2-m04", "title": "Structs, Records & Value Semantics", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Value vs reference equality, immutable records, with-expressions, and choosing class vs record vs struct." },
+        { "key": "s2-m05", "title": "Collections & Generics in Practice", "difficulty": "Intermediate", "estimatedMinutes": 35, "isRequired": true, "description": "HashSet/Dictionary performance, generic Result<T> wrappers, and where constraints." },
+        { "key": "s2-m06", "title": "Exception Handling & Defensive Boundaries", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Fail-fast guards, try/catch/finally, preserving stack traces with throw;, and custom domain exceptions." },
+        { "key": "s2-m07", "title": "LINQ & Declarative Data Pipelines", "difficulty": "Intermediate", "estimatedMinutes": 40, "isRequired": true, "description": "Deferred execution, Where/Select/GroupBy, Any vs Count, and IEnumerable vs IQueryable." },
+        { "key": "s2-m08", "title": "Delegates, Lambdas & Practical Events", "difficulty": "Intermediate", "estimatedMinutes": 30, "isRequired": false, "description": "Func<>/Action<>, closures, and safe event patterns used across .NET libraries." },
+        { "key": "s2-m09", "title": "Asynchronous Programming, Tasks & CancellationToken", "difficulty": "Intermediate", "estimatedMinutes": 45, "isRequired": true, "description": "I/O scalability, async/await, Task.WhenAll, CancellationToken propagation, and avoiding async void/deadlocks." },
+        { "key": "s2-m10", "title": "Nullable Reference Types & Practical File I/O", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Compile-time null safety, Path.Combine cross-platform paths, and streaming files with await using." },
+        { "key": "s2-m11", "title": "Memory Management & Garbage Collection (Advanced)", "difficulty": "Advanced", "estimatedMinutes": 35, "isRequired": false, "description": "Optional specialization: Gen 0/1/2, Large Object Heap, IDisposable, and diagnosing managed memory leaks." }
       ]
     },
     {
-      "key": "aspnet-core",
-      "title": "ASP.NET Core",
+      "key": "stage-3-web-foundations",
+      "title": "Stage 3: Backend and Web Foundations",
+      "categorySlug": "backend-engineering",
+      "technology": "HTTP & REST",
+      "difficulty": "Beginner",
+      "estimatedHours": 2.0,
+      "isRequiredInPath": true,
+      "sortOrder": 3,
+      "prerequisiteCourseKey": "stage-2-csharp",
+      "prerequisites": "Stage 1–2 (basic C# fluency). No prior web development experience assumed.",
+      "description": "Understand how the web actually works before writing a single ASP.NET Core controller: browsers, servers, HTTP/HTTPS, methods, status codes, JSON, REST, and authentication vs authorization.",
+      "learningObjectives": [
+        "Trace step-by-step what happens from entering a URL to receiving an HTTP response",
+        "Read and construct HTTP requests and responses with accurate methods, headers, status codes, and JSON bodies",
+        "Explain REST principles and the difference between authentication, authorization, cookies, sessions, and tokens"
+      ],
+      "modules": [
+        { "key": "s3-m01", "title": "Frontend, Backend & Client-Server Architecture", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": true, "description": "How browsers, mobile apps, backend servers, DNS, and databases communicate across a network." },
+        { "key": "s3-m02", "title": "HTTP, HTTPS, Requests, Responses & Methods", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Anatomy of HTTP messages, GET/POST/PUT/PATCH/DELETE semantics, headers, and request bodies." },
+        { "key": "s3-m03", "title": "Status Codes, JSON & REST API Principles", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "2xx/4xx/5xx status codes, JSON structure, clean resource endpoints, and practical REST design." },
+        { "key": "s3-m04", "title": "Authentication, Authorization, Sessions & Tokens", "difficulty": "Beginner", "estimatedMinutes": 35, "isRequired": true, "description": "AuthN vs AuthZ, salted password hashing, cookies/sessions vs stateless Bearer JWT tokens." }
+      ]
+    },
+    {
+      "key": "stage-4-aspnet-core",
+      "title": "Stage 4: ASP.NET Core Web Development",
       "categorySlug": "backend-engineering",
       "technology": "ASP.NET Core",
       "difficulty": "Intermediate",
-      "estimatedHours": 55,
+      "estimatedHours": 4.5,
       "isRequiredInPath": true,
-      "sortOrder": 3,
-      "prerequisiteCourseKey": "csharp-fundamentals",
-      "prerequisites": "C# Fundamentals (OOP, interfaces, async/await, LINQ).",
-      "description": "Master building secure, well-structured, production-ready REST APIs with ASP.NET Core, dependency injection, middleware, validation, OpenAPI, and JWT authorization.",
+      "sortOrder": 4,
+      "prerequisiteCourseKey": "stage-3-web-foundations",
+      "prerequisites": "Stages 1–3 (C# Fundamentals and HTTP/REST Foundations).",
+      "description": "Build real, clean, secure REST APIs with ASP.NET Core: solutions, Kestrel, middleware, routing, DTOs, dependency injection, configuration, validation, ProblemDetails, OpenAPI, and JWT RBAC.",
       "learningObjectives": [
-        "Explain the ASP.NET Core request lifecycle, middleware pipeline, and DI container lifetimes",
-        "Design clean RESTful APIs with DTOs, validation, service layers, and standardized error responses",
-        "Implement authentication and role/policy-based authorization with JWT and ASP.NET Core Identity"
+        "Structure multi-project ASP.NET Core Web APIs with thin controllers, DTOs, and DI lifetimes",
+        "Configure middleware pipelines, validation, RFC 7807 error handling, structured logging, and OpenAPI docs",
+        "Secure endpoints with JWT authentication, role/policy authorization, and resource ownership checks"
       ],
       "modules": [
-        { "key": "asp-m01", "title": ".NET ecosystem and project structure", "difficulty": "Beginner", "estimatedMinutes": 75, "isRequired": true, "description": "SDK, runtime, csproj, solutions, NuGet dependency graphs, and clean multi-project organization." },
-        { "key": "asp-m02", "title": "ASP.NET Core application lifecycle", "difficulty": "Beginner", "estimatedMinutes": 80, "isRequired": true, "description": "WebApplicationBuilder, Kestrel web server, host startup, configuration loading, and graceful shutdown." },
-        { "key": "asp-m03", "title": "Dependency injection", "difficulty": "Intermediate", "estimatedMinutes": 110, "isRequired": true, "description": "Inversion of control, Singleton vs Scoped vs Transient lifetimes, captive dependency bugs, and constructor injection." },
-        { "key": "asp-m04", "title": "Middleware pipeline", "difficulty": "Intermediate", "estimatedMinutes": 95, "isRequired": true, "description": "Request delegates, short-circuiting, ordering rules (CORS, auth, routing, error handling), and custom middleware." },
-        { "key": "asp-m05", "title": "Configuration and environment variables", "difficulty": "Beginner", "estimatedMinutes": 75, "isRequired": true, "description": "appsettings layering, Options pattern, user-secrets, and keeping credentials out of source control." },
-        { "key": "asp-m06", "title": "Controllers and routing", "difficulty": "Beginner", "estimatedMinutes": 85, "isRequired": true, "description": "Attribute routing, route constraints, ApiController conventions, and action results." },
-        { "key": "asp-m07", "title": "HTTP methods and status codes", "difficulty": "Beginner", "estimatedMinutes": 75, "isRequired": true, "description": "Idempotency, safety, GET/POST/PUT/PATCH/DELETE semantics, and accurate 2xx/4xx/5xx status codes." },
-        { "key": "asp-m08", "title": "Model binding", "difficulty": "Beginner", "estimatedMinutes": 70, "isRequired": true, "description": "Binding from route, query, headers, and JSON body with System.Text.Json." },
-        { "key": "asp-m09", "title": "Validation", "difficulty": "Beginner", "estimatedMinutes": 80, "isRequired": true, "description": "DataAnnotations, custom validation rules, ValidationProblemDetails, and domain boundary checks." },
-        { "key": "asp-m10", "title": "DTOs", "difficulty": "Beginner", "estimatedMinutes": 75, "isRequired": true, "description": "Decoupling API contracts from persistence entities and preventing over-posting vulnerabilities." },
-        { "key": "asp-m11", "title": "Service layer and separation of concerns", "difficulty": "Intermediate", "estimatedMinutes": 90, "isRequired": true, "description": "Keeping controllers thin, orchestrating business logic cleanly, and managing transaction boundaries." },
-        { "key": "asp-m12", "title": "Repository patterns and alternatives", "difficulty": "Intermediate", "estimatedMinutes": 80, "isRequired": false, "description": "When repositories help vs when direct DbContext + focused services is cleaner." },
-        { "key": "asp-m13", "title": "Exception handling", "difficulty": "Intermediate", "estimatedMinutes": 85, "isRequired": true, "description": "Global exception middleware, RFC 7807 ProblemDetails, and never leaking stack traces in production." },
-        { "key": "asp-m14", "title": "Logging", "difficulty": "Intermediate", "estimatedMinutes": 80, "isRequired": true, "description": "Structured logging with ILogger, log levels, correlation IDs, and avoiding sensitive data in logs." },
-        { "key": "asp-m15", "title": "REST API design", "difficulty": "Intermediate", "estimatedMinutes": 95, "isRequired": true, "description": "Resource modeling, pagination, filtering, sorting, consistent error payloads, and evolvability." },
-        { "key": "asp-m16", "title": "API versioning", "difficulty": "Intermediate", "estimatedMinutes": 65, "isRequired": false, "description": "URL vs header versioning and managing breaking changes safely." },
-        { "key": "asp-m17", "title": "Swagger and OpenAPI", "difficulty": "Beginner", "estimatedMinutes": 65, "isRequired": true, "description": "Generating accurate OpenAPI specifications, bearer auth docs, and interactive endpoint verification." },
-        { "key": "asp-m18", "title": "Authentication", "difficulty": "Intermediate", "estimatedMinutes": 90, "isRequired": true, "description": "How identity is verified, password hashing (PBKDF2/Argon2), claims, and authentication schemes." },
-        { "key": "asp-m19", "title": "Authorization", "difficulty": "Intermediate", "estimatedMinutes": 85, "isRequired": true, "description": "Enforcing access control, resource ownership checks, and preventing IDOR vulnerabilities." },
-        { "key": "asp-m20", "title": "ASP.NET Core Identity", "difficulty": "Intermediate", "estimatedMinutes": 95, "isRequired": false, "description": "UserManager, RoleManager, lockout policies, and customizing Identity tables." },
-        { "key": "asp-m21", "title": "JWT authentication", "difficulty": "Intermediate", "estimatedMinutes": 100, "isRequired": true, "description": "JWT structure, signature validation, token expiration, refresh flows, and storage trade-offs." },
-        { "key": "asp-m22", "title": "Role-based and policy-based authorization", "difficulty": "Intermediate", "estimatedMinutes": 85, "isRequired": true, "description": "Custom authorization requirements, handlers, and fine-grained permission policies." }
+        { "key": "s4-m01", "title": ".NET Solutions, Project Structure & Kestrel Hosting", "difficulty": "Beginner", "estimatedMinutes": 35, "isRequired": true, "description": "Core/Infrastructure/Api layering, WebApplicationBuilder lifecycle, Kestrel, and PORT binding." },
+        { "key": "s4-m02", "title": "Middleware Pipeline & Request Flow", "difficulty": "Intermediate", "estimatedMinutes": 35, "isRequired": true, "description": "Middleware ordering rules, short-circuiting, ForwardedHeaders, and custom middleware." },
+        { "key": "s4-m03", "title": "Routing, Controllers, Model Binding & DTOs", "difficulty": "Beginner", "estimatedMinutes": 40, "isRequired": true, "description": "[ApiController], route constraints, binding from route/query/body, and separating DTOs from entities." },
+        { "key": "s4-m04", "title": "Dependency Injection & Service Lifetimes", "difficulty": "Intermediate", "estimatedMinutes": 40, "isRequired": true, "description": "Singleton, Scoped, and Transient lifetimes, constructor injection, and avoiding captive dependencies." },
+        { "key": "s4-m05", "title": "Configuration, Environment Variables & Secrets", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "appsettings layering, Options pattern, dotnet user-secrets, and keeping credentials out of Git." },
+        { "key": "s4-m06", "title": "Validation, Error Handling, Logging & Swagger", "difficulty": "Intermediate", "estimatedMinutes": 40, "isRequired": true, "description": "DataAnnotations, global exception middleware returning ProblemDetails, ILogger, and Swagger/OpenAPI." },
+        { "key": "s4-m07", "title": "JWT Authentication & Role/Policy Authorization", "difficulty": "Intermediate", "estimatedMinutes": 45, "isRequired": true, "description": "Issuing/validating JWTs, [Authorize], RBAC policies, and preventing cross-user IDOR bugs." }
       ]
     },
     {
-      "key": "databases-data-access",
-      "title": "Databases and Data Access",
+      "key": "stage-5-databases-backend",
+      "title": "Stage 5: Databases and Backend Engineering",
       "categorySlug": "data-persistence",
       "technology": "PostgreSQL",
       "difficulty": "Intermediate",
-      "estimatedHours": 50,
-      "isRequiredInPath": true,
-      "sortOrder": 4,
-      "prerequisiteCourseKey": "csharp-fundamentals",
-      "prerequisites": "C# Fundamentals and basic ASP.NET Core familiarity.",
-      "description": "Learn relational modeling, SQL mastery in PostgreSQL, Entity Framework Core migrations, query tuning, transactions, concurrency control, and database security.",
-      "learningObjectives": [
-        "Design normalized relational schemas with keys, constraints, and indexes in PostgreSQL",
-        "Write accurate, performant SQL and EF Core LINQ queries without N+1 or tracking pitfalls",
-        "Manage code-first migrations, ACID transactions, optimistic concurrency, and backups"
-      ],
-      "modules": [
-        { "key": "db-m01", "title": "Relational database fundamentals", "difficulty": "Beginner", "estimatedMinutes": 75, "isRequired": true, "description": "Tables, keys, referential integrity, ACID guarantees, and relational modeling." },
-        { "key": "db-m02", "title": "SQL syntax", "difficulty": "Beginner", "estimatedMinutes": 80, "isRequired": true, "description": "Declarative querying, execution order (FROM -> WHERE -> GROUP BY -> SELECT -> ORDER BY), and data types." },
-        { "key": "db-m03", "title": "CRUD operations", "difficulty": "Beginner", "estimatedMinutes": 75, "isRequired": true, "description": "INSERT, SELECT, UPDATE, DELETE, RETURNING clauses in PostgreSQL, and safe parameterized queries." },
-        { "key": "db-m04", "title": "Filtering and sorting", "difficulty": "Beginner", "estimatedMinutes": 70, "isRequired": true, "description": "WHERE predicates, NULL three-valued logic, ILIKE, ORDER BY, LIMIT/OFFSET vs keyset pagination." },
-        { "key": "db-m05", "title": "Joins", "difficulty": "Beginner", "estimatedMinutes": 95, "isRequired": true, "description": "INNER, LEFT, RIGHT, FULL, and self joins, avoiding accidental row multiplication." },
-        { "key": "db-m06", "title": "Aggregation and grouping", "difficulty": "Beginner", "estimatedMinutes": 85, "isRequired": true, "description": "COUNT/SUM/AVG, GROUP BY, HAVING vs WHERE, and conditional aggregation." },
-        { "key": "db-m07", "title": "Subqueries", "difficulty": "Intermediate", "estimatedMinutes": 80, "isRequired": true, "description": "Correlated vs non-correlated subqueries, EXISTS vs IN, and Common Table Expressions (CTEs)." },
-        { "key": "db-m08", "title": "Indexes", "difficulty": "Intermediate", "estimatedMinutes": 100, "isRequired": true, "description": "B-tree mechanics, composite index column order, covering indexes, and write-cost trade-offs." },
-        { "key": "db-m09", "title": "Constraints", "difficulty": "Beginner", "estimatedMinutes": 70, "isRequired": true, "description": "PRIMARY KEY, FOREIGN KEY, UNIQUE, CHECK, and NOT NULL invariants enforced at the database layer." },
-        { "key": "db-m10", "title": "Database normalisation", "difficulty": "Intermediate", "estimatedMinutes": 90, "isRequired": true, "description": "1NF, 2NF, 3NF, eliminating update anomalies, and recognizing when intentional denormalization is justified." },
-        { "key": "db-m11", "title": "PostgreSQL", "difficulty": "Intermediate", "estimatedMinutes": 90, "isRequired": true, "description": "PostgreSQL architecture, psql tooling, JSONB, UUIDs, EXPLAIN ANALYZE, and roles." },
-        { "key": "db-m12", "title": "Entity Framework Core", "difficulty": "Intermediate", "estimatedMinutes": 100, "isRequired": true, "description": "DbContext lifecycle, Fluent API vs DataAnnotations, change tracker, and Npgsql integration." },
-        { "key": "db-m13", "title": "Code-first migrations", "difficulty": "Intermediate", "estimatedMinutes": 85, "isRequired": true, "description": "Creating, reviewing, applying, and scripting safe zero-downtime EF Core migrations." },
-        { "key": "db-m14", "title": "Relationships", "difficulty": "Intermediate", "estimatedMinutes": 90, "isRequired": true, "description": "One-to-one, one-to-many, many-to-many, delete behaviors, and avoiding circular serialization." },
-        { "key": "db-m15", "title": "LINQ queries", "difficulty": "Intermediate", "estimatedMinutes": 95, "isRequired": true, "description": "Translating LINQ to SQL, eager vs explicit loading, projections with Select, and eliminating N+1 queries." },
-        { "key": "db-m16", "title": "Tracking and no-tracking queries", "difficulty": "Intermediate", "estimatedMinutes": 75, "isRequired": true, "description": "AsNoTracking(), identity resolution, and memory/CPU wins on read-only endpoints." },
-        { "key": "db-m17", "title": "Transactions", "difficulty": "Intermediate", "estimatedMinutes": 90, "isRequired": true, "description": "Unit of work, explicit transactions, isolation levels, and preventing partial state corruption." },
-        { "key": "db-m18", "title": "Concurrency", "difficulty": "Advanced", "estimatedMinutes": 85, "isRequired": false, "description": "Optimistic concurrency tokens (xmin in PostgreSQL), lost updates, and retry handling." },
-        { "key": "db-m19", "title": "Query optimisation", "difficulty": "Advanced", "estimatedMinutes": 100, "isRequired": false, "description": "Reading PostgreSQL EXPLAIN ANALYZE plans, sequential vs index scans, and profiling EF Core SQL." },
-        { "key": "db-m20", "title": "Database security and backups", "difficulty": "Intermediate", "estimatedMinutes": 75, "isRequired": true, "description": "Least-privilege DB roles, preventing SQL injection, pg_dump/pg_restore, and recovery drills." }
-      ]
-    },
-    {
-      "key": "testing-debugging",
-      "title": "Testing and Debugging",
-      "categorySlug": "quality-reliability",
-      "technology": "xUnit",
-      "difficulty": "Intermediate",
-      "estimatedHours": 35,
+      "estimatedHours": 4.0,
       "isRequiredInPath": true,
       "sortOrder": 5,
-      "prerequisiteCourseKey": "aspnet-core",
-      "prerequisites": "C# Fundamentals, ASP.NET Core, and Databases.",
-      "description": "Develop systematic root-cause debugging habits and write fast, trustworthy unit and integration tests using xUnit, WebApplicationFactory, and Postman.",
+      "prerequisiteCourseKey": "stage-4-aspnet-core",
+      "prerequisites": "Stage 4: ASP.NET Core Web Development.",
+      "description": "Persist real data reliably with PostgreSQL and Entity Framework Core, protect data integrity with constraints and transactions, and verify your backend with xUnit unit and integration tests.",
       "learningObjectives": [
-        "Diagnose bugs systematically using breakpoints, stack traces, logs, and hypotheses",
-        "Write clear, deterministic unit tests and full HTTP integration tests in xUnit",
-        "Verify API contracts, error handling, and database behavior automatically"
+        "Design normalized PostgreSQL schemas with keys, constraints, joins, and indexes",
+        "Use EF Core migrations, relationships, no-tracking DTO projections, and ACID transactions cleanly",
+        "Write automated xUnit unit and WebApplicationFactory integration tests and prevent OWASP API bugs"
       ],
       "modules": [
-        { "key": "td-m01", "title": "Debugging fundamentals", "difficulty": "Beginner", "estimatedMinutes": 70, "isRequired": true, "description": "Scientific debugging method: reproduce, isolate, hypothesize, inspect, verify." },
-        { "key": "td-m02", "title": "Breakpoints and stepping through code", "difficulty": "Beginner", "estimatedMinutes": 65, "isRequired": true, "description": "Conditional breakpoints, watch windows, call stack inspection, and step-into/over/out." },
-        { "key": "td-m03", "title": "Reading stack traces", "difficulty": "Beginner", "estimatedMinutes": 65, "isRequired": true, "description": "Unwrapping inner exceptions, async state machine frames, and locating the true origin of failure." },
-        { "key": "td-m04", "title": "Exception investigation", "difficulty": "Beginner", "estimatedMinutes": 70, "isRequired": true, "description": "Diagnosing NullReferenceException, InvalidOperationException, DbUpdateException, and DI errors." },
-        { "key": "td-m05", "title": "Logging and diagnostics", "difficulty": "Intermediate", "estimatedMinutes": 75, "isRequired": true, "description": "Using structured logs and diagnostic counters to debug problems without an attached debugger." },
-        { "key": "td-m06", "title": "Unit testing", "difficulty": "Beginner", "estimatedMinutes": 85, "isRequired": true, "description": "Arrange-Act-Assert, testing behavior over implementation details, and writing deterministic tests." },
-        { "key": "td-m07", "title": "xUnit", "difficulty": "Beginner", "estimatedMinutes": 85, "isRequired": true, "description": "[Fact], [Theory], [InlineData], fixtures, and assertion design in xUnit." },
-        { "key": "td-m08", "title": "Integration testing", "difficulty": "Intermediate", "estimatedMinutes": 100, "isRequired": true, "description": "Testing real ASP.NET Core HTTP pipelines with WebApplicationFactory." },
-        { "key": "td-m09", "title": "Mocking and test doubles", "difficulty": "Intermediate", "estimatedMinutes": 85, "isRequired": true, "description": "Fakes, stubs, mocks, and when to prefer real collaborators over brittle mocks." },
-        { "key": "td-m10", "title": "API testing with Postman", "difficulty": "Beginner", "estimatedMinutes": 65, "isRequired": true, "description": "Collections, environment variables, auth tokens, and automated response assertions." },
-        { "key": "td-m11", "title": "Test databases", "difficulty": "Intermediate", "estimatedMinutes": 85, "isRequired": true, "description": "Isolating test state, resetting schemas cleanly, and avoiding flaky cross-test contamination." },
-        { "key": "td-m12", "title": "Test-driven development fundamentals", "difficulty": "Intermediate", "estimatedMinutes": 80, "isRequired": false, "description": "Red-Green-Refactor workflow for clarifying requirements and designing clean interfaces." },
-        { "key": "td-m13", "title": "Debugging database issues", "difficulty": "Intermediate", "estimatedMinutes": 80, "isRequired": true, "description": "Inspecting generated SQL, constraint violations, deadlocks, and migration mismatches." },
-        { "key": "td-m14", "title": "Performance troubleshooting", "difficulty": "Advanced", "estimatedMinutes": 85, "isRequired": false, "description": "Profiling latency, memory allocations, thread-pool starvation, and N+1 queries." }
+        { "key": "s5-m01", "title": "Relational Databases, Keys & SQL Fundamentals", "difficulty": "Beginner", "estimatedMinutes": 35, "isRequired": true, "description": "Tables, rows, columns, primary/foreign keys, constraints, and core SQL CRUD queries." },
+        { "key": "s5-m02", "title": "PostgreSQL Joins, Aggregations & Indexes", "difficulty": "Intermediate", "estimatedMinutes": 40, "isRequired": true, "description": "INNER/LEFT joins, GROUP BY/HAVING, B-tree indexes, and reading EXPLAIN ANALYZE." },
+        { "key": "s5-m03", "title": "Entity Framework Core: DbContext, Relationships & Migrations", "difficulty": "Intermediate", "estimatedMinutes": 45, "isRequired": true, "description": "Fluent API relationships, code-first migrations, AsNoTracking(), and eliminating N+1 queries." },
+        { "key": "s5-m04", "title": "Transactions, Data Integrity & Service Architecture", "difficulty": "Intermediate", "estimatedMinutes": 35, "isRequired": true, "description": "ACID transactions, optimistic concurrency, and practical service layers without repository bloat." },
+        { "key": "s5-m05", "title": "Unit & Integration Testing with xUnit", "difficulty": "Intermediate", "estimatedMinutes": 40, "isRequired": true, "description": "Arrange-Act-Assert unit tests, WebApplicationFactory HTTP tests, and isolated test databases." },
+        { "key": "s5-m06", "title": "Backend Security, Debugging & Query Performance", "difficulty": "Intermediate", "estimatedMinutes": 40, "isRequired": true, "description": "Preventing BOLA/IDOR and SQL injection, debugging DbUpdateException, and profiling slow endpoints." }
       ]
     },
     {
-      "key": "software-engineering-practices",
-      "title": "Software Engineering Practices",
-      "categorySlug": "quality-reliability",
-      "technology": "Git",
-      "difficulty": "Intermediate",
-      "estimatedHours": 30,
-      "isRequiredInPath": true,
-      "sortOrder": 6,
-      "prerequisiteCourseKey": "aspnet-core",
-      "prerequisites": "C# Fundamentals and building at least one web API.",
-      "description": "Adopt professional engineering habits: Git workflows, maintainable design, SOLID principles, API security (OWASP), refactoring, and clear technical communication.",
-      "learningObjectives": [
-        "Collaborate safely with Git branches, pull requests, and constructive code reviews",
-        "Apply SOLID principles, practical design patterns, and clean modular structure without overengineering",
-        "Identify and prevent top OWASP API security risks"
-      ],
-      "modules": [
-        { "key": "se-m01", "title": "Git fundamentals", "difficulty": "Beginner", "estimatedMinutes": 75, "isRequired": true, "description": "Commits, staging area, diffs, history inspection, and writing meaningful commit messages." },
-        { "key": "se-m02", "title": "Branching and merging", "difficulty": "Beginner", "estimatedMinutes": 80, "isRequired": true, "description": "Feature branches, fast-forward vs merge commits, rebasing basics, and resolving conflicts cleanly." },
-        { "key": "se-m03", "title": "Pull requests and code reviews", "difficulty": "Beginner", "estimatedMinutes": 65, "isRequired": true, "description": "Small reviewable PRs, self-review checklists, and actionable engineering feedback." },
-        { "key": "se-m04", "title": "Writing maintainable code", "difficulty": "Intermediate", "estimatedMinutes": 80, "isRequired": true, "description": "Clarity over cleverness, naming, small cohesive functions, and reducing cognitive load." },
-        { "key": "se-m05", "title": "SOLID principles", "difficulty": "Intermediate", "estimatedMinutes": 95, "isRequired": true, "description": "Practical SRP, OCP, LSP, ISP, and DIP applied to real C# backend services." },
-        { "key": "se-m06", "title": "Common design patterns", "difficulty": "Intermediate", "estimatedMinutes": 95, "isRequired": false, "description": "Strategy, Factory, Decorator, Adapter, and Options patterns where they genuinely simplify code." },
-        { "key": "se-m07", "title": "Clean architecture fundamentals", "difficulty": "Intermediate", "estimatedMinutes": 90, "isRequired": true, "description": "Dependency direction, keeping domain rules independent of infrastructure, and avoiding ceremony." },
-        { "key": "se-m08", "title": "Security fundamentals", "difficulty": "Intermediate", "estimatedMinutes": 85, "isRequired": true, "description": "Threat modeling, defense in depth, input validation, secret hygiene, and TLS." },
-        { "key": "se-m09", "title": "OWASP API security risks", "difficulty": "Intermediate", "estimatedMinutes": 95, "isRequired": true, "description": "BOLA/IDOR, broken auth, excessive data exposure, rate limiting, and injection prevention." },
-        { "key": "se-m10", "title": "Documentation", "difficulty": "Beginner", "estimatedMinutes": 60, "isRequired": true, "description": "READMEs, ADRs (Architecture Decision Records), and API documentation that stays accurate." },
-        { "key": "se-m11", "title": "Refactoring", "difficulty": "Intermediate", "estimatedMinutes": 85, "isRequired": true, "description": "Safe incremental refactoring backed by tests to pay down technical debt." },
-        { "key": "se-m12", "title": "Working with existing codebases", "difficulty": "Intermediate", "estimatedMinutes": 75, "isRequired": false, "description": "Reading unfamiliar code, tracing entry points, characterization tests, and surgical edits." },
-        { "key": "se-m13", "title": "Technical communication", "difficulty": "Beginner", "estimatedMinutes": 60, "isRequired": false, "description": "Explaining trade-offs, writing clear bug reports, and documenting design rationale." }
-      ]
-    },
-    {
-      "key": "deployment-devops",
-      "title": "Deployment and DevOps",
-      "categorySlug": "devops-infrastructure",
+      "key": "stage-6-production",
+      "title": "Stage 6: Production and Professional Engineering",
+      "categorySlug": "production-devops",
       "technology": "Docker",
       "difficulty": "Intermediate",
-      "estimatedHours": 30,
-      "isRequiredInPath": false,
-      "sortOrder": 7,
-      "prerequisiteCourseKey": "software-engineering-practices",
-      "prerequisites": "ASP.NET Core, PostgreSQL, and Git fundamentals.",
-      "description": "Package, automate, deploy, monitor, and troubleshoot .NET backend services using Linux, Docker, GitHub Actions, and cloud hosting fundamentals.",
+      "estimatedHours": 2.5,
+      "isRequiredInPath": true,
+      "sortOrder": 6,
+      "prerequisiteCourseKey": "stage-5-databases-backend",
+      "prerequisites": "Stage 5: Databases and Backend Engineering.",
+      "description": "Ship and operate real backend applications professionally: Git/GitHub collaboration, Docker containers, CI/CD, cloud deployment, database backups, observability, and system design fundamentals.",
       "learningObjectives": [
-        "Navigate Linux servers confidently and containerize .NET APIs with multi-stage Dockerfiles",
-        "Build automated CI/CD test and deployment pipelines with GitHub Actions",
-        "Configure production observability, health checks, and safe environment management"
+        "Collaborate safely with Git branches, pull requests, clean documentation, and maintainable code",
+        "Containerize .NET 10 APIs with multi-stage Dockerfiles and deploy cleanly with PostgreSQL",
+        "Monitor production health, handle database backups, and reason about caching and scalability"
       ],
       "modules": [
-        { "key": "ops-m01", "title": "Linux fundamentals", "difficulty": "Beginner", "estimatedMinutes": 80, "isRequired": true, "description": "Filesystem hierarchy, permissions, processes, systemd, and networking basics." },
-        { "key": "ops-m02", "title": "Command-line fundamentals", "difficulty": "Beginner", "estimatedMinutes": 70, "isRequired": true, "description": "Shell navigation, piping, grep/find/curl, environment variables, and shell scripts." },
-        { "key": "ops-m03", "title": "Docker fundamentals", "difficulty": "Beginner", "estimatedMinutes": 80, "isRequired": true, "description": "Images vs containers, layers, registries, and reproducible environments." },
-        { "key": "ops-m04", "title": "Dockerfiles", "difficulty": "Intermediate", "estimatedMinutes": 85, "isRequired": true, "description": "Multi-stage .NET builds, layer caching, non-root users, and minimal runtime images." },
-        { "key": "ops-m05", "title": "Docker Compose", "difficulty": "Intermediate", "estimatedMinutes": 75, "isRequired": true, "description": "Running ASP.NET Core + PostgreSQL locally with healthchecks and env files." },
-        { "key": "ops-m06", "title": "Container networking", "difficulty": "Intermediate", "estimatedMinutes": 70, "isRequired": false, "description": "Bridge networks, DNS service discovery, port mapping, and network isolation." },
-        { "key": "ops-m07", "title": "Volumes and persistence", "difficulty": "Intermediate", "estimatedMinutes": 65, "isRequired": true, "description": "Named volumes, bind mounts, and persisting PostgreSQL data across restarts." },
-        { "key": "ops-m08", "title": "CI/CD fundamentals", "difficulty": "Beginner", "estimatedMinutes": 70, "isRequired": true, "description": "Automated builds, test gates, artifact promotion, and repeatable deployments." },
-        { "key": "ops-m09", "title": "GitHub Actions", "difficulty": "Intermediate", "estimatedMinutes": 85, "isRequired": true, "description": "Workflows, matrix builds, service containers for Postgres tests, and encrypted secrets." },
-        { "key": "ops-m10", "title": "Environment configuration", "difficulty": "Intermediate", "estimatedMinutes": 65, "isRequired": true, "description": "12-factor config, staging vs production parity, and secret rotation." },
-        { "key": "ops-m11", "title": "Application deployment", "difficulty": "Intermediate", "estimatedMinutes": 85, "isRequired": true, "description": "Reverse proxies, HTTPS/TLS termination, migrations on release, and rollback plans." },
-        { "key": "ops-m12", "title": "Cloud hosting fundamentals", "difficulty": "Intermediate", "estimatedMinutes": 80, "isRequired": false, "description": "Managed databases, container apps, PaaS vs VMs, and cost-aware sizing." },
-        { "key": "ops-m13", "title": "Monitoring and logging", "difficulty": "Intermediate", "estimatedMinutes": 80, "isRequired": true, "description": "Health endpoints, metrics, centralized logs, and actionable alerts." },
-        { "key": "ops-m14", "title": "Application performance", "difficulty": "Advanced", "estimatedMinutes": 80, "isRequired": false, "description": "Latency percentiles (p95/p99), connection pooling, and load testing basics." },
-        { "key": "ops-m15", "title": "Production troubleshooting", "difficulty": "Advanced", "estimatedMinutes": 85, "isRequired": false, "description": "Incident triage, log correlation, postmortems, and preventing repeat failures." }
-      ]
-    },
-    {
-      "key": "system-design-architecture",
-      "title": "System Design and Architecture",
-      "categorySlug": "system-architecture",
-      "technology": ".NET",
-      "difficulty": "Advanced",
-      "estimatedHours": 30,
-      "isRequiredInPath": false,
-      "sortOrder": 8,
-      "prerequisiteCourseKey": "databases-data-access",
-      "prerequisites": "ASP.NET Core, Databases, Testing, and Engineering Practices.",
-      "description": "Understand architectural trade-offs for reliable, scalable backend systems: modular monoliths, caching, queues, database scaling, load balancing, and security architecture.",
-      "learningObjectives": [
-        "Evaluate monolithic, modular monolith, and microservice architectures objectively",
-        "Apply caching, background jobs, queues, and load balancing to solve real bottlenecks",
-        "Design end-to-end backend architectures with clear reliability and security boundaries"
-      ],
-      "modules": [
-        { "key": "sd-m01", "title": "Client-server architecture", "difficulty": "Beginner", "estimatedMinutes": 65, "isRequired": true, "description": "Request/response boundaries, stateless vs stateful servers, and network latency realities." },
-        { "key": "sd-m02", "title": "HTTP and networking fundamentals", "difficulty": "Intermediate", "estimatedMinutes": 85, "isRequired": true, "description": "DNS, TCP/TLS handshakes, HTTP/1.1 vs HTTP/2, headers, caching semantics, and timeouts." },
-        { "key": "sd-m03", "title": "API architecture", "difficulty": "Intermediate", "estimatedMinutes": 85, "isRequired": true, "description": "REST vs RPC/gRPC trade-offs, idempotency keys, webhooks, and contract evolution." },
-        { "key": "sd-m04", "title": "Monolithic architecture", "difficulty": "Beginner", "estimatedMinutes": 70, "isRequired": true, "description": "Why well-structured monoliths are fast to develop, test, deploy, and debug." },
-        { "key": "sd-m05", "title": "Modular monoliths", "difficulty": "Intermediate", "estimatedMinutes": 90, "isRequired": true, "description": "Enforcing vertical module boundaries inside one deployable unit." },
-        { "key": "sd-m06", "title": "Microservices fundamentals", "difficulty": "Advanced", "estimatedMinutes": 95, "isRequired": false, "description": "Service boundaries, distributed failure modes, eventual consistency, and when NOT to split." },
-        { "key": "sd-m07", "title": "Caching", "difficulty": "Intermediate", "estimatedMinutes": 90, "isRequired": true, "description": "Cache-aside, TTLs, invalidation hazards, in-memory vs distributed caches (Redis)." },
-        { "key": "sd-m08", "title": "Message queues", "difficulty": "Intermediate", "estimatedMinutes": 90, "isRequired": false, "description": "Asynchronous decoupling, at-least-once delivery, dead-letter queues, and idempotent consumers." },
-        { "key": "sd-m09", "title": "Background processing", "difficulty": "Intermediate", "estimatedMinutes": 80, "isRequired": true, "description": "IHostedService, BackgroundService, outbox pattern, and resilient retries." },
-        { "key": "sd-m10", "title": "Database scaling", "difficulty": "Advanced", "estimatedMinutes": 95, "isRequired": false, "description": "Vertical scaling, read replicas, partitioning, connection pooling, and sharding trade-offs." },
-        { "key": "sd-m11", "title": "Load balancing", "difficulty": "Intermediate", "estimatedMinutes": 75, "isRequired": false, "description": "L4 vs L7 load balancers, health checks, and horizontal stateless scaling." },
-        { "key": "sd-m12", "title": "Reliability and fault tolerance", "difficulty": "Advanced", "estimatedMinutes": 90, "isRequired": true, "description": "Timeouts, exponential backoff with jitter, circuit breakers, and graceful degradation." },
-        { "key": "sd-m13", "title": "Scalability", "difficulty": "Advanced", "estimatedMinutes": 85, "isRequired": false, "description": "Bottleneck analysis, capacity estimation, and horizontal vs vertical scaling." },
-        { "key": "sd-m14", "title": "Security architecture", "difficulty": "Advanced", "estimatedMinutes": 85, "isRequired": true, "description": "Trust boundaries, zero-trust principles, secret management, audit logging, and blast-radius reduction." },
-        { "key": "sd-m15", "title": "Designing complete backend systems", "difficulty": "Advanced", "estimatedMinutes": 110, "isRequired": true, "description": "End-to-end architecture walkthroughs combining APIs, PostgreSQL, caching, jobs, and observability." }
+        { "key": "s6-m01", "title": "Git Workflows, Maintainable Code & Documentation", "difficulty": "Beginner", "estimatedMinutes": 35, "isRequired": true, "description": "Feature branches, clean PRs, practical SOLID, reading existing codebases, and useful READMEs/ADRs." },
+        { "key": "s6-m02", "title": "Docker, Multi-Stage Builds & Cloud Deployment", "difficulty": "Intermediate", "estimatedMinutes": 40, "isRequired": true, "description": "Multi-stage .NET 10 Dockerfiles, non-root containers, cloud env vars, and Render/Neon deployment." },
+        { "key": "s6-m03", "title": "CI/CD, Monitoring, Backups & Production Debugging", "difficulty": "Intermediate", "estimatedMinutes": 35, "isRequired": true, "description": "GitHub Actions test pipelines, /health checks, structured logs, pg_dump backups, and incident triage." },
+        { "key": "s6-m04", "title": "System Design, Scalability & Capstone Architecture (Advanced)", "difficulty": "Advanced", "estimatedMinutes": 45, "isRequired": false, "description": "Optional specialization: modular monoliths, caching, background jobs, rate limiting, and capstone design." }
       ]
     }
-  ]
+  ],
+  "placementDiagnostic": {
+    "title": "Placement Diagnostic: Find Your Starting Stage (Stages 1–5)",
+    "description": "Not sure whether to start at Stage 1 or skip ahead? Take this 10-question diagnostic spanning Programming Foundations, C# Fundamentals, Web/HTTP, ASP.NET Core, and Databases. Experienced learners scoring >= 80% on a stage can apply placement credit and start right where they need growth.",
+    "passingScorePercent": 70,
+    "timeLimitMinutes": 15,
+    "questions": [
+      {
+        "topicKey": "s1-m03-t01",
+        "questionType": "CodeOutputPrediction",
+        "difficulty": "Beginner",
+        "points": 1,
+        "promptMarkdown": "[Stage 1] What does this C# snippet output?",
+        "codeSnippet": "int total = 7;\nint count = 2;\ndouble avg = total / count;\nConsole.WriteLine(avg);",
+        "codeLanguage": "csharp",
+        "explanationMarkdown": "`total / count` divides two `int` values first (`7 / 2 == 3`) before converting `3` to `double`.",
+        "options": [
+          { "label": "3.5", "isCorrect": false },
+          { "label": "3", "isCorrect": true },
+          { "label": "4", "isCorrect": false },
+          { "label": "Compiler error", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s1-m05-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Beginner",
+        "points": 1,
+        "promptMarkdown": "[Stage 1] Given `int[] nums = [10, 20, 30];`, which loop visits every element safely without throwing `IndexOutOfRangeException`?",
+        "explanationMarkdown": "0-indexed arrays have valid indices `0` through `Length - 1`, so `< nums.Length` is required.",
+        "options": [
+          { "label": "for (int i = 0; i <= nums.Length; i++)", "isCorrect": false },
+          { "label": "for (int i = 0; i < nums.Length; i++)", "isCorrect": true },
+          { "label": "for (int i = 1; i <= nums.Length; i++)", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s2-m07-t01",
+        "questionType": "CodeOutputPrediction",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 2] What does this LINQ snippet print?",
+        "codeSnippet": "List<int> nums = [1, 2, 3];\nvar evens = nums.Where(n => n % 2 == 0);\nnums.Add(4);\nConsole.WriteLine(evens.Count());",
+        "codeLanguage": "csharp",
+        "explanationMarkdown": "LINQ `Where` uses deferred execution—it evaluates when `.Count()` is called, after `4` was added.",
+        "options": [
+          { "label": "1", "isCorrect": false },
+          { "label": "2", "isCorrect": true },
+          { "label": "0", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s2-m09-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 2] Why should `async void` be avoided in backend C# services?",
+        "explanationMarkdown": "Callers cannot await `async void` or catch its exceptions, risking unhandled process crashes.",
+        "options": [
+          { "label": "Exceptions cannot be caught by the caller and completion cannot be awaited", "isCorrect": true },
+          { "label": "It prevents using `await` inside the method", "isCorrect": false },
+          { "label": "It blocks the CPU synchronously", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s3-m03-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Beginner",
+        "points": 1,
+        "promptMarkdown": "[Stage 3] A client sends `POST /api/v1/courses` with a missing required `Title` field. Which HTTP status code should the backend return?",
+        "explanationMarkdown": "`400 Bad Request` signals invalid client input; `500` is reserved for server bugs.",
+        "options": [
+          { "label": "200 OK", "isCorrect": false },
+          { "label": "400 Bad Request", "isCorrect": true },
+          { "label": "500 Internal Server Error", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s3-m04-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Beginner",
+        "points": 1,
+        "promptMarkdown": "[Stage 3] What is the exact difference between Authentication (AuthN) and Authorization (AuthZ)?",
+        "explanationMarkdown": "Authentication verifies *who* the caller is; authorization checks *what* that identity is permitted to access.",
+        "options": [
+          { "label": "Authentication verifies identity; authorization verifies permissions", "isCorrect": true },
+          { "label": "Authentication encrypts SQL; authorization compresses JSON", "isCorrect": false },
+          { "label": "They are two names for the same step", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s4-m04-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 4] What happens if you inject a `Scoped` EF Core `DbContext` directly into a `Singleton` service constructor in ASP.NET Core?",
+        "explanationMarkdown": "That creates a captive dependency: a non-thread-safe Scoped DbContext held permanently across concurrent requests, rejected by scope validation.",
+        "options": [
+          { "label": "It creates a captive dependency bug (rejected by ASP.NET Core scope validation)", "isCorrect": true },
+          { "label": "EF Core automatically converts the Singleton into Transient", "isCorrect": false },
+          { "label": "Nothing — DbContext is designed to be shared as a Singleton", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s4-m02-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 4] In `Program.cs`, which middleware order is required for `[Authorize]` JWT endpoints to work?",
+        "explanationMarkdown": "`UseAuthentication()` must run before `UseAuthorization()` so `HttpContext.User` is populated before authorization checks execute.",
+        "options": [
+          { "label": "UseAuthorization() then UseAuthentication()", "isCorrect": false },
+          { "label": "UseAuthentication() then UseAuthorization() then MapControllers()", "isCorrect": true },
+          { "label": "MapControllers() then UseAuthentication()", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s5-m03-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 5] Why is `.AsNoTracking()` recommended for read-only EF Core `GET` queries?",
+        "explanationMarkdown": "It skips ChangeTracker entity snapshot tracking, reducing memory allocation and CPU cost on read-only endpoints.",
+        "options": [
+          { "label": "It skips ChangeTracker snapshot overhead on entities that won't be modified", "isCorrect": true },
+          { "label": "It disables PostgreSQL indexes", "isCorrect": false },
+          { "label": "It bypasses database constraints", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s5-m06-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 5] User B knows User A's `courseId` GUID and calls `DELETE /api/v1/courses/{userACourseId}` with User B's valid JWT. What prevents this IDOR vulnerability?",
+        "explanationMarkdown": "`[Authorize]` only checks login; the query itself MUST filter by `c.UserId == currentUserId` so users can only mutate their own rows.",
+        "options": [
+          { "label": "Having [Authorize] on the controller is sufficient", "isCorrect": false },
+          { "label": "Enforcing `c.UserId == User.GetUserId()` in the database query before mutating", "isCorrect": true },
+          { "label": "Using GUIDs instead of integer IDs", "isCorrect": false }
+        ]
+      }
+    ]
+  }
 }

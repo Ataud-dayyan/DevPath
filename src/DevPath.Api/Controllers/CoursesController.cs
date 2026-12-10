@@ -69,11 +69,12 @@ public class CoursesController(DevPathDbContext db) : ControllerBase
             var completedLessonCount = lessons.Count(l => completedLessons.Contains(l.Id));
             var masteredTopics = topics.Count(t => comps.TryGetValue(t.Id, out var tc) && tc.EffectiveStage == CompetencyStage.Mastered);
             var progress = LearningPathsController.ComputeCourseProgress(c, comps);
+            var computedHours = topics.Count > 0 ? Math.Round(topics.Sum(t => t.EstimatedMinutes) / 60.0, 1) : c.EstimatedHours;
 
             return new CourseSummaryDto(
                 c.Id, c.Title, c.Description, c.CategoryId, c.Category?.Name,
                 c.Difficulty, c.Technology, JsonHelpers.DeserializeStringList(c.LearningObjectivesJson),
-                c.Prerequisites, c.EstimatedHours, c.Status, enrolledCourseIds.Contains(c.Id), c.IsArchived,
+                c.Prerequisites, computedHours, c.Status, enrolledCourseIds.Contains(c.Id), c.IsArchived,
                 c.StartDateUtc, c.CompletionDateUtc, c.Modules.Count, topics.Count,
                 completedLessonCount, lessons.Count, masteredTopics, progress, c.UpdatedAtUtc);
         }).ToList();
@@ -123,7 +124,7 @@ public class CoursesController(DevPathDbContext db) : ControllerBase
 
                         return new TopicSummaryDto(
                             t.Id, m.Id, m.Title, course.Id, course.Title, t.Title, t.Description,
-                            t.Difficulty, t.EstimatedMinutes, t.SortOrder, t.IsRequired,
+                            t.Difficulty, t.Tier, t.EstimatedMinutes, t.SortOrder, t.IsRequired,
                             t.Lessons.Count, t.Lessons.Count(l => completedLessons.Contains(l.Id)),
                             t.CodingExercises.Count, t.Assessments.Count,
                             eval?.EffectiveStage ?? CompetencyStage.NotStarted,
@@ -145,10 +146,13 @@ public class CoursesController(DevPathDbContext db) : ControllerBase
             .Select(r => new LearningResourceDto(r.Id, r.CourseId, r.TopicId, r.LessonId, r.Title, r.Provider, r.Url, r.ResourceType, r.RecommendationReason, r.IsRequired))
             .ToList();
 
+        var allTopics = course.Modules.SelectMany(m => m.Topics).ToList();
+        var computedHours = allTopics.Count > 0 ? Math.Round(allTopics.Sum(t => t.EstimatedMinutes) / 60.0, 1) : course.EstimatedHours;
+
         return Ok(new CourseDetailDto(
             course.Id, course.Title, course.Description, course.CategoryId, course.Category?.Name,
             course.Difficulty, course.Technology, JsonHelpers.DeserializeStringList(course.LearningObjectivesJson),
-            course.Prerequisites, course.EstimatedHours, course.Status, isEnrolled, course.IsArchived,
+            course.Prerequisites, computedHours, course.Status, isEnrolled, course.IsArchived,
             course.StartDateUtc, course.CompletionDateUtc, course.PersonalNotes,
             MasteryEvaluator.ResolveRules(null, course.DefaultMasteryRulesJson),
             LearningPathsController.ComputeCourseProgress(course, comps),

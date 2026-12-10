@@ -38,6 +38,9 @@ namespace DevPath.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("IsDiagnosticPlacement")
+                        .HasColumnType("boolean");
+
                     b.Property<double>("PassingScorePercent")
                         .HasColumnType("double precision");
 
@@ -1337,6 +1340,9 @@ namespace DevPath.Infrastructure.Migrations
                         .HasColumnType("text");
 
                     b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Tier")
                         .HasColumnType("integer");
 
                     b.Property<string>("Title")

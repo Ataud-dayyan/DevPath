@@ -35,29 +35,43 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
     }
 
     [Fact]
-    public async Task Register_SeedsEditableCSharpCurriculum_WithRealInteractiveLessons()
+    public async Task Register_SeedsEditableSixStageCurriculum_WithFullAuthoredCoverageAndPlacementDiagnostic()
     {
         await RegisterAndAuthenticateAsync("seed");
 
         var paths = await _client.GetFromJsonAsync<List<LearningPathSummaryDto>>("/api/v1/learning-paths", JsonOpts);
         Assert.NotNull(paths);
         Assert.Single(paths);
-        Assert.Equal("C# and .NET Backend Engineering", paths[0].Title);
-        Assert.Equal(8, paths[0].TotalCourses);
+        Assert.Equal("C# and .NET Backend Engineering (6-Stage Mastery Path)", paths[0].Title);
+        Assert.Equal(6, paths[0].TotalCourses);
 
         var courses = await _client.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
         Assert.NotNull(courses);
-        Assert.Equal(8, courses.Count);
+        Assert.Equal(6, courses.Count);
 
-        var csharpCourse = courses.First(c => c.Title == "C# Fundamentals");
-        var detail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{csharpCourse.Id}", JsonOpts);
-        Assert.NotNull(detail);
-        Assert.Equal(20, detail.Modules.Count);
-        Assert.Contains(detail.Modules, m => !m.IsRequired); // Distinguishes core vs optional modules
-        // All 20/20 modules in C# Fundamentals must have real authored topics (no empty modules)
-        Assert.All(detail.Modules, m => Assert.NotEmpty(m.Topics));
+        // Verify 100% of all 40 modules across all 6 stages have real authored topics (zero empty shells!)
+        int totalModules = 0;
+        var seenTiers = new HashSet<TopicTier>();
+        foreach (var c in courses)
+        {
+            var detail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{c.Id}", JsonOpts);
+            Assert.NotNull(detail);
+            totalModules += detail.Modules.Count;
+            Assert.All(detail.Modules, m => Assert.NotEmpty(m.Topics));
+            foreach (var t in detail.Modules.SelectMany(m => m.Topics))
+                seenTiers.Add(t.Tier);
+        }
+        Assert.Equal(40, totalModules);
+        Assert.Contains(TopicTier.Essential, seenTiers);
+        Assert.Contains(TopicTier.Applied, seenTiers);
+        Assert.Contains(TopicTier.Advanced, seenTiers);
 
-        var firstTopic = detail.Modules.First().Topics.First();
+        // Verify Stage 2 distinguishes required vs optional modules and loads full rich topic details
+        var stage2 = courses.First(c => c.Title == "Stage 2: C# Fundamentals");
+        var stage2Detail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{stage2.Id}", JsonOpts);
+        Assert.Contains(stage2Detail!.Modules, m => !m.IsRequired);
+
+        var firstTopic = stage2Detail.Modules.First().Topics.First();
         var topicDetail = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{firstTopic.Id}", JsonOpts);
         Assert.NotNull(topicDetail);
         Assert.NotEmpty(topicDetail.Lessons);
@@ -65,6 +79,11 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         Assert.NotEmpty(topicDetail.Resources);
         Assert.NotEmpty(topicDetail.CodingExercises);
         Assert.NotEmpty(topicDetail.Assessments);
+
+        // Verify cross-stage Placement Diagnostic assessment is seeded
+        var assessments = await _client.GetFromJsonAsync<List<AssessmentSummaryDto>>("/api/v1/assessments", JsonOpts);
+        var diagnostic = assessments!.Single(a => a.IsDiagnosticPlacement);
+        Assert.Equal(10, diagnostic.TotalQuestionsInBank);
 
         // Verify login works with the registered credentials
         var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest(
@@ -84,28 +103,33 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         await RegisterAndAuthenticateAsync("sec");
 
         var courses = await _client.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
-        var csharp = courses!.First(c => c.Title == "C# Fundamentals");
-        var detail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{csharp.Id}", JsonOpts);
+        var stage1 = courses!.First(c => c.Title == "Stage 1: Programming Foundations");
+        var detail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{stage1.Id}", JsonOpts);
         var firstTopic = detail!.Modules[0].Topics[0];
 
-        // 1. Lesson API must strip correctIndex and explanation from KnowledgeCheck sections
+        // 1. Lesson API must strip correctIndex, hint, and explanation from KnowledgeCheck sections
         var topicDetail = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{firstTopic.Id}", JsonOpts);
         var kcSection = topicDetail!.Lessons.SelectMany(l => l.Sections).First(s => s.SectionType == LessonSectionType.KnowledgeCheck);
         Assert.DoesNotContain("correctIndex", kcSection.InteractivePayloadJson, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("explanation", kcSection.InteractivePayloadJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("\"hint\"", kcSection.InteractivePayloadJson, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("prompt", kcSection.InteractivePayloadJson, StringComparison.OrdinalIgnoreCase);
 
-        // 2. Backend evaluates knowledge check and returns feedback only upon POST /check
+        // 2. Backend evaluates knowledge check: wrong answer returns guided hint WITHOUT revealing CorrectIndex
         var wrongCheckRes = await _client.PostAsJsonAsync($"/api/v1/lesson-sections/{kcSection.Id}/check", new CheckKnowledgeRequest(0));
         wrongCheckRes.EnsureSuccessStatusCode();
         var wrongCheck = (await wrongCheckRes.Content.ReadFromJsonAsync<KnowledgeCheckResultDto>(JsonOpts))!;
         Assert.False(wrongCheck.IsCorrect);
-        Assert.False(string.IsNullOrWhiteSpace(wrongCheck.Explanation));
+        Assert.Null(wrongCheck.CorrectIndex);
+        Assert.False(string.IsNullOrWhiteSpace(wrongCheck.Feedback));
 
-        var rightCheckRes = await _client.PostAsJsonAsync($"/api/v1/lesson-sections/{kcSection.Id}/check", new CheckKnowledgeRequest(wrongCheck.CorrectIndex));
+        // Submitting the correct option (index 1: "5 + 5") confirms CorrectIndex and reveals full explanation
+        var rightCheckRes = await _client.PostAsJsonAsync($"/api/v1/lesson-sections/{kcSection.Id}/check", new CheckKnowledgeRequest(1));
         rightCheckRes.EnsureSuccessStatusCode();
         var rightCheck = (await rightCheckRes.Content.ReadFromJsonAsync<KnowledgeCheckResultDto>(JsonOpts))!;
         Assert.True(rightCheck.IsCorrect);
+        Assert.Equal(1, rightCheck.CorrectIndex);
+        Assert.False(string.IsNullOrWhiteSpace(rightCheck.Feedback));
 
         // 3. Learner GET /assessments/{id}/questions must NOT expose keys even if ?includeKey=true is supplied
         var assId = topicDetail.Assessments[0].Id;
@@ -197,9 +221,9 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         await RegisterAndAuthenticateAsync("mast");
 
         var courses = await _client.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
-        var csharp = courses!.First(c => c.Title == "C# Fundamentals");
-        var detail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{csharp.Id}", JsonOpts);
-        // Module 3 has objective-only assessment questions (easy to auto-grade end-to-end)
+        var stage1 = courses!.First(c => c.Title == "Stage 1: Programming Foundations");
+        var detail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{stage1.Id}", JsonOpts);
+        // Stage 1 Module 3 has objective-only assessment questions (easy to auto-grade end-to-end)
         var mod3Topic = detail!.Modules[2].Topics[0];
         var topic = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{mod3Topic.Id}", JsonOpts);
         Assert.NotNull(topic);
@@ -340,7 +364,7 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         // User A setup
         var userA = await RegisterAndAuthenticateAsync("userA");
         var userACourses = await _client.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
-        var userACourse = userACourses!.First(c => c.Title == "C# Fundamentals");
+        var userACourse = userACourses!.First(c => c.Title == "Stage 2: C# Fundamentals");
         var userACourseDetail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{userACourse.Id}", JsonOpts);
         var userATopicId = userACourseDetail!.Modules[0].Topics[0].Id;
         var userATopic = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{userATopicId}", JsonOpts);
@@ -387,8 +411,8 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         await RegisterAndAuthenticateAsync("syncsafe");
 
         var courses = await _client.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
-        var csharp = courses!.First(c => c.Title == "C# Fundamentals");
-        var detail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{csharp.Id}", JsonOpts);
+        var stage2 = courses!.First(c => c.Title == "Stage 2: C# Fundamentals");
+        var detail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{stage2.Id}", JsonOpts);
 
         // Customize Module 1: rename its topic, add a custom lesson, complete a lesson, and complete an assessment attempt
         var mod1TopicId = detail!.Modules[0].Topics[0].Id;
@@ -398,7 +422,7 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         (await _client.PutAsJsonAsync($"/api/v1/topics/{mod1TopicId}", new UpdateTopicRequest(
             "My Custom Renamed C# Runtime Topic", mod1Topic.Description, mod1Topic.LearningObjectives,
             mod1Topic.Difficulty, mod1Topic.EstimatedMinutes, mod1Topic.SortOrder, mod1Topic.IsRequired,
-            null, "Custom user notes", mod1Topic.RevisionSummaryMarkdown, null))).EnsureSuccessStatusCode();
+            null, "Custom user notes", mod1Topic.RevisionSummaryMarkdown, null, mod1Topic.Tier))).EnsureSuccessStatusCode();
 
         var customLesson = await (await _client.PostAsJsonAsync("/api/v1/lessons", new CreateLessonRequest(
             mod1TopicId, "My Personal Deep Dive Lesson", LessonType.ReadingMaterial, "Custom notes", 2, 15, null)))
@@ -415,9 +439,10 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         (await _client.PostAsJsonAsync($"/api/v1/attempts/{active!.AttemptId}/submit",
             new SubmitAttemptRequest(active.Questions.Select(q => new SubmitAnswerInput(q.QuestionId, [], "")).ToList()))).EnsureSuccessStatusCode();
 
-        // Delete Module 20's topic to simulate an older account where Module 20 was previously empty
-        var mod20TopicId = detail.Modules[19].Topics[0].Id;
-        (await _client.DeleteAsync($"/api/v1/topics/{mod20TopicId}")).EnsureSuccessStatusCode();
+        // Delete the last module's topic to simulate an older account where that module was previously empty
+        var lastIdx = detail.Modules.Count - 1;
+        var lastModTopicId = detail.Modules[lastIdx].Topics[0].Id;
+        (await _client.DeleteAsync($"/api/v1/topics/{lastModTopicId}")).EnsureSuccessStatusCode();
 
         // Trigger Sync New Starter Lessons
         var syncRes = await _client.PostAsync("/api/v1/curriculum/sync-starter-content", null);
@@ -426,9 +451,9 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         Assert.Contains("\"addedTopics\":1", syncJson);
 
         // Verify Module 1 was NOT duplicated or overwritten, and retains custom title, custom lesson, and completed lesson!
-        var detailAfter = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{csharp.Id}", JsonOpts);
+        var detailAfter = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{stage2.Id}", JsonOpts);
         Assert.Single(detailAfter!.Modules[0].Topics);
-        Assert.Single(detailAfter.Modules[19].Topics); // Empty Module 20 WAS populated!
+        Assert.Single(detailAfter.Modules[lastIdx].Topics); // Empty last module WAS populated!
 
         var mod1After = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{mod1TopicId}", JsonOpts);
         Assert.Equal("My Custom Renamed C# Runtime Topic", mod1After!.Title);
@@ -439,5 +464,68 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         // Verify completed assessment history on Module 3 is intact
         var history = await _client.GetFromJsonAsync<List<AssessmentAttemptSummaryDto>>($"/api/v1/attempts?assessmentId={assId}", JsonOpts);
         Assert.Single(history!);
+    }
+
+    [Fact]
+    public async Task PlacementDiagnostic_EvaluatesPerStage_AndAppliesTransparentCreditWithoutFakingVerifiedMastery()
+    {
+        await RegisterAndAuthenticateAsync("place");
+
+        var assessments = await _client.GetFromJsonAsync<List<AssessmentSummaryDto>>("/api/v1/assessments", JsonOpts);
+        var diagnostic = assessments!.Single(a => a.IsDiagnosticPlacement);
+
+        // 1. First attempt empty to inspect stage breakdown & confirm unlearned topics are NOT flagged NeedsRevision
+        var attempt1 = await (await _client.PostAsync($"/api/v1/assessments/{diagnostic.Id}/attempts", null))
+            .Content.ReadFromJsonAsync<ActiveAttemptDto>(JsonOpts);
+        var res1 = await (await _client.PostAsJsonAsync($"/api/v1/attempts/{attempt1!.AttemptId}/submit",
+            new SubmitAttemptRequest(attempt1.Questions.Select(q => new SubmitAnswerInput(q.QuestionId, [], "")).ToList())))
+            .Content.ReadFromJsonAsync<AssessmentAttemptResultDto>(JsonOpts);
+
+        Assert.True(res1!.IsDiagnosticPlacement);
+        Assert.Equal(5, res1.PlacementBreakdown.Count);
+        Assert.Equal("Stage 1: Programming Foundations", res1.RecommendedStartingStage);
+        Assert.All(res1.PlacementBreakdown, s => Assert.Equal("StartHere", s.Recommendation));
+
+        // Verify Stage 3 topic was NOT erroneously marked NeedsRevision just for missing diagnostic questions
+        var stage3QuestionTopicId = res1.Answers.First(a => a.PromptMarkdown.Contains("[Stage 3]")).TopicId;
+        var stage3CompBefore = await _client.GetFromJsonAsync<TopicCompetencyDto>($"/api/v1/competencies/topic/{stage3QuestionTopicId}", JsonOpts);
+        Assert.Equal(CompetencyStage.NotStarted, stage3CompBefore!.EffectiveStage);
+
+        // 2. Experienced learner passes Stage 1 & Stage 2 (100%) and misses Stages 3-5 (0%)
+        var attempt2 = await (await _client.PostAsync($"/api/v1/assessments/{diagnostic.Id}/attempts", null))
+            .Content.ReadFromJsonAsync<ActiveAttemptDto>(JsonOpts);
+        var expAnswers = attempt2!.Questions.Select(q =>
+        {
+            var key = res1.Answers.First(a => a.QuestionId == q.QuestionId);
+            var isStage1Or2 = q.PromptMarkdown.Contains("[Stage 1]") || q.PromptMarkdown.Contains("[Stage 2]");
+            var chosen = isStage1Or2
+                ? key.OptionsWithKey.Where(o => o.IsCorrect == true).Select(o => o.Id).ToList()
+                : new List<Guid>();
+            return new SubmitAnswerInput(q.QuestionId, chosen, "");
+        }).ToList();
+
+        var res2 = await (await _client.PostAsJsonAsync($"/api/v1/attempts/{attempt2.AttemptId}/submit",
+            new SubmitAttemptRequest(expAnswers))).Content.ReadFromJsonAsync<AssessmentAttemptResultDto>(JsonOpts);
+
+        Assert.Equal("Stage 3: Backend and Web Foundations", res2!.RecommendedStartingStage);
+        Assert.Equal("ReadyToSkip", res2.PlacementBreakdown.First(s => s.StageTitle.StartsWith("Stage 1")).Recommendation);
+        Assert.Equal("ReadyToSkip", res2.PlacementBreakdown.First(s => s.StageTitle.StartsWith("Stage 2")).Recommendation);
+        Assert.Equal("StartHere", res2.PlacementBreakdown.First(s => s.StageTitle.StartsWith("Stage 3")).Recommendation);
+
+        // 3. Apply transparent placement credit -> Essential topics in Stages 1-2 become Proficient via ManualOverride (never faking Verified Mastered!)
+        var applyRes = await _client.PostAsync($"/api/v1/assessments/placement/{attempt2.AttemptId}/apply", null);
+        applyRes.EnsureSuccessStatusCode();
+        var applyBody = await applyRes.Content.ReadAsStringAsync();
+        Assert.Contains("Stage 3: Backend and Web Foundations", applyBody);
+
+        var stage1TopicId = res1.Answers.First(a => a.PromptMarkdown.Contains("[Stage 1]")).TopicId;
+        var stage1CompAfter = await _client.GetFromJsonAsync<TopicCompetencyDto>($"/api/v1/competencies/topic/{stage1TopicId}", JsonOpts);
+        Assert.Equal(CompetencyStage.Proficient, stage1CompAfter!.EffectiveStage);
+        Assert.True(stage1CompAfter.HasManualOverride);
+        Assert.False(stage1CompAfter.IsVerifiedMastered);
+
+        // Stage 3 remains NotStarted
+        var stage3CompAfter = await _client.GetFromJsonAsync<TopicCompetencyDto>($"/api/v1/competencies/topic/{stage3QuestionTopicId}", JsonOpts);
+        Assert.Equal(CompetencyStage.NotStarted, stage3CompAfter!.EffectiveStage);
     }
 }

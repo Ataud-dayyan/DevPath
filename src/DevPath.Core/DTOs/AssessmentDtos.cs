@@ -15,6 +15,7 @@ public record AssessmentSummaryDto(
     int? TimeLimitMinutes,
     int? QuestionCountToDraw,
     bool RandomizeQuestions,
+    bool IsDiagnosticPlacement,
     int TotalQuestionsInBank,
     int AttemptCount,
     double? BestScorePercent,
@@ -28,7 +29,8 @@ public record CreateAssessmentRequest(
     [Range(1, 100)] double PassingScorePercent = 75.0,
     [Range(1, 300)] int? TimeLimitMinutes = null,
     [Range(1, 200)] int? QuestionCountToDraw = null,
-    bool RandomizeQuestions = true);
+    bool RandomizeQuestions = true,
+    bool IsDiagnosticPlacement = false);
 
 public record QuestionOptionDto(Guid Id, string Label, int SortOrder, bool? IsCorrect = null);
 
@@ -126,10 +128,19 @@ public record AttemptAnswerResultDto(
     string ExplanationMarkdown,
     List<QuestionOptionDto> OptionsWithKey);
 
+public record PlacementStageRecommendationDto(
+    string StageTitle,
+    Guid? CourseId,
+    double AccuracyPercent,
+    int QuestionsTotal,
+    int QuestionsCorrect,
+    string Recommendation); // StartHere | ReviewRecommended | ReadyToSkip
+
 public record AssessmentAttemptResultDto(
     Guid AttemptId,
     Guid AssessmentId,
     string AssessmentTitle,
+    bool IsDiagnosticPlacement,
     DateTime StartedAtUtc,
     DateTime? SubmittedAtUtc,
     AttemptStatus Status,
@@ -138,6 +149,8 @@ public record AssessmentAttemptResultDto(
     double TotalPointsEarned,
     double TotalPointsPossible,
     bool Passed,
+    string? RecommendedStartingStage,
+    List<PlacementStageRecommendationDto> PlacementBreakdown,
     List<WeakTopicSummaryDto> WeakTopics,
     List<AttemptAnswerResultDto> Answers);
 

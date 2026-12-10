@@ -55,6 +55,7 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
                 a.TimeLimitMinutes,
                 a.QuestionCountToDraw,
                 a.RandomizeQuestions,
+                a.IsDiagnosticPlacement,
                 a.Questions.Count,
                 a.Attempts.Count,
                 graded.Count > 0 ? Math.Round(graded.Max(g => g.ScorePercent), 1) : null,
@@ -96,7 +97,8 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
             PassingScorePercent = req.PassingScorePercent,
             TimeLimitMinutes = req.TimeLimitMinutes,
             QuestionCountToDraw = req.QuestionCountToDraw,
-            RandomizeQuestions = req.RandomizeQuestions
+            RandomizeQuestions = req.RandomizeQuestions,
+            IsDiagnosticPlacement = req.IsDiagnosticPlacement
         };
         db.Assessments.Add(assessment);
         await db.SaveChangesAsync(ct);
@@ -105,7 +107,7 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
             assessment.Id, assessment.CourseId, null, assessment.TopicId, null,
             assessment.Title, assessment.Description, assessment.PassingScorePercent,
             assessment.TimeLimitMinutes, assessment.QuestionCountToDraw, assessment.RandomizeQuestions,
-            0, 0, null, false));
+            assessment.IsDiagnosticPlacement, 0, 0, null, false));
     }
 
     [HttpDelete("assessments/{id:guid}")]
@@ -310,7 +312,7 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
         var attempt = await db.AssessmentAttempts
             .Include(a => a.Assessment)
             .Include(a => a.Answers).ThenInclude(aa => aa.Question).ThenInclude(q => q.Options)
-            .Include(a => a.Answers).ThenInclude(aa => aa.Question).ThenInclude(q => q.Topic)
+            .Include(a => a.Answers).ThenInclude(aa => aa.Question).ThenInclude(q => q.Topic).ThenInclude(t => t.Module).ThenInclude(m => m.Course)
             .FirstOrDefaultAsync(a => a.Id == attemptId && a.UserId == userId, ct)
             ?? throw new KeyNotFoundException("Assessment attempt not found.");
 
@@ -371,7 +373,7 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
         var attempt = await db.AssessmentAttempts
             .Include(a => a.Assessment)
             .Include(a => a.Answers).ThenInclude(aa => aa.Question).ThenInclude(q => q.Options)
-            .Include(a => a.Answers).ThenInclude(aa => aa.Question).ThenInclude(q => q.Topic)
+            .Include(a => a.Answers).ThenInclude(aa => aa.Question).ThenInclude(q => q.Topic).ThenInclude(t => t.Module).ThenInclude(m => m.Course)
             .FirstOrDefaultAsync(a => a.Id == attemptId && a.UserId == userId, ct)
             ?? throw new KeyNotFoundException("Assessment attempt not found.");
 
@@ -430,7 +432,7 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
             .AsNoTracking()
             .Include(a => a.Assessment)
             .Include(a => a.Answers).ThenInclude(aa => aa.Question).ThenInclude(q => q.Options)
-            .Include(a => a.Answers).ThenInclude(aa => aa.Question).ThenInclude(q => q.Topic)
+            .Include(a => a.Answers).ThenInclude(aa => aa.Question).ThenInclude(q => q.Topic).ThenInclude(t => t.Module).ThenInclude(m => m.Course)
             .FirstOrDefaultAsync(a => a.Id == attemptId && a.UserId == userId, ct)
             ?? throw new KeyNotFoundException("Assessment attempt not found.");
 
@@ -466,8 +468,9 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
         attempt.WeakTopicIdsJson = JsonHelpers.Serialize(weakTopicIds);
         await db.SaveChangesAsync(ct);
 
-        // Update affected topics' competencies & trigger revision when an assessment fails!
-        if (attempt.Status == AttemptStatus.Graded)
+        // Update affected topics' competencies & trigger revision when an assessment fails
+        // (Skip for diagnostic placement assessments so beginners aren't marked NeedsRevision on future stages)
+        if (attempt.Status == AttemptStatus.Graded && !attempt.Assessment.IsDiagnosticPlacement)
         {
             var affectedTopicIds = attempt.Answers.Select(a => a.Question.TopicId).Distinct().ToList();
             if (attempt.Assessment.TopicId.HasValue && !affectedTopicIds.Contains(attempt.Assessment.TopicId.Value))
@@ -479,6 +482,55 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
                 await competencyService.RecalculateAndGetDtoAsync(userId, tid, forceNeedsRevision: failedThisTopic, ct);
             }
         }
+    }
+
+    [HttpPost("assessments/placement/{attemptId:guid}/apply")]
+    public async Task<ActionResult<object>> ApplyDiagnosticPlacement(Guid attemptId, CancellationToken ct)
+    {
+        var userId = User.GetUserId();
+        var attempt = await db.AssessmentAttempts
+            .Include(a => a.Assessment)
+            .Include(a => a.Answers).ThenInclude(aa => aa.Question).ThenInclude(q => q.Topic).ThenInclude(t => t.Module).ThenInclude(m => m.Course)
+            .FirstOrDefaultAsync(a => a.Id == attemptId && a.UserId == userId, ct)
+            ?? throw new KeyNotFoundException("Assessment attempt not found.");
+
+        if (!attempt.Assessment.IsDiagnosticPlacement || attempt.Status != AttemptStatus.Graded)
+            throw new DomainException("Placement credit can only be applied from a graded diagnostic placement attempt.");
+
+        var result = BuildAttemptResultDto(attempt);
+        var skippableCourseIds = result.PlacementBreakdown
+            .Where(s => s.Recommendation == "ReadyToSkip" && s.CourseId.HasValue)
+            .Select(s => s.CourseId!.Value)
+            .Distinct()
+            .ToList();
+
+        int creditedTopics = 0;
+        if (skippableCourseIds.Count > 0)
+        {
+            var topicsToCredit = await db.Topics
+                .Include(t => t.Module)
+                .Where(t => skippableCourseIds.Contains(t.Module.CourseId) && t.Tier == TopicTier.Essential)
+                .ToListAsync(ct);
+
+            foreach (var topic in topicsToCredit)
+            {
+                var comp = await competencyService.GetOrCreateAsync(userId, topic.Id, ct);
+                if (comp.EffectiveStage < CompetencyStage.Proficient)
+                {
+                    comp.ManualOverrideStage = CompetencyStage.Proficient;
+                    comp.ManualOverrideReason = $"Diagnostic placement credit ({result.ScorePercent}% overall; stage >= 80%).";
+                    comp.ManualOverrideAtUtc = DateTime.UtcNow;
+                    creditedTopics++;
+                }
+            }
+            await db.SaveChangesAsync(ct);
+        }
+
+        return Ok(new
+        {
+            creditedTopics,
+            recommendedStartingStage = result.RecommendedStartingStage
+        });
     }
 
     private static AssessmentAttemptResultDto BuildAttemptResultDto(AssessmentAttempt attempt)
@@ -497,6 +549,31 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
             .OrderBy(w => w.AccuracyPercent)
             .ToList();
 
+        var placementBreakdown = new List<PlacementStageRecommendationDto>();
+        string? recommendedStage = null;
+
+        if (attempt.Assessment.IsDiagnosticPlacement)
+        {
+            placementBreakdown = attempt.Answers
+                .Where(a => a.PointsAwarded.HasValue && a.Question.Topic?.Module?.Course != null)
+                .GroupBy(a => new { a.Question.Topic.Module.Course.Id, a.Question.Topic.Module.Course.Title, a.Question.Topic.Module.Course.CreatedAtUtc })
+                .OrderBy(g => g.Key.Title)
+                .Select(g =>
+                {
+                    var total = g.Count();
+                    var correct = g.Count(x => x.IsCorrect == true);
+                    var poss = g.Sum(x => x.Question.Points);
+                    var earn = g.Sum(x => x.PointsAwarded ?? 0);
+                    var acc = poss > 0 ? Math.Round(earn / poss * 100.0, 1) : 0;
+                    var rec = acc >= 80.0 ? "ReadyToSkip" : acc >= 50.0 ? "ReviewRecommended" : "StartHere";
+                    return new PlacementStageRecommendationDto(g.Key.Title, g.Key.Id, acc, total, correct, rec);
+                })
+                .ToList();
+
+            recommendedStage = placementBreakdown.FirstOrDefault(s => s.Recommendation != "ReadyToSkip")?.StageTitle
+                ?? "Stage 6: Production and Professional Engineering";
+        }
+
         var answerDtos = attempt.Answers.Select(a => new AttemptAnswerResultDto(
             a.Id, a.QuestionId, a.Question.TopicId, a.Question.Topic.Title, a.Question.QuestionType,
             a.Question.PromptMarkdown, a.Question.CodeSnippet, a.Question.Points, a.Question.RequiresManualGrading,
@@ -508,8 +585,9 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
         )).ToList();
 
         return new AssessmentAttemptResultDto(
-            attempt.Id, attempt.AssessmentId, attempt.Assessment.Title, attempt.StartedAtUtc, attempt.SubmittedAtUtc,
-            attempt.Status, attempt.ScorePercent, attempt.Assessment.PassingScorePercent,
-            attempt.TotalPointsEarned, attempt.TotalPointsPossible, attempt.Passed, weakTopics, answerDtos);
+            attempt.Id, attempt.AssessmentId, attempt.Assessment.Title, attempt.Assessment.IsDiagnosticPlacement,
+            attempt.StartedAtUtc, attempt.SubmittedAtUtc, attempt.Status, attempt.ScorePercent,
+            attempt.Assessment.PassingScorePercent, attempt.TotalPointsEarned, attempt.TotalPointsPossible,
+            attempt.Passed, recommendedStage, placementBreakdown, weakTopics, answerDtos);
     }
 }

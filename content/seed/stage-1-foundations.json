@@ -1,0 +1,1060 @@
+{
+  "topics": [
+    {
+      "key": "s1-m01-t01",
+      "moduleKey": "s1-m01",
+      "title": "What Programming Is & How Computers Execute Instructions",
+      "description": "Start from absolute zero: learn what a computer program really is, why computers need precise step-by-step instructions, and how human-readable source code becomes running machine instructions.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 25,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain in plain English what programming, source code, a compiler, and a runtime do",
+        "Understand why computers execute instructions literally and sequentially unless told to branch or repeat",
+        "Trace the journey from writing a .cs file to seeing output on screen"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: How Code Runs\n- **A program** is an unambiguous list of step-by-step instructions for the CPU.\n- **Source code** (`.cs`) is written for humans; **machine code** (binary instructions) is executed by the CPU.\n- In C#/.NET, the **compiler** checks syntax and types first and produces **Intermediate Language (IL)**; the **.NET Runtime (CLR)** translates IL into native CPU instructions when you run the app.",
+      "lessons": [
+        {
+          "title": "From Human Instructions to Running Software",
+          "lessonType": "ConceptualExplanation",
+          "summary": "A zero-jargon introduction to how computers follow instructions and why C# uses a compiler and runtime.",
+          "estimatedMinutes": 20,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Introduction & Plain-Language Explanation",
+              "contentMarkdown": "**Why this topic exists**: If you have never written code before, programming can feel mysterious. In reality, a computer is extraordinarily fast—and completely literal. It cannot guess what you meant.\n\nThink of giving a recipe to a robot that takes every word literally:\n- If you say \"make tea\", the robot fails—it does not know what \"make\" means.\n- If you say: `1. Fill kettle with 500ml water. 2. Turn kettle on. 3. Wait until temperature >= 100°C. 4. Pour into mug.`—the robot succeeds every single time.\n\n**Programming** is breaking a real-world goal into precise, unambiguous steps (**an algorithm**) written in a structured language (**source code**).\n\nNow connect that to **C# and .NET**:\n1. You write **source code** in plain text files ending in `.cs`.\n2. When you build, the **C# compiler (Roslyn)** reads your files and checks for spelling, grammar (syntax), and data-type mistakes *before* the program ever runs. If valid, it produces **Intermediate Language (IL)** inside a `.dll` file.\n3. When you run the program, the **.NET Runtime (CLR)** loads that `.dll`, translates IL into fast **native CPU instructions** for your exact computer (Windows, macOS, or Linux), and executes them line by line."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Algorithm**: A clear, finite sequence of steps that solves a problem.\n- **Source Code**: Human-readable instructions written in a programming language like C#.\n- **Compiler**: A tool that verifies your source code for errors and translates it into lower-level code before running.\n- **Runtime (CLR)**: The engine that executes compiled .NET programs and manages memory automatically."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "How Your C# File Becomes a Running App",
+              "diagramMermaid": "flowchart LR\n    A[\"Human Idea / Steps\"] --> B[\"C# Source Code (.cs)\"]\n    B --> C[\"Compiler checks rules -> IL (.dll)\"]\n    C --> D[\".NET Runtime (CLR) runs on CPU\"]\n    D --> E[\"Visible Output / Result\"]"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Your Very First Sequential C# Program",
+              "codeLanguage": "csharp",
+              "codeSnippet": "// Lines starting with // are comments for humans — the computer ignores them.\nConsole.WriteLine(\"Step 1: Program started.\");\nConsole.WriteLine(\"Step 2: Calculating 12 + 8...\");\nConsole.WriteLine(12 + 8);\nConsole.WriteLine(\"Step 3: Program finished.\");",
+              "expectedOutput": "Step 1: Program started.\nStep 2: Calculating 12 + 8...\n20\nStep 3: Program finished."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Line-by-Line Walkthrough",
+              "contentMarkdown": "1. Line 1 starts with `//`—a **comment** ignored by the compiler.\n2. `Console.WriteLine(...)` instructs .NET to print text to the terminal followed by a new line.\n3. Notice every instruction ends with a semicolon (`;`)—like a period at the end of a sentence.\n4. Line 4 evaluates `12 + 8` (`20`) and prints the result, proving the computer computes expressions before printing them."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Missing semicolons (`;`)**: Forgetting `;` at the end of a statement causes a compile error (`CS1002: ; expected`).\n2. **Wrong capitalization**: C# is case-sensitive. `console.writeline(...)` fails; it must be `Console.WriteLine(...)`.\n3. **Expecting the computer to guess intent**: Writing `Console.WriteLine(\"12 + 8\");` inside quotes prints the literal text `12 + 8`, not `20`!"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Text vs Expression",
+              "interactivePayload": {
+                "prompt": "What does `Console.WriteLine(\"5 + 5\");` print to the screen?",
+                "options": ["10", "5 + 5", "Nothing — it causes a compiler error", "55"],
+                "correctIndex": 1,
+                "hint": "Look closely at the quotation marks around `\"5 + 5\"`. Does C# calculate math inside quotation marks, or treat quoted characters as literal text?",
+                "explanation": "Anything inside double quotes `\"...\"` is a literal text string, so C# prints `5 + 5` verbatim. Without quotes (`Console.WriteLine(5 + 5);`), it computes and prints `10`."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "What is C#? — Official Introduction",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/tour-of-csharp/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Use after reading this lesson to reinforce how C# fits into the .NET platform.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Predict & Trace a 4-Step Console Program",
+          "category": "AnalyseCode",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Before running any code, write down what you expect `Console.WriteLine(\"Total:\"); Console.WriteLine(4 * 5); Console.WriteLine(\"4 * 5\");` to print on each line. Then verify your prediction using `dotnet run` locally.",
+          "starterCode": "Console.WriteLine(\"Total:\");\nConsole.WriteLine(4 * 5);\nConsole.WriteLine(\"4 * 5\");",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Accurately predicts all 3 lines before running",
+            "Explains why line 2 prints 20 while line 3 prints 4 * 5"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Print a Structured Personal Study Card",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "In a local console app, write a C# program from scratch that prints a 5-line study card showing your name, your learning goal, and the result of computing how many minutes are in 3 focused 25-minute sessions (`3 * 25`).",
+          "starterCode": "// Write from scratch in Program.cs using Console.WriteLine",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Computes 3 * 25 with C# arithmetic rather than typing 75 as text",
+            "Compiles and runs with zero errors via dotnet run"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Programming Foundations Check",
+        "description": "Verify your understanding of source code, compilation, execution, and literal text vs expressions.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the primary job of the C# compiler when you run `dotnet build`?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "The compiler checks syntax and type rules and translates C# source code into Intermediate Language (IL) inside an assembly.",
+            "options": [
+              { "label": "Check syntax/types and translate C# source code into Intermediate Language (IL)", "isCorrect": true },
+              { "label": "Upload your code to the internet", "isCorrect": false },
+              { "label": "Automatically fix logic mistakes in your algorithm", "isCorrect": false }
+            ]
+          },
+          {
+            "questionType": "CodeOutputPrediction",
+            "promptMarkdown": "What does `Console.WriteLine(10 + 5);` print?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "Without quotes, `10 + 5` is evaluated as numeric addition and prints `15`.",
+            "options": [
+              { "label": "10 + 5", "isCorrect": false },
+              { "label": "15", "isCorrect": true },
+              { "label": "105", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s1-m02-t01",
+      "moduleKey": "s1-m02",
+      "title": "Setting Up .NET 10, Creating Projects & Reading Compiler Errors",
+      "description": "Install and verify the .NET 10 SDK, create and run console apps via the terminal, understand `.csproj` and namespaces, and learn how to read compiler errors calmly.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s1-m01-t01"],
+      "learningObjectives": [
+        "Create, build, and run a .NET 10 console project from the command line",
+        "Explain the purpose of Program.cs, the .csproj file, and namespaces",
+        "Read a C# compiler error message (file, line number, error code) and fix the cause"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: .NET 10 Workflow\n- `dotnet --version`: verify installed .NET SDK.\n- `dotnet new console -n MyApp`: scaffold a runnable C# project (`Program.cs` + `MyApp.csproj`).\n- `dotnet build`: compile & check errors; `dotnet run`: build and execute.\n- Compiler errors show **`File.cs(line,col): error CSxxxx: message`** — always read the *first* error first.",
+      "lessons": [
+        {
+          "title": "Your Local .NET 10 Development Toolkit",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Set up a clean local workflow so you can write, compile, and experiment with real C# code independently.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Every Developer Needs a Local Environment",
+              "contentMarkdown": "Real software is written, compiled, tested, and debugged in a real editor (like VS Code or Visual Studio) with the **.NET 10 SDK** installed locally.\n\nWhen you run `dotnet new console -n HelloDayro`, .NET creates two key files:\n1. **`HelloDayro.csproj`**: The project recipe telling .NET which version to target (`net10.0`) and which external libraries (NuGet packages) your project uses.\n2. **`Program.cs`**: Your C# starting file using **top-level statements** (a clean modern syntax where the compiler generates the hidden `Main` entry point for you).\n\nWhen you make a typo, the compiler does not punish you—it gives you an exact map: `Program.cs(4,28): error CS1002: ; expected` tells you: open `Program.cs`, go to **line 4, column 28**, and add the missing `;`."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **SDK (Software Development Kit)**: Developer tools (`dotnet` CLI + compiler) used to build apps.\n- **`.csproj` File**: XML project configuration file defining `TargetFramework` and dependencies.\n- **Namespace**: Logical folder-like prefix (`namespace Billing.Invoices;`) keeping type names organized.\n- **CLI (Command-Line Interface)**: Text terminal where you run `dotnet build`, `dotnet run`, and `dotnet test`."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Creating, Building & Running a .NET 10 Project",
+              "codeLanguage": "bash",
+              "codeSnippet": "# 1. Check your installed .NET SDK\ndotnet --version\n\n# 2. Create a new console app\ndotnet new console -n HelloDayro\ncd HelloDayro\n\n# 3. Build and run\ndotnet run",
+              "expectedOutput": "Hello, World!"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Understanding What `dotnet run` Does",
+              "contentMarkdown": "1. `dotnet new console` generates `HelloDayro.csproj` (targeting `net10.0`) and `Program.cs`.\n2. `dotnet run` restores packages if needed, invokes the Roslyn compiler into `bin/Debug/net10.0/`, and starts the .NET Runtime to execute your program."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Setup Mistakes",
+              "contentMarkdown": "1. **Running `dotnet run` in the parent folder**: You must `cd` into the folder containing the `.csproj` file (or pass `--project`).\n2. **Putting top-level statements in two files**: Only one file per project can contain top-level statements (`CS8802`).\n3. **Panicking at 10 compiler errors**: One missing `}` on line 5 can cause 9 cascading errors below it—always fix the **first** error and rebuild."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Reading Compiler Errors",
+              "interactivePayload": {
+                "prompt": "You see `Program.cs(12,1): error CS1002: ; expected` followed by 4 more errors on lines 14–20. What should you do first?",
+                "options": [
+                  "Delete Program.cs and start over",
+                  "Fix the last error on line 20 first",
+                  "Inspect line 11–12 in Program.cs for a missing semicolon, fix it, and re-run dotnet build",
+                  "Reinstall the .NET SDK"
+                ],
+                "correctIndex": 2,
+                "hint": "Early syntax errors often confuse the compiler on later lines. Which error in the list is most likely the root cause?",
+                "explanation": "Always start at the first reported error (`Program.cs`, line 12—often caused by a missing `;` at the end of line 11) and rebuild before chasing cascading errors."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Get started with .NET in VS Code",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/core/tutorials/with-visual-studio-code",
+          "resourceType": "Documentation",
+          "recommendationReason": "Step-by-step official guide if you need help configuring VS Code with the C# Dev Kit.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Intentionally Break & Fix a Build",
+          "category": "DebugExisting",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Create `HelloDayro`, delete the semicolon on line 1, run `dotnet build`, read the exact `CS1002` error line/column, then restore the semicolon and confirm `Build succeeded`.",
+          "starterCode": "Console.WriteLine(\"Learning C# on .NET 10\") // Intentionally missing ;",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Observed CS1002 compiler error and mapped it to exact file and line",
+            "Fixed and verified 0 Warnings, 0 Errors"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Interactive Greeting CLI",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Create a brand-new console project that asks the user for their name using `Console.Write` and `Console.ReadLine()`, and prints a personalized welcome message plus today's date (`DateTime.Today.ToShortDateString()`).",
+          "starterCode": "// Build locally using dotnet new console",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Reads input cleanly from Console.ReadLine()",
+            "Prints a personalized welcome including the date"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": ".NET 10 Environment & Project Structure Check",
+        "description": "Verify comfort with dotnet CLI commands, .csproj, and compiler diagnostics.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which file defines a C# project's target framework (`net10.0`) and NuGet package dependencies?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "The `.csproj` file declares the target framework, compiler settings, and package/project references.",
+            "options": [
+              { "label": "Program.cs", "isCorrect": false },
+              { "label": "The .csproj file", "isCorrect": true },
+              { "label": "README.md", "isCorrect": false }
+            ]
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "True or False: Only one `.cs` file in a C# project may contain top-level statements.",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "True. Having top-level statements in two files causes compiler error `CS8802`.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s1-m03-t01",
+      "moduleKey": "s1-m03",
+      "title": "Variables, Constants, Data Types & Operators",
+      "description": "Store and transform data safely using int, decimal, double, string, bool, const, TryParse, and arithmetic operators without falling into integer-division or floating-point traps.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s1-m02-t01"],
+      "learningObjectives": [
+        "Choose the right C# data type for whole numbers, text, booleans, and exact currency (decimal)",
+        "Use const for unchanging values and TryParse to convert user input without crashing",
+        "Predict integer division vs floating-point division accurately"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Variables & Data Types\n- **`int`**: whole numbers (`42`). **`decimal`**: exact base-10 money (`19.99m`). **`double`**: scientific approximations. **`string`**: text (`\"Ada\"`). **`bool`**: `true`/`false`.\n- **`const`**: compile-time constant that can never be reassigned.\n- **Integer division truncates**: `7 / 2 == 3`, while `7 / 2.0 == 3.5`.\n- Always validate untrusted text input with `int.TryParse` / `decimal.TryParse`.",
+      "lessons": [
+        {
+          "title": "Storing Data Safely with Strong Types",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Understand variables, constants, numeric precision, and why C#'s strict type system protects you from silent bugs.",
+          "estimatedMinutes": 30,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Variables as Labeled, Typed Boxes",
+              "contentMarkdown": "A **variable** is a named storage slot in memory that holds a value your program can read and update. In C#, every variable has a **type**—meaning a box labeled `int` can only hold whole numbers, never a sentence.\n\nWhy is that strictness helpful? If you accidentally try to multiply a customer's `Name` (`string`) by `Price` (`decimal`), C# catches your mistake immediately during `dotnet build` instead of crashing for a real user in production.\n\n**Money rule**: Never store prices or account balances in `double`. Binary floating-point (`double`) cannot represent `0.1` exactly, so `0.1 + 0.2 == 0.3` is **`false`**! Always use **`decimal`** with the `m` suffix (`0.1m + 0.2m == 0.3m` is **`true`**)."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Variable**: Named mutable memory slot (`int count = 5;`).\n- **Constant (`const`)**: Value locked permanently at compile time (`const decimal TaxRate = 0.075m;`).\n- **Type Inference (`var`)**: Lets the compiler deduce the static type from the right-hand side (`var total = 10m;` is still strictly `decimal`).\n- **Parsing**: Converting text (`\"42\"`) into a numeric type (`42`)."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Types, Constants, Division & Safe TryParse",
+              "codeLanguage": "csharp",
+              "codeSnippet": "const decimal TaxRate = 0.08m;\nstring product = \"Mechanical Keyboard\";\nint quantity = 2;\ndecimal unitPrice = 79.50m;\n\ndecimal subtotal = quantity * unitPrice;\ndecimal total = subtotal + (subtotal * TaxRate);\nConsole.WriteLine($\"{product} x{quantity} -> Total: ${total:0.00}\");\n\n// Integer division vs exact division\nConsole.WriteLine($\"7 / 2 = {7 / 2}, exact = {7 / 2.0}\");\n\n// Safe input parsing\nstring userInput = \"not-a-number\";\nbool ok = int.TryParse(userInput, out int parsed);\nConsole.WriteLine($\"Parsed ok? {ok}, value = {parsed}\");",
+              "expectedOutput": "Mechanical Keyboard x2 -> Total: $171.72\n7 / 2 = 3, exact = 3.5\nParsed ok? False, value = 0"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `const decimal TaxRate = 0.08m;` guarantees tax rate cannot be accidentally overwritten later.\n2. `$\"{product} x{quantity}\"` uses **string interpolation** to insert variable values cleanly.\n3. `:0.00` formats the decimal to 2 decimal places.\n4. `int.TryParse` returns `false` instead of throwing a crash-inducing `FormatException`."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Using `double` for money**: Causes cent-rounding bugs (`0.1 + 0.2 != 0.3`).\n2. **Forgetting integer division**: `int a = 5, b = 2; double r = a / b;` stores `2`, NOT `2.5`! Cast `(double)a / b` first.\n3. **Using `int.Parse` on user input**: Crashes immediately if the user types `\"abc\"` or presses Enter."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Division Precedence",
+              "interactivePayload": {
+                "prompt": "What is printed by `Console.WriteLine(5 / 2 + 1.5);`?",
+                "options": ["4", "3.5", "4.0", "3"],
+                "correctIndex": 1,
+                "hint": "Remember operator precedence and operand types: `5 / 2` runs first. What type are BOTH `5` and `2`?",
+                "explanation": "`5 / 2` divides two `int` values first, producing `2` (remainder dropped). Then `2 + 1.5` promotes `2` to `double` and prints `3.5`."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Built-in value types in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/built-in-types",
+          "resourceType": "Documentation",
+          "recommendationReason": "Quick reference table of C# primitive types and ranges.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Temperature Converter with TryParse",
+          "category": "ModifyExisting",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Read Celsius as text from `Console.ReadLine()`, parse it safely with `double.TryParse`, compute Fahrenheit (`c * 9.0 / 5.0 + 32`), and display the formatted result.",
+          "starterCode": "Console.Write(\"Celsius: \");\nstring? raw = Console.ReadLine();\n// TODO: Parse with double.TryParse and convert to Fahrenheit",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Uses 9.0 / 5.0 (not integer 9 / 5 which equals 1!)",
+            "Handles invalid text cleanly without crashing"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Console Receipt & Tax Calculator",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Build a console calculator that reads item price (`decimal.TryParse`) and quantity (`int.TryParse`), applies a 10% discount when subtotal >= 100m, adds 7.5% tax using a `const decimal`, and prints subtotal, discount, tax, and grand total.",
+          "starterCode": "// Build locally from scratch using decimal for all currency math",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Uses decimal everywhere for money",
+            "Rejects negative numbers or non-numeric text gracefully"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Variables, Types & Operators Assessment",
+        "description": "Verify numeric precision, division semantics, and safe input parsing.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 12,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which C# numeric type should you use for storing product prices and invoice totals?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`decimal` uses exact base-10 arithmetic, preventing binary floating-point rounding errors.",
+            "options": [
+              { "label": "float", "isCorrect": false },
+              { "label": "double", "isCorrect": false },
+              { "label": "decimal", "isCorrect": true }
+            ]
+          },
+          {
+            "questionType": "CodeOutputPrediction",
+            "promptMarkdown": "What does `Console.WriteLine(9 / 4);` print?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "Both operands are integers, so C# performs integer division and truncates `2.25` to `2`.",
+            "options": [
+              { "label": "2.25", "isCorrect": false },
+              { "label": "2", "isCorrect": true },
+              { "label": "3", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s1-m04-t01",
+      "moduleKey": "s1-m04",
+      "title": "Conditional Statements, Guard Clauses & Switch Expressions",
+      "description": "Make programs react to data using if/else, boolean operators (&&, ||, !), short-circuit safety, guard clauses, and modern C# switch expressions.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s1-m03-t01"],
+      "learningObjectives": [
+        "Write clear branching logic using if/else if/else and boolean operators",
+        "Use short-circuit evaluation (`&&`, `||`) to prevent null-reference crashes",
+        "Replace repetitive if/else value mappings with clean C# switch expressions"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Conditionals\n- **`==`** tests equality; **`=`** assigns a value.\n- **`&&` (AND)** stops immediately if the left condition is `false`; **`||` (OR)** stops if the left condition is `true`.\n- **Guard clauses** handle invalid cases first and exit early, keeping normal logic flat and readable.\n- **Switch expressions** map values cleanly with relational patterns (`>= 90`) and `_` default.",
+      "lessons": [
+        {
+          "title": "Teaching Programs to Make Reliable Decisions",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Write clean, bug-free branching code without deeply nested if pyramids.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Branching Logic & Guard Clauses",
+              "contentMarkdown": "Software becomes useful the moment it can **decide**: Is this user logged in? Is the bank balance enough? Did the learner pass the assessment?\n\nStart with `if / else if / else`, and build two clean habits right away:\n1. **Guard Clauses**: Check invalid inputs at the top and return early instead of nesting 4 levels deep.\n2. **Switch Expressions**: When mapping an input value to an output (like a numeric score to a grade band), C# `switch` expressions are concise and warn you if you forget a case."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Boolean Expression**: Any expression evaluating to `true` or `false` (`age >= 18`).\n- **Short-Circuit Evaluation**: Skipping the right side of `&&` or `||` when the left side already determines the answer.\n- **Guard Clause**: An early `if (...) return;` check rejecting invalid states upfront."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Guard Clause & Switch Expression in Action",
+              "codeLanguage": "csharp",
+              "codeSnippet": "static string GradeBand(int score)\n{\n    if (score < 0 || score > 100) return \"Invalid score\";\n\n    return score switch\n    {\n        >= 90 => \"Distinction\",\n        >= 75 => \"Proficient\",\n        >= 50 => \"Developing\",\n        _ => \"Needs Revision\"\n    };\n}\n\nConsole.WriteLine(GradeBand(84));\nConsole.WriteLine(GradeBand(42));\nConsole.WriteLine(GradeBand(-5));",
+              "expectedOutput": "Proficient\nNeeds Revision\nInvalid score"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. Line 3 is a **guard clause**: invalid scores return immediately.\n2. The `switch` expression checks arms top-to-bottom—so `84` skips `>= 90`, matches `>= 75`, and returns `\"Proficient\"`.\n3. `_` is the catch-all discard pattern matching anything below 50."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Ordering conditions backward**: Checking `>= 50` BEFORE `>= 90` causes a score of `95` to match `>= 50` first!\n2. **Reversing null checks**: `name.Length > 0 && name != null` crashes when `name` is null; always put `name != null` on the **left**."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Short-Circuiting",
+              "interactivePayload": {
+                "prompt": "If `string? input = null;`, what happens when C# evaluates `if (input != null && input.Length > 3)`?",
+                "options": [
+                  "Throws NullReferenceException because input.Length is checked anyway",
+                  "Safely evaluates to false because && stops as soon as the left side is false",
+                  "Fails to compile"
+                ],
+                "correctIndex": 1,
+                "hint": "Think about how `&&` (logical AND) behaves when its left operand is already `false`: can the whole expression ever become `true`?",
+                "explanation": "`&&` short-circuits—when `input != null` is `false`, C# never evaluates `input.Length > 3`."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Selection statements (if, switch) in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/selection-statements",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official syntax reference for if/else and switch statements.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Fix Reversed Age-Tier Conditions",
+          "category": "DebugExisting",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Fix an `if/else if` chain that checks `age >= 13` before `age >= 18` so adults are misclassified as teenagers, and rewrite it as a clean switch expression.",
+          "starterCode": "// Fix ordering bug: Child (<13), Teen (13-17), Adult (18-64), Senior (65+)",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Accurately classifies 8, 15, 25, and 70",
+            "Handles negative age with a guard clause"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Console Calculator with Operator Switch",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Build a beginner Console Calculator that reads two numbers and an operator (`+`, `-`, `*`, `/`), uses a switch expression/statement, and guards cleanly against division by zero.",
+          "starterCode": "// Build a safe CLI calculator handling +, -, *, / and divide-by-zero",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Guards against divide-by-zero without throwing",
+            "Handles unknown operators with a clear error message"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Conditional Logic Assessment",
+        "description": "Verify branching order, short-circuit safety, and switch expressions.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What bug occurs if you write `if (score >= 50) return \"Pass\"; else if (score >= 90) return \"Distinction\";`?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "Because `95 >= 50` is true, the first branch always wins and `\"Distinction\"` is unreachable.",
+            "options": [
+              { "label": "Scores >= 90 always match the first branch and never reach Distinction", "isCorrect": true },
+              { "label": "It throws DivideByZeroException", "isCorrect": false },
+              { "label": "It returns Distinction for every score", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s1-m05-t01",
+      "moduleKey": "s1-m05",
+      "title": "Loops & Controlling Repetition Without Off-By-One Bugs",
+      "description": "Automate repetitive tasks using foreach, for, and while loops, control flow with break/continue, and prevent infinite or off-by-one errors.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s1-m04-t01"],
+      "learningObjectives": [
+        "Choose between foreach, for, and while based on the problem",
+        "Trace loop variables step-by-step and prevent off-by-one boundary bugs",
+        "Use break and continue cleanly without making loop logic confusing"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Loops\n- **`foreach`**: default choice for reading every item in a collection (no index math!).\n- **`for`**: use when you need numeric indices (`0` to `Length - 1`, i.e., `i < arr.Length`).\n- **`while`**: use when iteration count isn't known upfront (e.g., menu loop until user enters `quit`).\n- **`continue`** skips to the next iteration; **`break`** exits the loop immediately.",
+      "lessons": [
+        {
+          "title": "Repeating Work Reliably with foreach, for & while",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Learn which loop fits each real-world scenario and how to trace loop bounds.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Loops Exist & Picking the Right One",
+              "contentMarkdown": "Copying and pasting the same line 100 times breaks the moment you have 101 items. **Loops** let your program repeat instructions cleanly for 1 item or 1 million items.\n\nSimple decision guide:\n- Reading every item in a list/array? Use **`foreach`**.\n- Need the index number (`1.`, `2.`, `3.`) or counting from `1` to `N`? Use **`for`**.\n- Repeating until a condition changes (like prompting a user until they type valid input)? Use **`while`**."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Iteration**: One single pass through a loop's body.\n- **Off-by-One Error**: Looping one time too few or too many (e.g., `<= Length` instead of `< Length`).\n- **Infinite Loop**: A loop whose exit condition never becomes `false`."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Summing Passing Scores with foreach & break/continue",
+              "codeLanguage": "csharp",
+              "codeSnippet": "int[] scores = [90, 45, 78, 100, 62];\nint passedCount = 0;\nint sum = 0;\n\nforeach (int s in scores)\n{\n    if (s < 75) continue; // Skip non-passing scores\n    passedCount++;\n    sum += s;\n}\n\nConsole.WriteLine($\"Passed: {passedCount}/{scores.Length}, Avg passing: {(double)sum / passedCount:0.0}\");",
+              "expectedOutput": "Passed: 3/5, Avg passing: 89.3"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `foreach` visits `90`, `45`, `78`, `100`, `62` in order.\n2. `45` and `62` trigger `continue`, jumping immediately to the next item.\n3. `90 + 78 + 100 = 268`, divided by `3` (cast to `double`) prints `89.3`."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Loop Mistakes",
+              "contentMarkdown": "1. **`i <= arr.Length`**: Arrays start at index `0`, so the last valid index is `arr.Length - 1`. Always use `i < arr.Length`.\n2. **Forgetting to update the `while` condition**: Creates an infinite loop.\n3. **Removing from a `List<T>` inside `foreach`**: Throws `InvalidOperationException`."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Tracing continue",
+              "interactivePayload": {
+                "prompt": "What does `int sum = 0; for (int i = 1; i <= 5; i++) { if (i % 2 == 0) continue; sum += i; } Console.WriteLine(sum);` print?",
+                "options": ["15", "6", "9", "10"],
+                "correctIndex": 2,
+                "hint": "Check which values of `i` between 1 and 5 have `i % 2 == 0` (even numbers). Those get skipped by `continue`—sum only the remaining numbers!",
+                "explanation": "Even numbers 2 and 4 are skipped by `continue`, leaving `1 + 3 + 5 = 9`."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Iteration statements (for, foreach, while) in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/iteration-statements",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official syntax reference for all C# loop constructs.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Input Validation Retry Loop",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Use a `while` loop to keep prompting the user for an age between 1 and 120 until `int.TryParse` succeeds and the number is in range.",
+          "starterCode": "// Prompt in a while loop until valid age (1-120) is entered",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Rejects non-numbers, 0, negative numbers, and >120",
+            "Exits cleanly once valid input is entered"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Multiplication Table & Statistics CLI",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Read numbers from the user in a loop until they type `done`, then print the count, min, max, and average without storing invalid entries.",
+          "starterCode": "// Build from scratch using while, TryParse, and running min/max/sum",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Handles 0 numbers entered without dividing by zero",
+            "Computes accurate min, max, and average for negative and positive numbers"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Loops & Repetition Assessment",
+        "description": "Verify safe bounds, loop choice, and continue/break behavior.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which exception occurs when a loop accesses `arr[arr.Length]`?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "Valid indices run `0` to `arr.Length - 1`; accessing `arr[arr.Length]` throws `IndexOutOfRangeException`.",
+            "options": [
+              { "label": "NullReferenceException", "isCorrect": false },
+              { "label": "IndexOutOfRangeException", "isCorrect": true },
+              { "label": "FormatException", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s1-m06-t01",
+      "moduleKey": "s1-m06",
+      "title": "Methods, Parameters & Problem Decomposition",
+      "description": "Break large problems into small, named, single-purpose methods with clean parameters, return values, and named tuples.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s1-m05-t01"],
+      "learningObjectives": [
+        "Split a long script into small, single-purpose methods with clear inputs and outputs",
+        "Explain how arguments pass into parameters and how return values flow back",
+        "Return multiple values cleanly using named tuples"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Methods\n- Every method call pushes a **stack frame** for its parameters and local variables.\n- Separate **calculation** (pure methods returning values) from **I/O** (`Console.ReadLine`/`WriteLine`) so logic is reusable and testable.\n- Use **named tuples** `(bool IsValid, string Error)` to return multiple related values cleanly.",
+      "lessons": [
+        {
+          "title": "Breaking Problems Down with Clean Methods",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Learn the core habit of software engineering: decomposing complex tasks into small, clear functions.",
+          "estimatedMinutes": 30,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Good Engineers Write Small Methods",
+              "contentMarkdown": "Putting 200 lines into `Program.cs` makes code nearly impossible to read or debug. A **method** gives a clear name to one job—like `CalculateDiscount` or `IsValidEmail`.\n\nNotice the difference between a method that *prints* vs a method that *returns*:\n- `void PrintTotal(...)` can only ever write to the console.\n- `decimal CalculateTotal(...)` can be used in a console app, an ASP.NET Core Web API, AND an xUnit test!"
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Parameter**: Input variable declared in the method signature (`decimal price`).\n- **Argument**: Actual value passed when calling the method (`19.99m`).\n- **Return Type**: Type of value handed back to the caller (or `void` if none).\n- **Pure Method**: Always produces the same output for the same inputs with no hidden side effects."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Clean Decomposed Methods & Named Return Tuple",
+              "codeLanguage": "csharp",
+              "codeSnippet": "static (decimal Subtotal, decimal Tax, decimal Total) ComputeInvoice(decimal unitPrice, int qty, decimal taxRate = 0.08m)\n{\n    decimal subtotal = unitPrice * qty;\n    decimal tax = Math.Round(subtotal * taxRate, 2, MidpointRounding.AwayFromZero);\n    return (subtotal, tax, subtotal + tax);\n}\n\nvar inv = ComputeInvoice(25.00m, 4);\nConsole.WriteLine($\"Subtotal: ${inv.Subtotal:0.00} | Tax: ${inv.Tax:0.00} | Total: ${inv.Total:0.00}\");",
+              "expectedOutput": "Subtotal: $100.00 | Tax: $8.00 | Total: $108.00"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `decimal taxRate = 0.08m` is an optional default parameter—callers can omit it or pass a custom rate.\n2. `ComputeInvoice` does pure math without calling `Console.WriteLine`, making it reusable in any API.\n3. Returning `(subtotal, tax, subtotal + tax)` lets callers read `inv.Total` by name."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Mixing I/O and calculation inside one method**: Hard to test and reuse.\n2. **Forgetting a `return` on every branch**: Non-void methods must return a value on every possible execution path."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Reusable Method Design",
+              "interactivePayload": {
+                "prompt": "Why is `decimal CalculateTax(decimal amount)` usually better than `void PrintTax(decimal amount)`?",
+                "options": [
+                  "void methods are slower in .NET 10",
+                  "Returning a decimal lets console apps, Web APIs, and unit tests all reuse the exact same logic",
+                  "C# does not allow void methods to take parameters"
+                ],
+                "correctIndex": 1,
+                "hint": "Think about what happens if you later want to use your tax calculation inside an ASP.NET Core JSON API or check its answer in an automated test.",
+                "explanation": "Returning values decouples calculation from presentation so the same method works in CLI apps, APIs, and tests."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Methods in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/methods",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide to method signatures, parameters, and return tuples.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Extract a Pure Method from Program.cs",
+          "category": "RefactorCode",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Take your console calculator logic and extract `TryCalculate(decimal a, decimal b, string op, out decimal result, out string error)` so `Program.cs` only handles reading input and printing output.",
+          "starterCode": "static bool TryCalculate(decimal a, decimal b, string op, out decimal result, out string error)\n{\n    // TODO\n}",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "TryCalculate never calls Console.ReadLine or Console.WriteLine",
+            "Handles divide-by-zero cleanly via error message"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Password Strength Validator",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Write `ValidatePassword(string? pwd)` returning `(bool IsValid, List<string> Errors)` that checks length >= 10, uppercase, lowercase, digit, and symbol using small helper methods.",
+          "starterCode": "// Build from scratch returning all unmet rules",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Returns every unmet rule instead of stopping on the first",
+            "Handles null/whitespace safely"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Methods & Decomposition Assessment",
+        "description": "Verify method design, parameters, and stack behavior.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "True or False: A method with an `out` parameter must assign a value to that parameter before returning normally.",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "True. The C# compiler enforces definite assignment on every non-throwing return path.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s1-m07-t01",
+      "moduleKey": "s1-m07",
+      "title": "Basic Debugging & Systematic Problem-Solving",
+      "description": "Learn the scientific debugging workflow: reproduce reliably, read stack traces, inspect variables with breakpoints, isolate the root cause, and stop guessing randomly.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s1-m06-t01"],
+      "learningObjectives": [
+        "Apply a repeatable 5-step debugging process instead of random trial-and-error",
+        "Read a C# runtime exception type, message, and stack trace to locate the exact failing line",
+        "Use breakpoints and step-over/step-into inspection in VS Code"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Scientific Debugging\n1. **Reproduce** the bug with minimal inputs.\n2. **Read** the exact exception type, message, and *first line of YOUR code* in the stack trace.\n3. **Hypothesize** what variable value is wrong.\n4. **Inspect** actual runtime values using a breakpoint (don't assume!).\n5. **Fix the root cause** (not the symptom) and re-test edge cases.",
+      "lessons": [
+        {
+          "title": "How Real Engineers Diagnose Bugs Calmly",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Turn scary red stack traces into your best diagnostic tool.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Stop Guessing — Inspect Reality",
+              "contentMarkdown": "Every single programmer—even senior engineers—writes bugs daily. What separates strong developers from frustrated ones is **how they debug**.\n\nRandomly changing lines hoping the bug disappears wastes hours. Instead, treat every bug like a scientist:\n1. **Read the exact error**: `System.NullReferenceException: Object reference not set to an instance of an object` at `Program.cs:line 14` tells you *which line* tried to dereference a `null` variable.\n2. **Set a Breakpoint**: Click in the left margin of VS Code next to line 14 and press `F5`. Execution pauses right before line 14 so you can hover over every variable and see its **actual** value instead of what you *assumed* it was.\n3. **Log what you learned**: Recording bugs in your **Debugging Journal** trains you to spot root causes 5× faster next time."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Stack Trace**: Call-chain snapshot showing the exact file and line where an exception happened and which methods called it.\n- **Breakpoint**: Pause marker telling the debugger to freeze execution on a specific line.\n- **Step Over / Step Into**: Execute the current line (`F10`) vs dive inside a called method (`F11`).\n- **Root Cause**: The underlying flaw producing the bug—not just the line that crashed."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Spotting a Classic Logic Bug vs Runtime Crash",
+              "codeLanguage": "csharp",
+              "codeSnippet": "// BUGGY average calculator — spot BOTH bugs!\nstatic double BrokenAverage(int[] scores)\n{\n    int sum = 0;\n    for (int i = 0; i <= scores.Length; i++) // Bug 1: <= causes IndexOutOfRangeException!\n        sum += scores[i];\n    return sum / scores.Length;              // Bug 2: int / int truncates decimals!\n}\n\n// FIXED version\nstatic double FixedAverage(int[] scores)\n{\n    if (scores.Length == 0) return 0;\n    int sum = 0;\n    for (int i = 0; i < scores.Length; i++) sum += scores[i];\n    return (double)sum / scores.Length;\n}\n\nConsole.WriteLine(FixedAverage([80, 85, 90, 86]));",
+              "expectedOutput": "85.25"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Tracing Both Bugs",
+              "contentMarkdown": "1. Bug 1 crashes immediately with `IndexOutOfRangeException` on `i == scores.Length`.\n2. Even after fixing Bug 1, `sum / scores.Length` divides two integers (`341 / 4 == 85` instead of `85.25`)—a silent logic bug caught by testing with concrete inputs.\n3. Adding `if (scores.Length == 0) return 0;` prevents `DivideByZeroException` on empty arrays."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Debugging Mistakes",
+              "contentMarkdown": "1. **Not reading the error message**: Ignoring the line number and guessing blindly.\n2. **Changing 4 things at once**: If it suddenly works or breaks worse, you don't know which change caused it. Change one hypothesis at a time."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Reading Stack Traces",
+              "interactivePayload": {
+                "prompt": "Your program throws `DivideByZeroException` inside `Average(int[] scores)` when `scores` is empty. What is the real root cause fix?",
+                "options": [
+                  "Wrap the whole program in an empty catch { } block",
+                  "Check `if (scores.Length == 0)` before dividing and return a defined result or throw ArgumentException",
+                  "Change `int` to `string`"
+                ],
+                "correctIndex": 1,
+                "hint": "Swallowing an exception hides bugs instead of fixing them. How do you guard a precondition before dividing?",
+                "explanation": "Guarding `scores.Length == 0` directly addresses the root cause instead of silently hiding crashes."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Debug a .NET console application using Visual Studio Code",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/core/tutorials/debugging-with-visual-studio-code",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official visual walkthrough for breakpoints, watches, and stepping in VS Code.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Debug a 3-Bug Student Grade Report",
+          "category": "DebugExisting",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Run a buggy grade report locally with a breakpoint, identify the off-by-one loop, integer division truncation, and null input crash, fix all three, and log your investigation in DevPath's Debugging Journal.",
+          "starterCode": "// Set a breakpoint, inspect variables, and log the root cause in Debugging Journal",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "All 3 bugs fixed with zero exceptions",
+            "Root cause recorded in the Debugging Journal"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Debug & Harden a CLI Expense Splitter",
+          "category": "DebugExisting",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Write an expense splitter (`total / people`), test it with `0` people, negative totals, and non-numeric input, and harden every failure mode.",
+          "starterCode": "// Build and systematically stress-test edge cases",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Zero crashes on 0 people, negative totals, or invalid text",
+            "Uses decimal rounding cleanly"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Debugging & Problem-Solving Check",
+        "description": "Verify scientific debugging steps and root-cause analysis.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the best first step when a C# program crashes with a stack trace?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "Reading the exception type, message, and the first frame pointing to your own source file/line immediately narrows down where to inspect.",
+            "options": [
+              { "label": "Read the exception type, message, and locate the first stack frame in your own code", "isCorrect": true },
+              { "label": "Restart your computer", "isCorrect": false },
+              { "label": "Wrap Main in try { } catch { }", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s1-m08-t01",
+      "moduleKey": "s1-m08",
+      "title": "Arrays, Lists, Dictionaries & Strings (Stage 1 Capstone)",
+      "description": "Manage collections of data cleanly with arrays, List<T>, Dictionary<TKey, TValue>, and immutable strings—then combine all of Stage 1 into beginner CLI projects.",
+      "difficulty": "Beginner",
+      "tier": "Applied",
+      "estimatedMinutes": 40,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s1-m07-t01"],
+      "learningObjectives": [
+        "Store dynamic collections in List<T> and key-value lookups in Dictionary<TKey, TValue>",
+        "Explain string immutability and use StringBuilder & OrdinalIgnoreCase safely",
+        "Build a complete Student Records or Inventory CLI application combining Stage 1 skills"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Collections & Strings\n- **`T[]`**: fixed size; **`List<T>`**: dynamic list; **`Dictionary<TKey, TValue>`**: instant O(1) lookup by key (`TryGetValue`).\n- **`string` is immutable**: `s.Trim()` returns a *new* string—always assign `s = s.Trim();`.\n- Use **`StringComparer.OrdinalIgnoreCase`** for case-insensitive keys and **`StringBuilder`** for assembling text inside loops.",
+      "lessons": [
+        {
+          "title": "Organizing Real Data with Lists, Dictionaries & Strings",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Store, search, and format real lists of records and prepare for Stage 1 beginner projects.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "From Single Variables to Real Collections",
+              "contentMarkdown": "Real apps never track just one student or one product—they manage hundreds or millions. C# gives you three workhorse collections:\n1. **Array (`string[]`)**: Fixed size known upfront.\n2. **`List<T>`**: Resizable ordered list (`Add`, `Remove`, `Count`).\n3. **`Dictionary<TKey, TValue>`**: Maps a unique key (like a SKU `\"KB-01\"` or Student ID) directly to its value in instant **O(1)** time—no scanning every item!\n\nAnd remember **string immutability**: calling `name.Trim()` creates a *new* string without changing `name`. Always store the result (`name = name.Trim();`)."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Generic Type Argument (`<T>`)**: Tells `List<string>` or `Dictionary<string, int>` what type it holds.\n- **Key-Value Pair**: Mapping a unique lookup key to its associated value.\n- **Immutability**: Once created, a string's characters never change in place."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Mini Inventory Lookup with Dictionary & TryGetValue",
+              "codeLanguage": "csharp",
+              "codeSnippet": "var stock = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)\n{\n    [\"SKU-01\"] = 15,\n    [\"SKU-02\"] = 4\n};\n\nstring lookup = \"  sku-02  \".Trim();\nif (stock.TryGetValue(lookup, out int qty))\n    Console.WriteLine($\"{lookup.ToUpperInvariant()} in stock: {qty}\");\nelse\n    Console.WriteLine(\"Item not found.\");",
+              "expectedOutput": "SKU-02 in stock: 4"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `StringComparer.OrdinalIgnoreCase` makes `\"sku-02\"` match `\"SKU-02\"` automatically.\n2. `.Trim()` removes spaces and assigns the new string to `lookup`.\n3. `stock.TryGetValue` checks and retrieves the count in one safe operation without throwing `KeyNotFoundException`."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Using `stock[key]` without checking**: Crashes with `KeyNotFoundException` if the key is missing.\n2. **Forgetting to assign `s.Trim()`**: `s.Trim();` alone discards the trimmed string!"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: String Immutability",
+              "interactivePayload": {
+                "prompt": "What does `string s = \"  hello  \"; s.Trim(); Console.WriteLine($\"[{s}]\");` print?",
+                "options": ["[hello]", "[  hello  ]", "Compiler error"],
+                "correctIndex": 1,
+                "hint": "Remember that C# strings are immutable: calling `.Trim()` returns a brand-new string—was that returned value assigned back to `s`?",
+                "explanation": "Because `s.Trim()` wasn't assigned back to `s`, `s` still holds `\"  hello  \"`."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Collections in .NET",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/standard/collections/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide for choosing between arrays, List<T>, Dictionary, and HashSet.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Project: Simple Student Records Console App",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Build a menu-driven console app storing student names and scores in a `Dictionary<string, int>`: allow adding a student, looking up a score with `TryGetValue`, and printing the class average.",
+          "starterCode": "var students = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);\n// TODO: Menu loop -> Add, Lookup, Summary, Quit",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Menu loops cleanly until user chooses Quit",
+            "Uses TryGetValue and TryParse so invalid input never crashes"
+          ]
+        },
+        {
+          "title": "Stage 1 Capstone Project: Console Inventory Manager",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Independently build a Console Inventory Management app using collections (`Dictionary<string, int>`) supporting Add Product, Restock, Sell (preventing negative stock!), Search, and Low-Stock Report (<= 5 items). Push to GitHub and submit the commit URL.",
+          "starterCode": "// Stage 1 Capstone — build cleanly with decomposed methods and zero unhandled exceptions",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Prevents selling more units than available in stock",
+            "Case-insensitive SKU lookup",
+            "Cleanly decomposed into small methods; pushed to GitHub"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Stage 1 Collections & Strings Assessment",
+        "description": "Verify mastery of arrays, List<T>, Dictionary<TKey, TValue>, and string immutability.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 12,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why is `dict.TryGetValue(key, out var val)` preferred over `dict[key]` when looking up user-supplied keys?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`TryGetValue` returns `false` safely when a key is absent instead of throwing `KeyNotFoundException`.",
+            "options": [
+              { "label": "It safely returns false on missing keys instead of throwing KeyNotFoundException", "isCorrect": true },
+              { "label": "It automatically adds missing keys with value 100", "isCorrect": false },
+              { "label": "dict[key] is deprecated in .NET 10", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

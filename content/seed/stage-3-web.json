@@ -1,0 +1,624 @@
+{
+  "topics": [
+    {
+      "key": "s3-m01-t01",
+      "moduleKey": "s3-m01",
+      "title": "Frontend, Backend & What Happens When You Visit a URL",
+      "description": "Understand how browsers, mobile apps, backend servers, DNS, and databases collaborate over a network.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 25,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Distinguish clearly between frontend responsibilities and backend responsibilities",
+        "Trace the end-to-end journey of a request from typing a URL to seeing rendered data",
+        "Explain why sensitive business rules and database credentials must live only on the backend"
+      ],
+      "revisionSummaryMarkdown": "Clients (browsers/mobile apps) run on untrusted user devices and handle UI. Backends run on servers you control, enforce authentication/authorization/validation, and talk to PostgreSQL. Visiting a URL triggers DNS lookup -> TCP/TLS handshake -> HTTP request -> backend processing -> HTTP response.",
+      "lessons": [
+        {
+          "title": "Client-Server Architecture & The Lifecycle of a Web Request",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Understand how browsers, mobile apps, backend servers, DNS, and databases collaborate over a network.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why the Web Is Split Into Frontend and Backend",
+              "contentMarkdown": "Imagine ordering food at a restaurant. You sit in the dining room (the **frontend**), read the menu, and place an order. You do **not** walk into the kitchen, open the refrigerator, or change prices on the cash register. The kitchen and cashier (the **backend**) verify your order, check stock in the pantry (the **database**), cook the meal, and send back the finished dish.\n\nSoftware works the same way. Anything sent to a user's browser or phone can be inspected and modified using DevTools. Therefore, security checks, payment totals, password verification, and database access must happen on the backend server you control."
+            },
+            {
+              "sectionType": "Explanation",
+              "title": "Step-by-Step: What Happens When You Visit https://dayro.academy/courses",
+              "contentMarkdown": "1. **DNS Lookup**: The browser asks the Domain Name System (DNS) to translate the human-readable domain (`dayro.academy`) into a numeric IP address (e.g., `203.0.113.42`).\n2. **TCP + TLS Handshake**: The browser opens a reliable network connection (TCP) to port `443` and negotiates encryption keys (TLS/HTTPS) so no one on public Wi-Fi can read or tamper with the traffic.\n3. **HTTP Request**: The browser sends a plain-text structured message such as `GET /api/v1/courses HTTP/1.1` with headers.\n4. **Backend Processing**: Your ASP.NET Core server receives the request, checks the user's identity, queries PostgreSQL, and shapes the result as JSON.\n5. **HTTP Response**: The server replies with a status code (`200 OK`), headers, and the JSON payload. The frontend JavaScript parses the JSON and draws the HTML UI."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Client-Server Request Flow",
+              "contentMarkdown": "Every single feature you build in ASP.NET Core sits in the middle box of this pipeline:",
+              "codeSnippet": "[Browser / Mobile App]  ---(1) HTTPS Request (JSON + Auth Header)--->  [ASP.NET Core API]\n        (Untrusted)                                                       (Trusted Server)\n                                                                             |       ^\n                                                                      (2) SQL|       |(3) Rows\n                                                                             v       |\n[Rendered UI Updated]   <--(4) HTTPS Response (200 OK + JSON)-------   [PostgreSQL DB]",
+              "codeLanguage": "text"
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Essential Web Vocabulary",
+              "contentMarkdown": "- **Client**: Any software initiating a request (web browser, mobile app, Postman, `curl`, or another backend service).\n- **Server**: A continuously running program listening on a network port (like `8080` or `443`) for incoming requests.\n- **DNS (Domain Name System)**: The internet's phonebook mapping domain names to IP addresses.\n- **Port**: A numbered door on a server machine (HTTP uses `80`, HTTPS uses `443`, PostgreSQL defaults to `5432`).\n- **Latency**: The round-trip time a request takes to travel over the network and return a response."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Seeing a Real Client Request in C# Using HttpClient",
+              "contentMarkdown": "Even a C# console program can act as an HTTP client and speak to any backend server:",
+              "codeSnippet": "using HttpClient client = new();\n\n// Acts just like a browser's fetch() call\nHttpResponseMessage response = await client.GetAsync(\"https://api.github.com/zen\");\nConsole.WriteLine($\"Status: {(int)response.StatusCode} {response.StatusCode}\");\n\nstring body = await response.Content.ReadAsStringAsync();\nConsole.WriteLine($\"Body: {body}\");",
+              "codeLanguage": "csharp",
+              "expectedOutput": "Status: 200 OK\nBody: Practicality beats purity."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Misconceptions",
+              "contentMarkdown": "- **Trusting frontend validation alone**: Anyone can bypass HTML `required` or JavaScript checks with `curl` or Postman. Always validate on the backend.\n- **Putting database passwords in frontend JS**: Everything in `wwwroot/` is downloaded to the user's browser and completely public.\n- **Confusing localhost**: `localhost` (`127.0.0.1`) always means *the exact machine running the code*. Inside a phone or Docker container, `localhost` points to the phone/container itself, not your laptop."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Inspect a Real Network Request in DevTools",
+              "contentMarkdown": "1. Open your browser DevTools (`F12`) and switch to the **Network** tab.\n2. Refresh DAYRO Academy and click the `GET /api/v1/dashboard` request.\n3. Inspect three things: the **Request URL**, the **Request Headers** (`Authorization: Bearer ...`), and the **Response** JSON tab.\n4. Notice how the browser never touches PostgreSQL directly—it only sends HTTPS requests to the API."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Frontend vs Backend Trust Boundary",
+              "contentMarkdown": "Think carefully about what an attacker can manipulate on their own device.",
+              "interactivePayload": {
+                "prompt": "A shopping app calculates the order total in frontend JavaScript and sends `{ \"totalPrice\": 1.00 }` to the backend checkout endpoint. Why is this a critical security flaw?",
+                "options": [
+                  "JavaScript cannot add decimal numbers accurately",
+                  "Users control their browser and can tamper with any value sent in the HTTP request; the backend must recalculate prices from the database",
+                  "HTTP does not allow floating-point numbers in JSON",
+                  "DNS servers might change the price in transit"
+                ],
+                "correctIndex": 1,
+                "hint": "Ask yourself: who controls the code running inside a user's browser or Postman client? Can the server trust numbers supplied by the caller?",
+                "explanation": "Never trust client-computed prices, roles, or user IDs. The backend must read product IDs from the request, look up authoritative prices in PostgreSQL, and compute the total server-side."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "MDN — How the Web Works",
+          "provider": "MDN Web Docs",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works",
+          "resourceType": "Documentation",
+          "recommendationReason": "Clear beginner-friendly visual explanation of clients, servers, DNS, TCP/IP, and HTTP.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Request Lifecycle Diagram & C# HTTP Probe",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "instructionsMarkdown": "1. Create a small C# console project (`dotnet new console -n HttpProbe`).\n2. Use `HttpClient` to send a `GET` request to any public JSON endpoint (e.g., `https://httpbin.org/get`), print the HTTP status code, the `Content-Type` response header, and the elapsed milliseconds using `Stopwatch`.\n3. In your approach notes, explain in your own words what DNS, TCP/TLS, and the backend server did during that request.",
+          "starterCode": "using System.Diagnostics;\n\n// TODO: Measure elapsed time, call GetAsync, print status code and Content-Type header.\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Client-Server Architecture",
+        "description": "Verify your understanding of Frontend, Backend & What Happens When You Visit a URL",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which component translates a domain name like `api.example.com` into an IP address before the browser connects?",
+            "explanationMarkdown": "DNS (Domain Name System) resolves domain names into IP addresses.",
+            "options": [
+              {
+                "label": "PostgreSQL",
+                "isCorrect": false
+              },
+              {
+                "label": "DNS (Domain Name System)",
+                "isCorrect": true
+              },
+              {
+                "label": "Kestrel",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Where must authorization checks and database credentials live?",
+            "explanationMarkdown": "Only the backend server is under your control; frontend files are publicly readable and tamperable.",
+            "options": [
+              {
+                "label": "Exclusively on the backend server",
+                "isCorrect": true
+              },
+              {
+                "label": "Inside frontend JavaScript files for faster performance",
+                "isCorrect": false
+              },
+              {
+                "label": "In browser localStorage",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s3-m02-t01",
+      "moduleKey": "s3-m02",
+      "title": "HTTP, HTTPS, Requests, Responses & Methods",
+      "description": "Read raw HTTP requests and responses, choose the right HTTP verb (GET, POST, PUT, PATCH, DELETE), and understand idempotency.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Read the exact anatomy of an HTTP request (method, path, headers, body) and response (status line, headers, body)",
+        "Choose accurately between GET, POST, PUT, PATCH, and DELETE based on safety and idempotency",
+        "Explain what HTTPS adds on top of plain HTTP"
+      ],
+      "revisionSummaryMarkdown": "HTTP is stateless request-response text/binary framing over TCP/TLS. GET reads safely (no side effects, no body); POST creates (non-idempotent); PUT replaces a resource (idempotent); PATCH partially updates; DELETE removes. HTTPS encrypts and authenticates the connection with TLS.",
+      "lessons": [
+        {
+          "title": "Anatomy of HTTP Messages and HTTP Verbs",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Read raw HTTP requests and responses, choose the right HTTP verb (GET, POST, PUT, PATCH, DELETE), and understand idempotency.",
+          "estimatedMinutes": 30,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "HTTP Is the Shared Language of Every Web API",
+              "contentMarkdown": "Whether a frontend is written in React, Swift, Kotlin, or Vanilla JavaScript, it speaks **HTTP** (Hypertext Transfer Protocol) to your ASP.NET Core backend. Once you can read a raw HTTP request and response like a plain document, debugging API bugs with Postman or browser DevTools becomes effortless."
+            },
+            {
+              "sectionType": "Explanation",
+              "title": "Anatomy of a Request and a Response",
+              "contentMarkdown": "Every HTTP **request** has 4 parts:\n1. **Request Line**: Verb + Path (plus optional query string) + Version — e.g. `POST /api/v1/courses?draft=false HTTP/1.1`.\n2. **Headers**: Key-value metadata — e.g. `Host`, `Content-Type: application/json`, `Authorization: Bearer <token>`.\n3. **Blank line**: Separates headers from the body.\n4. **Body** (optional): Payload data such as JSON.\n\nEvery HTTP **response** mirrors this: Status Line (`HTTP/1.1 201 Created`) + Headers (`Content-Type`, `Location`) + Blank line + Response Body.\n\n**HTTPS** is simply HTTP wrapped inside **TLS (Transport Layer Security)**: it encrypts headers/bodies (preventing eavesdropping), proves server identity via certificates (preventing impersonation), and detects tampering."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Raw HTTP Request & Response Side-by-Side",
+              "contentMarkdown": "Here is what actually travels over the wire (encrypted inside TLS) when creating a course:",
+              "codeSnippet": "POST /api/v1/courses HTTP/1.1\nHost: api.dayro.academy\nAuthorization: Bearer eyJhbGciOiJIUzI1NiIs...\nContent-Type: application/json\n\n{\n  \"title\": \"Docker Essentials\",\n  \"difficulty\": \"Beginner\"\n}\n\n--- SERVER RESPONDS ---\n\nHTTP/1.1 201 Created\nContent-Type: application/json; charset=utf-8\nLocation: /api/v1/courses/3f9c2a1b-...\n\n{\n  \"id\": \"3f9c2a1b-...\",\n  \"title\": \"Docker Essentials\"\n}",
+              "codeLanguage": "http",
+              "expectedOutput": "201 Created with Location header pointing to the newly created resource."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Choosing the Right HTTP Method (Safety & Idempotency)",
+              "contentMarkdown": "- **GET** (Safe & Idempotent): Reads data only. Never mutates database state.\n- **POST** (Not safe, Not idempotent): Creates a new resource or triggers an action. Sending the same `POST /orders` twice creates **two** orders unless protected by an idempotency key.\n- **PUT** (Idempotent): Replaces the entire target resource at a known URL (`/courses/42`). Calling it twice produces the same final state as calling it once.\n- **PATCH**: Applies a partial update to specific fields.\n- **DELETE** (Idempotent): Removes the resource. Calling it once deletes it; calling it again leaves it deleted.\n\n**Why does idempotency matter?** On flaky mobile networks, clients retry timed-out requests. Knowing which verbs are safe to retry prevents duplicate charges and duplicate records."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key HTTP Terms",
+              "contentMarkdown": "- **Stateless**: Each HTTP request must carry everything the server needs to process it (like the `Authorization` header); HTTP itself does not remember previous requests.\n- **Idempotent**: Performing the exact same request multiple times leaves server state identical to performing it once.\n- **Query String**: Key-value filters after `?` in the URL (e.g., `?difficulty=Beginner&page=2`), used for filtering, sorting, and pagination.\n- **Content-Type Header**: Tells the receiver how to parse the body (e.g., `application/json`)."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common HTTP Mistakes",
+              "contentMarkdown": "- **Deleting or modifying records with `GET`**: Links, browser prefetchers, and search crawlers automatically issue `GET` requests. Never do `GET /api/courses/5/delete`.\n- **Forgetting `Content-Type: application/json`**: ASP.NET Core will reject your JSON body with `415 Unsupported Media Type`.\n- **Putting passwords or secrets in query strings**: URLs are saved in browser history, proxy logs, and server access logs. Always send credentials in the HTTPS request body or `Authorization` header."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Pick the Right Method and Path",
+              "contentMarkdown": "Match each user action to an HTTP verb and clean URL:\n1. List all beginner courses -> `GET /api/v1/courses?difficulty=Beginner`\n2. Create a new study session -> `POST /api/v1/study-sessions`\n3. Replace an existing course's fields -> `PUT /api/v1/courses/{id}`\n4. Remove a debugging log -> `DELETE /api/v1/debugging-records/{id}`"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: HTTP Verb Semantics",
+              "contentMarkdown": "Think about what happens if a mobile network drops after a request reaches the server and the client retries.",
+              "interactivePayload": {
+                "prompt": "Which HTTP method is strictly read-only (safe) and must NEVER change server data?",
+                "options": [
+                  "POST",
+                  "GET",
+                  "PUT",
+                  "PATCH"
+                ],
+                "correctIndex": 1,
+                "hint": "Think about which verb browsers are allowed to cache, bookmark, or prefetch automatically without asking the user.",
+                "explanation": "`GET` is defined by RFC 9110 as safe (read-only). Mutating state on a GET endpoint breaks caching, browser prefetching, and web security."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "MDN — An Overview of HTTP",
+          "provider": "MDN Web Docs",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview",
+          "resourceType": "Documentation",
+          "recommendationReason": "Authoritative breakdown of HTTP messages, headers, statelessness, and HTTPS.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Design an HTTP Contract for a Task Tracker",
+          "category": "AnalyseCode",
+          "difficulty": "Beginner",
+          "instructionsMarkdown": "Write out raw HTTP request + response examples (including verb, URL, headers, and JSON body) for 5 operations of a Task Tracker API:\n1. List tasks filtered by `status=open`.\n2. Create a new task.\n3. Fetch a single task by ID.\n4. Mark a task completed (partial update).\n5. Delete a task.\nRecord your HTTP spec and explain which operations are idempotent.",
+          "starterCode": "# Write your 5 HTTP request/response pairs here (e.g. GET /api/v1/tasks?status=open)\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: HTTP Requests, Responses & Verbs",
+        "description": "Verify your understanding of HTTP, HTTPS, Requests, Responses & Methods",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why should passwords and JWT tokens NEVER be placed in URL query strings like `?token=abc`?",
+            "explanationMarkdown": "URLs are recorded in plaintext across browser history, reverse proxies, and server access logs.",
+            "options": [
+              {
+                "label": "URLs are logged in browser history, proxies, and server access logs",
+                "isCorrect": true
+              },
+              {
+                "label": "Query strings do not support letters",
+                "isCorrect": false
+              },
+              {
+                "label": "HTTPS does not work with query strings",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which header tells an ASP.NET Core backend that the request body contains JSON?",
+            "explanationMarkdown": "`Content-Type: application/json` declares the media type of the request payload.",
+            "options": [
+              {
+                "label": "Accept-Language: json",
+                "isCorrect": false
+              },
+              {
+                "label": "Content-Type: application/json",
+                "isCorrect": true
+              },
+              {
+                "label": "User-Agent: json",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s3-m03-t01",
+      "moduleKey": "s3-m03",
+      "title": "Status Codes, JSON & Practical REST API Design",
+      "description": "Communicate outcomes accurately with HTTP status codes, model clean JSON payloads, and design intuitive RESTful endpoints.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Distinguish the five status code families (2xx, 3xx, 4xx, 5xx) and use the essential API codes accurately",
+        "Read and write valid JSON objects, arrays, booleans, numbers, and nulls",
+        "Design consistent plural-noun REST resource URLs without RPC verb clutter"
+      ],
+      "revisionSummaryMarkdown": "2xx = success (200 OK, 201 Created, 204 No Content). 4xx = client error (400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Not Found, 409 Conflict). 5xx = server bug (500 Internal Server Error). REST models plural nouns (/courses/{id}/modules) and uses HTTP verbs for actions.",
+      "lessons": [
+        {
+          "title": "Status Codes, JSON Data Format & Clean REST Conventions",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Communicate outcomes accurately with HTTP status codes, model clean JSON payloads, and design intuitive RESTful endpoints.",
+          "estimatedMinutes": 30,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Consistent Status Codes and JSON Make APIs Predictable",
+              "contentMarkdown": "Have you ever used an API that returns `200 OK` with `{ \"error\": \"Failed!\" }` inside the body? Frontend developers hate that—automated retry logic, browser tooling, and monitoring dashboards all rely on standard HTTP status codes to know immediately whether a request succeeded, failed due to bad input, or crashed on the server."
+            },
+            {
+              "sectionType": "Explanation",
+              "title": "The Essential HTTP Status Codes Every Backend Engineer Must Know",
+              "contentMarkdown": "- **200 OK**: Request succeeded and response body contains the requested data.\n- **201 Created**: New resource created (`POST`). Include a `Location` header pointing to it.\n- **204 No Content**: Request succeeded (`DELETE` or `PUT`) with no body to return.\n- **400 Bad Request**: Client sent malformed JSON or failed validation rules.\n- **401 Unauthorized**: Caller is **not authenticated** (missing/expired/invalid token).\n- **403 Forbidden**: Caller **is authenticated**, but lacks permission for this action.\n- **404 Not Found**: Resource does not exist (or caller is not allowed to know it exists).\n- **409 Conflict**: Request conflicts with current state (e.g., duplicate email on registration).\n- **500 Internal Server Error**: Unhandled server bug—never leak raw stack traces in production."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "JSON Syntax Rules & C# Serialization with System.Text.Json",
+              "contentMarkdown": "JSON (JavaScript Object Notation) requires **double quotes** on every key and string, forbids trailing commas, and supports 6 types: string, number, boolean, null, object `{ }`, and array `[ ]`.",
+              "codeSnippet": "using System.Text.Json;\n\npublic sealed record CourseSummary(Guid Id, string Title, int ModuleCount, bool IsArchived);\n\nvar dto = new CourseSummary(Guid.NewGuid(), \"ASP.NET Core\", 7, false);\nvar options = new JsonSerializerOptions(JsonSerializerDefaults.Web); // camelCase!\n\nstring json = JsonSerializer.Serialize(dto, options);\nConsole.WriteLine(json);\n\nCourseSummary? parsed = JsonSerializer.Deserialize<CourseSummary>(json, options);\nConsole.WriteLine($\"Parsed title: {parsed?.Title}\");",
+              "codeLanguage": "csharp",
+              "expectedOutput": "{\"id\":\"...\",\"title\":\"ASP.NET Core\",\"moduleCount\":7,\"isArchived\":false}\nParsed title: ASP.NET Core"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "RESTful URL Design: Good vs Poor",
+              "contentMarkdown": "In REST (Representational State Transfer), URLs identify **resources (plural nouns)** and HTTP methods express the **action**:\n\n| Poor (RPC-style) | Good (RESTful) |\n|---|---|\n| `POST /api/getAllCourses` | `GET /api/v1/courses` |\n| `POST /api/createNewCourse` | `POST /api/v1/courses` |\n| `GET /api/deleteCourse?id=5` | `DELETE /api/v1/courses/5` |\n| `GET /api/getCourseModules?courseId=5` | `GET /api/v1/courses/5/modules` |\n\nUsing `/api/v1/...` versioning from day one also lets you introduce breaking API changes later in `/api/v2/...` without breaking older mobile apps."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key REST & JSON Terms",
+              "contentMarkdown": "- **Serialization**: Converting an in-memory C# object into JSON text for transmission.\n- **Deserialization**: Parsing incoming JSON text back into a strongly typed C# object.\n- **Resource**: A domain entity exposed by an API (e.g., a course, topic, or study session).\n- **camelCase**: JSON naming convention (`moduleCount`) automatically mapped from C# `PascalCase` (`ModuleCount`) by ASP.NET Core."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common REST & Status Code Mistakes",
+              "contentMarkdown": "- **Returning `500` for validation errors**: Missing fields are the client's mistake (`400 Bad Request`), not a server crash.\n- **Mixing up `401` and `403`**: `401` means *Who are you?* (login needed); `403` means *I know who you are, and you aren't allowed*.\n- **Trailing commas or single quotes in JSON**: `{ 'name': 'Ada', }` is invalid JSON and throws `JsonException`."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Choose the Status Code",
+              "contentMarkdown": "Predict the exact status code for each scenario:\n1. Learner submits registration with an email already in PostgreSQL -> `409 Conflict`.\n2. Learner calls `GET /api/v1/dashboard` without an `Authorization` header -> `401 Unauthorized`.\n3. Learner deletes a note successfully -> `204 No Content`.\n4. Learner requests a `courseId` that does not exist -> `404 Not Found`."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: 401 vs 403",
+              "contentMarkdown": "Distinguish identity verification from permission checks.",
+              "interactivePayload": {
+                "prompt": "A logged-in regular student (valid JWT) tries to call an Admin-only endpoint `DELETE /api/v1/admin/users/9`. Which HTTP status code is semantically correct?",
+                "options": [
+                  "400 Bad Request",
+                  "401 Unauthorized",
+                  "403 Forbidden",
+                  "404 Not Found"
+                ],
+                "correctIndex": 2,
+                "hint": "The server ALREADY verified who the caller is (their JWT is valid), so asking them to log in again won't solve the problem. Which 4xx code means 'authenticated, but lacks permission'?",
+                "explanation": "`403 Forbidden` indicates the server authenticated the user's identity, but their role or policy does not grant permission for that action."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "MDN — HTTP Response Status Codes",
+          "provider": "MDN Web Docs",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status",
+          "resourceType": "Documentation",
+          "recommendationReason": "Complete, clear reference for every HTTP status code and when to return it.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: JSON Serializer & Status Code Mapper",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "instructionsMarkdown": "In a C# console app, define a `record OrderDto(Guid Id, string CustomerEmail, decimal Total, string[] Items)`.\n1. Serialize it using `JsonSerializerDefaults.Web` and print formatted JSON (`WriteIndented = true`).\n2. Deserialize a deliberately broken JSON string (trailing comma) inside `try/catch (JsonException)` and print a clean `400 Bad Request`-style error message instead of crashing.",
+          "starterCode": "using System.Text.Json;\n\n// TODO: Define OrderDto, serialize with camelCase + indentation, and handle JsonException cleanly.\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Status Codes, JSON & REST",
+        "description": "Verify your understanding of Status Codes, JSON & Practical REST API Design",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which HTTP status code best indicates a `POST` request succeeded and created a new database record?",
+            "explanationMarkdown": "`201 Created` communicates that a new resource was created, typically accompanied by a `Location` header.",
+            "options": [
+              {
+                "label": "201 Created",
+                "isCorrect": true
+              },
+              {
+                "label": "204 No Content",
+                "isCorrect": false
+              },
+              {
+                "label": "409 Conflict",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which URL follows clean REST resource naming conventions?",
+            "explanationMarkdown": "REST uses plural nouns for resources and HTTP verbs (`DELETE`) for actions rather than verbs in the path.",
+            "options": [
+              {
+                "label": "POST /api/v1/deleteModuleById/42",
+                "isCorrect": false
+              },
+              {
+                "label": "DELETE /api/v1/modules/42",
+                "isCorrect": true
+              },
+              {
+                "label": "GET /api/v1/remove_module?id=42",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s3-m04-t01",
+      "moduleKey": "s3-m04",
+      "title": "Authentication, Authorization, Cookies, Sessions & Tokens",
+      "description": "Learn how backends verify who a user is, store passwords safely, decide what they can access, and maintain identity across stateless HTTP requests.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain Authentication (AuthN) vs Authorization (AuthZ) with concrete backend examples",
+        "Explain why passwords are salted and hashed (PBKDF2/Argon2/bcrypt), never encrypted or stored in plaintext",
+        "Compare cookie-based server sessions against stateless Bearer JWT tokens"
+      ],
+      "revisionSummaryMarkdown": "AuthN = verifying identity (who are you?); AuthZ = checking permissions/ownership (what can you do?). Store only salted slow hashes of passwords. Sessions store state server-side referenced by an HttpOnly cookie; JWTs are cryptographically signed (not encrypted!) tokens sent via `Authorization: Bearer <token>`.",
+      "lessons": [
+        {
+          "title": "How Identity Works on a Stateless Web",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Learn how backends verify who a user is, store passwords safely, decide what they can access, and maintain identity across stateless HTTP requests.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Solving HTTP's Amnesia",
+              "contentMarkdown": "HTTP is **stateless**: two requests arriving 10 milliseconds apart carry no built-in memory that they came from the same person. Yet you obviously don't want to type your email and password on every button click. Authentication mechanisms solve this by issuing a verifiable credential once at login that the client attaches to every subsequent request."
+            },
+            {
+              "sectionType": "Explanation",
+              "title": "Authentication vs Authorization, and Password Hashing",
+              "contentMarkdown": "1. **Authentication (AuthN)**: Proving *who you are* (checking email + password at login, then verifying a session cookie or JWT signature on later requests).\n2. **Authorization (AuthZ)**: Checking *what you are allowed to do* (role checks like `Admin`, plus **resource ownership** checks like `course.UserId == currentUserId`).\n3. **Password Hashing**: Never store plaintext passwords and never use fast hashes like SHA-256 alone. Use a slow, salted key-derivation algorithm such as **PBKDF2**, **bcrypt**, or **Argon2id** (ASP.NET Core Identity's `PasswordHasher<T>` uses salted PBKDF2-HMAC-SHA512 by default). A random **salt** per user ensures identical passwords produce completely different hashes."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Cookie Sessions vs Stateless JWT Bearer Tokens",
+              "contentMarkdown": "Both approaches are widely used in production; understand their trade-offs:",
+              "codeSnippet": "Approach A: Server-Side Session + HttpOnly Cookie\n  Login -> Server saves SessionId in DB/Redis -> Sets HttpOnly+Secure+SameSite cookie.\n  Pros: Instant server-side logout/revocation; JS cannot read HttpOnly cookies (XSS-safe).\n  Cons: Server must look up session store on each request; needs CSRF protection.\n\nApproach B: Stateless JWT (Header.Payload.Signature)\n  Login -> Server signs claims { sub: userId, exp: ... } with secret key -> Returns token.\n  Client sends:  Authorization: Bearer <header>.<payload>.<signature>\n  Pros: Easy across SPAs, mobile apps, and multiple API servers without a session DB lookup.\n  Cons: Payload is Base64-encoded (READABLE by anyone—never put secrets inside!); hard to revoke before expiry.",
+              "codeLanguage": "text"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Hashing and Verifying a Password Safely in .NET",
+              "contentMarkdown": "Notice that hashing the exact same password twice produces two different strings because of the random salt, yet `VerifyHashedPassword` confirms both:",
+              "codeSnippet": "using Microsoft.AspNetCore.Identity;\n\nvar hasher = new PasswordHasher<string>();\nstring hash1 = hasher.HashPassword(\"user-1\", \"StrongPass!2026\");\nstring hash2 = hasher.HashPassword(\"user-1\", \"StrongPass!2026\");\n\nConsole.WriteLine($\"Hashes identical? {hash1 == hash2}\"); // False (unique random salt!)\n\nvar check = hasher.VerifyHashedPassword(\"user-1\", hash1, \"StrongPass!2026\");\nConsole.WriteLine($\"Verification result: {check}\");",
+              "codeLanguage": "csharp",
+              "expectedOutput": "Hashes identical? False\nVerification result: Success"
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Security Vocabulary",
+              "contentMarkdown": "- **Salt**: Random bytes mixed with a password before hashing so rainbow tables and duplicate-password leaks fail.\n- **Claim**: A key-value statement inside a JWT or user identity (e.g., `sub` = user ID, `role` = `Learner`).\n- **HMAC Signature**: Cryptographic seal proving a JWT was issued by your server and has not been altered.\n- **HttpOnly Cookie**: A browser cookie inaccessible to JavaScript (`document.cookie`), protecting against XSS theft."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Dangerous Auth Misconceptions",
+              "contentMarkdown": "- **Assuming JWT payloads are encrypted**: Anyone can paste a JWT into a Base64 decoder and read every claim. Signing prevents *tampering*, not *reading*.\n- **Putting passwords or credit cards inside JWT claims**: Never place sensitive secrets in JWT payloads.\n- **Treating Authentication as Authorization**: Just because a user has a valid JWT (`[Authorize]`) does not mean they own `courseId = 99`!"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Inspect a JWT's Three Parts",
+              "contentMarkdown": "1. Open your browser DevTools while logged into DAYRO Academy.\n2. Look at the `Authorization: Bearer aaa.bbb.ccc` header in the Network tab.\n3. Notice the three dot-separated segments: `Header` (algorithm), `Payload` (your user ID, email, expiry `exp`), and `Signature` (HMAC-SHA256 seal).\n4. Think: if someone edits the middle segment to change their user ID, why does ASP.NET Core reject the token with `401 Unauthorized`?"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: JWT Security",
+              "contentMarkdown": "Be careful about what a standard JWT signature guarantees vs what it does NOT guarantee.",
+              "interactivePayload": {
+                "prompt": "What happens if an attacker modifies the `role` claim inside a signed JWT from `Learner` to `Admin` and sends it back to your ASP.NET Core API?",
+                "options": [
+                  "The server accepts the Admin role because JWTs are stateless",
+                  "The server rejects the token with 401 Unauthorized because the HMAC signature no longer matches the modified payload",
+                  "The server automatically encrypts the token",
+                  "The browser blocks the modified header"
+                ],
+                "correctIndex": 1,
+                "hint": "Recall what the 3rd segment of a JWT (the cryptographic signature) is computed over using the server's secret key.",
+                "explanation": "The server recomputes the signature from `header.payload` using its private signing key. Because the payload changed without the secret key, signature verification fails and ASP.NET Core returns `401 Unauthorized`."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "OWASP — Password Storage Cheat Sheet",
+          "provider": "OWASP",
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+          "resourceType": "Article",
+          "recommendationReason": "Industry-standard reference on salted password hashing algorithms (Argon2id, PBKDF2, bcrypt).",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Auth Design Decision Memo",
+          "category": "AnalyseCode",
+          "difficulty": "Beginner",
+          "instructionsMarkdown": "Explain in your own words (and optionally prototype in a C# console app using `PasswordHasher<T>`):\n1. Why slow salted password hashing beats SHA-256.\n2. The difference between 401 Unauthorized and 403 Forbidden.\n3. When you would choose HttpOnly cookies vs Bearer JWTs.\n4. Why checking `resource.UserId == currentUserId` is still mandatory even after validating a JWT.",
+          "starterCode": "// Outline your security analysis or test PasswordHasher<T> verification in a console app.\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: AuthN, AuthZ, Sessions & Tokens",
+        "description": "Verify your understanding of Authentication, Authorization, Cookies, Sessions & Tokens",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Is the payload section of a standard signed JWT encrypted by default?",
+            "explanationMarkdown": "No—it is only Base64Url-encoded and readable by anyone. The signature ensures integrity (anti-tampering), not confidentiality.",
+            "options": [
+              {
+                "label": "No — it is Base64Url-encoded (readable) and cryptographically signed against tampering",
+                "isCorrect": true
+              },
+              {
+                "label": "Yes — nobody can decode a JWT payload without the server key",
+                "isCorrect": false
+              },
+              {
+                "label": "Only when sent over HTTP",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why does password hashing include a unique random salt per user?",
+            "explanationMarkdown": "Salting prevents precomputed rainbow-table attacks and ensures two users with the same password have different hashes.",
+            "options": [
+              {
+                "label": "To make password hashes shorter in PostgreSQL",
+                "isCorrect": false
+              },
+              {
+                "label": "To prevent rainbow-table lookups and hide identical passwords across users",
+                "isCorrect": true
+              },
+              {
+                "label": "So the server can decrypt the original password when the user forgets it",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

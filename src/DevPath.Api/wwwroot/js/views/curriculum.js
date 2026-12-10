@@ -1,5 +1,5 @@
 import { api } from '../api.js';
-import { esc, safeUrl, renderMarkdown, renderCodeBlock, bindCopyButtons, stageBadge, toast, openModal, closeModal, confirmDialog } from '../utils.js';
+import { esc, safeUrl, renderMarkdown, renderCodeBlock, bindCopyButtons, stageBadge, tierBadge, toast, openModal, closeModal, confirmDialog } from '../utils.js';
 
 // ================== LEARNING PATHS ==================
 export async function renderLearningPaths(container, navigate) {
@@ -394,6 +394,7 @@ export async function renderCurriculum(container, navigate, params = {}) {
   let selectedTopicId = params.topicId || courseDetail.modules.flatMap(m => m.topics)[0]?.id || null;
   let topicDetail = selectedTopicId ? await api.get(`/topics/${selectedTopicId}`) : null;
   let activeTab = 'lessons'; // lessons | mastery | exercises | resources
+  let tierFilter = ''; // '' | Essential | Applied | Advanced
 
   const refreshCourseAndTopic = async (keepTopicId = selectedTopicId) => {
     courseDetail = await api.get(`/courses/${selectedCourseId}`);
@@ -407,8 +408,12 @@ export async function renderCurriculum(container, navigate, params = {}) {
     container.innerHTML = `
       <div class="toolbar">
         <div class="toolbar-filters">
-          <select id="curr-course-select" style="min-width:280px">
+          <select id="curr-course-select" style="min-width:260px">
             ${courses.map(c => `<option value="${c.id}" ${c.id === selectedCourseId ? 'selected' : ''}>${esc(c.title)} (${c.progressPercent}%)</option>`).join('')}
+          </select>
+          <select id="curr-tier-filter" style="width:155px" title="Filter topics by classification tier">
+            <option value="">All Tiers</option>
+            ${['Essential', 'Applied', 'Advanced'].map(tr => `<option value="${tr}" ${tierFilter === tr ? 'selected' : ''}>${tr}</option>`).join('')}
           </select>
           <span class="badge badge-primary">${esc(courseDetail.technology || 'General')}</span>
           <span class="small muted">${courseDetail.modules.length} modules &middot; Course progress: <strong>${courseDetail.progressPercent}%</strong></span>
@@ -433,12 +438,12 @@ export async function renderCurriculum(container, navigate, params = {}) {
                     <span>${m.sortOrder}. ${esc(m.title)} ${m.isRequired ? '' : '<span class="badge" style="margin-left:4px">Opt</span>'}</span>
                     <button class="btn btn-sm btn-ghost" data-add-topic="${m.id}" title="Add Topic" style="padding:1px 6px">+</button>
                   </div>
-                  ${m.topics.length === 0
-                    ? `<div class="tree-topic-item muted small" data-add-topic="${m.id}">No topics yet &mdash; click + to author</div>`
-                    : m.topics.map(t => `
+                  ${m.topics.filter(t => !tierFilter || t.tier === tierFilter).length === 0
+                    ? `<div class="tree-topic-item muted small" data-add-topic="${m.id}">${m.topics.length === 0 ? 'No topics yet &mdash; click + to author' : `No ${esc(tierFilter)} topics in this module`}</div>`
+                    : m.topics.filter(t => !tierFilter || t.tier === tierFilter).map(t => `
                         <div class="tree-topic-item ${t.id === selectedTopicId ? 'active' : ''}" data-select-topic="${t.id}">
-                          <span>${esc(t.title)}</span>
-                          ${stageBadge(t.effectiveStage)}
+                          <span style="min-width:0">${esc(t.title)}</span>
+                          <span style="display:flex;gap:3px;flex-shrink:0;align-items:center">${tierBadge(t.tier)}${stageBadge(t.effectiveStage)}</span>
                         </div>`).join('')
                   }
                 </div>`).join('')
@@ -462,6 +467,10 @@ export async function renderCurriculum(container, navigate, params = {}) {
     container.querySelector('#curr-course-select').addEventListener('change', async (e) => {
       selectedCourseId = e.target.value;
       await refreshCourseAndTopic(null);
+    });
+    container.querySelector('#curr-tier-filter')?.addEventListener('change', (e) => {
+      tierFilter = e.target.value;
+      draw();
     });
 
     container.querySelector('#add-module-btn').addEventListener('click', () => {
@@ -510,7 +519,8 @@ export async function renderCurriculum(container, navigate, params = {}) {
             <label><span>Description</span><textarea name="description"></textarea></label>
             <div class="form-row">
               <label><span>Difficulty</span><select name="difficulty"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
-              <label><span>Est. Minutes</span><input type="number" name="estimatedMinutes" value="45" min="5" /></label>
+              <label><span>Classification Tier</span><select name="tier"><option value="Essential">Essential (Core)</option><option value="Applied">Applied (Feature/Project)</option><option value="Advanced">Advanced (Optional)</option></select></label>
+              <label><span>Est. Minutes</span><input type="number" name="estimatedMinutes" value="35" min="5" /></label>
             </div>
             <label><span>Revision Summary (Markdown)</span><textarea name="revisionSummaryMarkdown" placeholder="Key takeaways for spaced-repetition recall..."></textarea></label>
             <div class="modal-actions">
@@ -528,9 +538,10 @@ export async function renderCurriculum(container, navigate, params = {}) {
               title: fd.get('title'),
               description: fd.get('description'),
               difficulty: fd.get('difficulty'),
-              estimatedMinutes: Number(fd.get('estimatedMinutes')) || 45,
+              tier: fd.get('tier') || 'Essential',
+              estimatedMinutes: Number(fd.get('estimatedMinutes')) || 35,
               sortOrder: 0,
-              isRequired: true,
+              isRequired: (fd.get('tier') || 'Essential') !== 'Advanced',
               revisionSummaryMarkdown: fd.get('revisionSummaryMarkdown')
             });
             closeModal();
@@ -580,8 +591,8 @@ export async function renderCurriculum(container, navigate, params = {}) {
           const result = await api.post(`/lesson-sections/${secId}/check`, {
             selectedIndex: Number(chosen.value)
           });
-          feedback.className = `kc-feedback alert ${result.isCorrect ? 'alert-success' : 'alert-danger'}`;
-          feedback.innerHTML = `<strong>${result.isCorrect ? 'Correct!' : 'Not quite.'}</strong> ${renderMarkdown(result.explanation)}`;
+          feedback.className = `kc-feedback alert ${result.isCorrect ? 'alert-success' : 'alert-warning'}`;
+          feedback.innerHTML = `<strong>${result.isCorrect ? 'Correct!' : 'Think it through & try again:'}</strong> ${renderMarkdown(result.feedback || '')}`;
           feedback.classList.remove('hidden');
         } catch (err) {
           toast(err.message, 'error');
@@ -785,6 +796,7 @@ function renderTopicWorkspace(topic, activeTab) {
           <h2 style="margin:0.15rem 0">${esc(topic.title)}</h2>
         </div>
         <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap">
+          ${tierBadge(topic.tier)}
           ${stageBadge(c.effectiveStage)}
           ${c.hasManualOverride ? `<span class="badge badge-warning" title="Verified stage: ${esc(c.computedStage)}">Manual Override</span>` : ''}
           <span class="badge">${c.masteryCompletionPercent}% Evidence</span>

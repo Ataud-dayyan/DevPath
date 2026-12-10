@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace DevPath.Core.Domain;
 
-public record KnowledgeCheckEvaluation(bool IsCorrect, int CorrectIndex, string Explanation);
+public record KnowledgeCheckEvaluation(bool IsCorrect, int? CorrectIndex, string Feedback);
 
 public static class InteractivePayloadSanitizer
 {
@@ -12,6 +12,7 @@ public static class InteractivePayloadSanitizer
         public List<string> Options { get; set; } = new();
         public int? CorrectIndex { get; set; }
         public string Explanation { get; set; } = string.Empty;
+        public string Hint { get; set; } = string.Empty;
     }
 
     private sealed class PublicKnowledgeCheckPayload
@@ -21,7 +22,7 @@ public static class InteractivePayloadSanitizer
     }
 
     /// <summary>
-    /// Strips correct answers and explanations from interactive section payloads before returning them to learners.
+    /// Strips correct answers, hints, and explanations from interactive section payloads before returning them to learners.
     /// </summary>
     public static string StripSecrets(string? interactivePayloadJson)
     {
@@ -47,6 +48,11 @@ public static class InteractivePayloadSanitizer
         }
     }
 
+    /// <summary>
+    /// Evaluates a learner's knowledge-check selection on the backend.
+    /// When incorrect, explains the reasoning gap / hint WITHOUT immediately revealing the correct answer index.
+    /// When correct, confirms the answer and returns the full explanation.
+    /// </summary>
     public static KnowledgeCheckEvaluation EvaluateKnowledgeCheck(string? interactivePayloadJson, int selectedIndex)
     {
         if (string.IsNullOrWhiteSpace(interactivePayloadJson))
@@ -62,9 +68,26 @@ public static class InteractivePayloadSanitizer
             throw new ArgumentOutOfRangeException(nameof(selectedIndex), "Selected option index is out of range.");
 
         var correctIndex = payload.CorrectIndex.Value;
+        var isCorrect = selectedIndex == correctIndex;
+
+        if (isCorrect)
+        {
+            return new KnowledgeCheckEvaluation(
+                IsCorrect: true,
+                CorrectIndex: correctIndex,
+                Feedback: string.IsNullOrWhiteSpace(payload.Explanation)
+                    ? "Correct reasoning — you accurately applied this concept."
+                    : payload.Explanation);
+        }
+
+        // Wrong answer: guide toward reasoning instead of immediately displaying the solution
+        var guidedHint = !string.IsNullOrWhiteSpace(payload.Hint)
+            ? payload.Hint
+            : "Not quite — revisit the code walkthrough and common mistakes above, trace what actually happens at runtime, and try another option.";
+
         return new KnowledgeCheckEvaluation(
-            IsCorrect: selectedIndex == correctIndex,
-            CorrectIndex: correctIndex,
-            Explanation: payload.Explanation ?? string.Empty);
+            IsCorrect: false,
+            CorrectIndex: null,
+            Feedback: guidedHint);
     }
 }

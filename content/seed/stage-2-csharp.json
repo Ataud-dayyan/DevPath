@@ -1,0 +1,1376 @@
+{
+  "topics": [
+    {
+      "key": "s2-m01-t01",
+      "moduleKey": "s2-m01",
+      "title": "Classes, Objects, Constructors & Protecting Invariants",
+      "description": "Bundle state with the methods that validate it using C# classes, constructors, private setters, and init/required properties.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s1-m08-t01"],
+      "learningObjectives": [
+        "Design classes that enforce business invariants via constructors and private setters",
+        "Use auto-properties, init-only setters, and required members cleanly",
+        "Explain why hiding mutable internal lists behind IReadOnlyList prevents accidental state corruption"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Classes & Invariants\n- **Invariant**: a business rule that must always stay true (e.g., `Quantity >= 0`).\n- Use `private set` + domain methods (`Withdraw`, `Restock`) so callers cannot corrupt fields directly.\n- Use `init` + `required` for immutable configuration/request objects.",
+      "lessons": [
+        {
+          "title": "Modeling Real Domain Entities with Classes",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Move from raw dictionaries and loose variables to safe, self-protecting C# domain classes.",
+          "estimatedMinutes": 30,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Classes Exist in Backend Engineering",
+              "contentMarkdown": "In Stage 1 you stored inventory in a `Dictionary<string, int>`. What happens when each product also needs a `Name`, `UnitPrice`, `ReorderThreshold`, and rule that stock can never drop below zero? A raw dictionary quickly becomes messy.\n\nA **class** defines a custom blueprint combining data (properties/fields) and behavior (methods) so the object itself guards its own rules."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Class / Instance**: Blueprint vs concrete object created with `new`.\n- **Constructor**: Special method running on `new` to guarantee the object starts in a valid state.\n- **Invariant**: Rule that must never be violated during an object's lifetime."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Invariant-Safe BankAccount Class",
+              "codeLanguage": "csharp",
+              "codeSnippet": "public sealed class BankAccount\n{\n    public string Owner { get; }\n    public decimal Balance { get; private set; }\n\n    public BankAccount(string owner, decimal openingDeposit)\n    {\n        ArgumentException.ThrowIfNullOrWhiteSpace(owner);\n        ArgumentOutOfRangeException.ThrowIfNegative(openingDeposit);\n        Owner = owner.Trim();\n        Balance = openingDeposit;\n    }\n\n    public bool TryWithdraw(decimal amount)\n    {\n        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);\n        if (amount > Balance) return false;\n        Balance -= amount;\n        return true;\n    }\n}\n\nvar account = new BankAccount(\"Ada\", 150m);\nConsole.WriteLine($\"Withdraw 100: {account.TryWithdraw(100m)}, Balance: {account.Balance:0.00}\");\nConsole.WriteLine($\"Withdraw 80: {account.TryWithdraw(80m)}, Balance: {account.Balance:0.00}\");",
+              "expectedOutput": "Withdraw 100: True, Balance: 50.00\nWithdraw 80: False, Balance: 50.00"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Code Walkthrough",
+              "contentMarkdown": "1. Constructor rejects blank owner or negative opening deposit immediately.\n2. `Balance { get; private set; }` prevents external callers from writing `account.Balance = -999m`.\n3. `TryWithdraw` checks `amount > Balance` before mutating."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Public setters everywhere**: Lets callers bypass validation and create impossible states.\n2. **Exposing `public List<T>` directly**: Allows callers to call `.Clear()` behind the object's back; return `IReadOnlyList<T>` instead."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Encapsulating State",
+              "interactivePayload": {
+                "prompt": "Why does `BankAccount` declare `public decimal Balance { get; private set; }` instead of `{ get; set; }`?",
+                "options": [
+                  "Private setters speed up math",
+                  "So Balance can be read freely while only validated methods like TryWithdraw can change it",
+                  "C# forbids public setters on decimals"
+                ],
+                "correctIndex": 1,
+                "hint": "Think about what could happen if any controller or helper could write `account.Balance = -500m;` directly.",
+                "explanation": "`private set` funnels all changes through validated domain methods, keeping business invariants intact."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Object-Oriented Programming in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/tutorials/oop",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft tutorial reinforcing classes, constructors, and encapsulation.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Build an Invariant-Safe Product Class",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Create `Product(string sku, string name, decimal price, int stock)` with `private set` properties and `Restock(int qty)` / `TrySell(int qty)` methods.",
+          "starterCode": "public sealed class Product { /* TODO */ }",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Rejects negative price or stock in constructor",
+            "TrySell never allows stock to become negative"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Upgrade Stage 1 Inventory CLI to Use Domain Classes",
+          "category": "RefactorCode",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Refactor your Stage 1 Inventory CLI so it stores `Dictionary<string, Product>` instead of raw ints, moving all stock validation rules inside `Product`.",
+          "starterCode": "// Refactor Dictionary<string, int> into Dictionary<string, Product>",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Zero stock validation left in Program.cs",
+            "All product invariants enforced inside Product"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Classes & Invariants Assessment",
+        "description": "Verify encapsulation, constructors, and invariant protection.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which property exposes an internal `_items` list safely for reading without letting external code call `.Clear()`?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`IReadOnlyList<T>` exposes indexing and iteration without mutating methods.",
+            "options": [
+              { "label": "public List<Item> Items => _items;", "isCorrect": false },
+              { "label": "public IReadOnlyList<Item> Items => _items.AsReadOnly();", "isCorrect": true },
+              { "label": "public Item[] Items { get; set; }", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s2-m02-t01",
+      "moduleKey": "s2-m02",
+      "title": "Encapsulation, Inheritance, Polymorphism & Composition",
+      "description": "Understand access modifiers, virtual/override runtime dispatch, sealed classes, and why composition beats deep inheritance trees in real backends.",
+      "difficulty": "Intermediate",
+      "tier": "Essential",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s2-m01-t01"],
+      "learningObjectives": [
+        "Apply public, internal, protected, and private visibility intentionally",
+        "Predict runtime behavior of virtual/override polymorphic dispatch",
+        "Choose composition over inheritance to avoid fragile base-class coupling"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Polymorphism & Composition\n- **`virtual` + `override`**: selects the runtime type's method dynamically.\n- **`sealed`**: stops fragile accidental subclassing and lets the JIT optimize calls.\n- **Prefer composition** (`OrderService` *has an* `IEmailSender`) over deep inheritance (`is-a`).",
+      "lessons": [
+        {
+          "title": "Polymorphism Without Fragile Inheritance Chains",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Use polymorphism cleanly for swappable strategies while keeping hierarchies shallow.",
+          "estimatedMinutes": 30,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Dynamic Dispatch vs Composition",
+              "contentMarkdown": "**Polymorphism** lets calling code run `policy.Apply(amount)` without an ugly `if/else` chain checking every concrete policy type. In C#, methods are **non-virtual by default**—base classes opt in explicitly with `virtual` or `abstract`, and derived classes write `override`.\n\n**Rule of thumb**: Use inheritance only for genuine, shallow `is-a` relationships (e.g., `BaseEntity`). For sharing capabilities across services, use **composition** (injecting collaborators)."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Virtual Dispatch**: Choosing the overridden method at runtime based on the object's real type.\n- **Access Modifiers**: `private`, `protected`, `internal` (assembly-only), `public`.\n- **Composition**: Combining small focused collaborator objects instead of subclassing."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Polymorphic Discount Policies",
+              "codeLanguage": "csharp",
+              "codeSnippet": "public abstract class DiscountPolicy\n{\n    public abstract decimal Apply(decimal subtotal);\n}\n\npublic sealed class PercentDiscount(decimal rate) : DiscountPolicy\n{\n    public override decimal Apply(decimal subtotal) => subtotal * (1m - rate);\n}\n\npublic sealed class FlatDiscount(decimal off) : DiscountPolicy\n{\n    public override decimal Apply(decimal subtotal) => Math.Max(0m, subtotal - off);\n}\n\nDiscountPolicy[] policies = [new PercentDiscount(0.10m), new FlatDiscount(15m)];\nforeach (var p in policies) Console.WriteLine($\"{p.GetType().Name}: ${p.Apply(100m):0.00}\");",
+              "expectedOutput": "PercentDiscount: $90.00\nFlatDiscount: $85.00"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Code Walkthrough",
+              "contentMarkdown": "1. `DiscountPolicy` is `abstract`—cannot be instantiated directly.\n2. Both concrete implementations are `sealed`.\n3. The `foreach` loop treats both uniformly as `DiscountPolicy` while dispatching to each concrete `override`."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Inheriting just to reuse a helper method**: Creates tight coupling; inject a collaborator instead.\n2. **Using `new` method hiding instead of `override`**: Breaks polymorphism when accessed through a base reference."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Virtual Dispatch",
+              "interactivePayload": {
+                "prompt": "If `Animal` has `public virtual string Sound() => \"...\";` and `Dog : Animal` has `public override string Sound() => \"Woof\";`, what does `Animal a = new Dog(); Console.WriteLine(a.Sound());` print?",
+                "options": ["...", "Woof", "Compiler error"],
+                "correctIndex": 1,
+                "hint": "With `virtual` and `override`, does C# use the variable's declared type (`Animal`) or the actual object's runtime type (`Dog`)?",
+                "explanation": "`virtual` + `override` uses runtime dispatch on the actual object (`Dog`), printing `Woof`."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Polymorphism in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/object-oriented/polymorphism",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide on virtual/override dispatch.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Polymorphic Shipping Calculators",
+          "category": "BuildFromScratch",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Implement `ShippingCalculator` (`abstract`) with `StandardShipping` and `ExpressShipping` sealed subclasses.",
+          "starterCode": "public abstract class ShippingCalculator { public abstract decimal Cost(decimal kg); }",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Caller iterates ShippingCalculator[] without type checks"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Replace Switch-on-Type with Polymorphic Pricing",
+          "category": "RefactorCode",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Refactor a pricing method switching on string tier names (`\"Basic\"`, `\"Pro\"`, `\"Enterprise\"`) into polymorphic `PricingPlan` classes.",
+          "starterCode": "// Replace string switch with clean polymorphic classes",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Adding a new plan requires zero edits to existing plan classes"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Polymorphism & Composition Assessment",
+        "description": "Verify access modifiers, dynamic dispatch, and composition.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which access modifier makes a helper visible across the same `.dll` assembly while hiding it from external projects?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`internal` limits visibility to the current assembly.",
+            "options": [
+              { "label": "private", "isCorrect": false },
+              { "label": "internal", "isCorrect": true },
+              { "label": "protected", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s2-m03-t01",
+      "moduleKey": "s2-m03",
+      "title": "Interfaces, Abstraction & Testable Contracts",
+      "description": "Decouple business logic from external systems (email, clocks, payment APIs) using small focused interfaces—unlocking ASP.NET Core DI and fast unit tests.",
+      "difficulty": "Intermediate",
+      "tier": "Essential",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s2-m02-t01"],
+      "learningObjectives": [
+        "Define narrow behavioral interfaces for external dependencies",
+        "Inject interfaces through constructors to decouple domain rules from I/O",
+        "Swap production implementations for in-memory fakes in unit tests"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Interfaces\n- An **interface** specifies *what* a service does, never forcing a shared base class.\n- A class can implement **multiple interfaces**.\n- Inject interfaces (`INotificationSender`, `TimeProvider`) so unit tests run fast without real emails or network calls.",
+      "lessons": [
+        {
+          "title": "Interfaces as Seams for Backend Architecture & Testing",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Learn why focused interfaces are the backbone of testable ASP.NET Core services.",
+          "estimatedMinutes": 30,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Decoupling What from How",
+              "contentMarkdown": "If `InvoiceService` creates `new SmtpClient()` directly, every unit test tries to send real emails! Defining a small interface `IEmailSender` lets `InvoiceService` depend only on the *capability*. Production registers a real sender in DI; unit tests pass a 5-line in-memory `FakeEmailSender`."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Contract**: Signatures an implementing class must fulfill.\n- **Dependency Inversion**: Business logic depends on abstractions, not concrete I/O classes.\n- **Fake**: Lightweight in-memory implementation used in automated tests."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Constructor Injection with an Interface",
+              "codeLanguage": "csharp",
+              "codeSnippet": "public interface IAlertSender\n{\n    void Send(string to, string body);\n}\n\npublic sealed class ConsoleAlertSender : IAlertSender\n{\n    public void Send(string to, string body) => Console.WriteLine($\"[TO {to}] {body}\");\n}\n\npublic sealed class StockMonitor(IAlertSender sender)\n{\n    public void Check(string sku, int qty)\n    {\n        if (qty <= 3) sender.Send(\"ops@dayro.dev\", $\"{sku} low stock ({qty})\");\n    }\n}\n\nnew StockMonitor(new ConsoleAlertSender()).Check(\"KB-01\", 2);",
+              "expectedOutput": "[TO ops@dayro.dev] KB-01 low stock (2)"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Code Walkthrough",
+              "contentMarkdown": "1. `StockMonitor` uses a C# primary constructor to accept `IAlertSender`.\n2. `StockMonitor` has zero knowledge of console, SMTP, or Slack—making it trivially unit-testable."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Interface-for-everything bloat**: Don't create `IProductDto` for simple data records.\n2. **Bloated 20-method interfaces**: Split unrelated responsibilities into small role interfaces."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Why Use Interfaces",
+              "interactivePayload": {
+                "prompt": "What is the main architectural benefit of passing `IPaymentGateway` into `CheckoutService`'s constructor?",
+                "options": [
+                  "It removes the need for async/await",
+                  "It decouples CheckoutService from a specific payment vendor and lets tests substitute an in-memory fake",
+                  "It makes CheckoutService static"
+                ],
+                "correctIndex": 1,
+                "hint": "Think about what happens when you write a unit test for CheckoutService or switch payment providers later.",
+                "explanation": "Depending on `IPaymentGateway` allows swapping vendors or passing fakes in tests without modifying `CheckoutService`."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Interfaces in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/interfaces",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft guide on C# interfaces.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Build an IClock Seam",
+          "category": "ImplementFeature",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Define `IClock { DateTime UtcNow { get; } }` with `SystemClock` and `FakeClock`, and inject it into `CouponValidator`.",
+          "starterCode": "public interface IClock { DateTime UtcNow { get; } }",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "CouponValidator never reads DateTime.UtcNow directly"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Swappable Report Exporters",
+          "category": "BuildFromScratch",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Create `IReportExporter` with `CsvReportExporter` and `MarkdownReportExporter`, and a `ReportRunner(IReportExporter)` that works identically with either.",
+          "starterCode": "// Build from scratch with two implementations",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "ReportRunner depends strictly on IReportExporter",
+            "Both exporters produce valid formatted output"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Interfaces & Abstraction Assessment",
+        "description": "Verify interface design and dependency inversion.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "True or False: A C# class can implement multiple interfaces at the same time.",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "True. C# supports single class inheritance and multiple interface implementation.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s2-m04-t01",
+      "moduleKey": "s2-m04",
+      "title": "Structs, Records & Value Semantics",
+      "description": "Choose accurately between class, record, and struct in modern .NET 10, and build immutable DTOs and value objects with value equality and `with` expressions.",
+      "difficulty": "Beginner",
+      "tier": "Applied",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s2-m01-t01"],
+      "learningObjectives": [
+        "Explain reference equality (classes) vs value equality (records and structs)",
+        "Create concise immutable DTOs using positional records and `with` expressions",
+        "Know when to use class (EF Core entities) vs record (DTOs/value objects)"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Classes vs Records vs Structs\n- **`class`**: reference type with reference equality — use for mutable domain/EF Core entities.\n- **`record`**: reference type with **value equality**, immutable properties, and `with { ... }` — ideal for **DTOs** and **value objects** (`Money`).\n- **`readonly struct` / `record struct`**: small stack-allocated value types (e.g., coordinates, DateOnly).",
+      "lessons": [
+        {
+          "title": "Value Equality & Immutable DTOs with C# Records",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Write cleaner, safer API DTOs and value objects using C# records.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Identity vs Value",
+              "contentMarkdown": "Two `Customer` objects with the same name might be two different people (tracked by `Id`). Two `$50 USD` bills have identical value—we care about their **values**, not their memory address!\n\nC# **`record`** generates value equality (`==`, `Equals`, `GetHashCode`), readable `ToString()`, and non-destructive copying (`with`) automatically—which is why almost every DTO in modern ASP.NET Core APIs is a `record`."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Value Equality**: Equal when all property values match.\n- **Reference Equality**: Equal only when two variables point to the exact same object in memory.\n- **Non-Destructive Mutation (`with`)**: Clones a record while changing only specified properties."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Money Record & Immutable `with` Copying",
+              "codeLanguage": "csharp",
+              "codeSnippet": "public sealed record Money(decimal Amount, string Currency);\n\nvar m1 = new Money(25m, \"USD\");\nvar m2 = new Money(25m, \"USD\");\nvar m3 = m1 with { Amount = 40m };\n\nConsole.WriteLine($\"m1 == m2? {m1 == m2}\");\nConsole.WriteLine($\"m1: {m1} | m3: {m3}\");",
+              "expectedOutput": "m1 == m2? True\nm1: Money { Amount = 25, Currency = USD } | m3: Money { Amount = 40, Currency = USD }"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Code Walkthrough",
+              "contentMarkdown": "1. `m1 == m2` is `True` even though they were created with two separate `new` calls.\n2. `m1 with { Amount = 40m }` leaves `m1` untouched at `25`."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Using `record` for EF Core database entities**: EF Core change tracking expects mutable reference-identity classes; use `class` for entities and `record` for DTOs."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Non-Destructive Mutation",
+              "interactivePayload": {
+                "prompt": "Given `record Tag(string Name); var a = new Tag(\"api\"); var b = a with { Name = \"sql\" };`, what is `a.Name`?",
+                "options": ["sql", "api", "null"],
+                "correctIndex": 1,
+                "hint": "Does a `with` expression modify the original record in place, or return a new copy?",
+                "explanation": "`with` creates a brand-new copy (`b`), leaving `a.Name` unchanged as `\"api\"`."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Records in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide on record classes, record structs, and `with` expressions.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Build a Currency-Safe Money Record",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Add an `Add(Money other)` method to `record Money(decimal Amount, string Currency)` that throws `InvalidOperationException` if currencies differ.",
+          "starterCode": "public sealed record Money(decimal Amount, string Currency);",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Rejects USD + EUR cleanly",
+            "Returns a new Money without mutating originals"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Model API Request & Response DTO Records",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Design `CreateTaskRequest` and `TaskSummaryDto` records using `required`/`init` validation and demonstrate `with` updates cleanly.",
+          "starterCode": "// Design immutable DTO records",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Value equality verified on identical DTOs"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Structs & Records Assessment",
+        "description": "Verify value equality and choosing between class and record.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Where are C# `record` types most idiomatically used in an ASP.NET Core backend?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "Records are ideal for immutable API DTOs and value objects, while regular classes fit mutable EF Core entities.",
+            "options": [
+              { "label": "Immutable API DTOs and domain value objects", "isCorrect": true },
+              { "label": "Replacing DbContext", "isCorrect": false },
+              { "label": "Mutable global static caches", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s2-m05-t01",
+      "moduleKey": "s2-m05",
+      "title": "Collections & Generics in Backend Code",
+      "description": "Write type-safe reusable generics (`Result<T>`, `PagedResponse<T>`) with `where` constraints and choose O(1) HashSet/Dictionary over hidden O(n²) List scans.",
+      "difficulty": "Intermediate",
+      "tier": "Essential",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s2-m04-t01"],
+      "learningObjectives": [
+        "Create reusable generic types and methods with `where` constraints",
+        "Choose between List<T>, HashSet<T>, Dictionary<TKey,TValue>, and Queue<T> by lookup cost",
+        "Eliminate hidden O(n²) loops using HashSet/Dictionary indexing"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Collections & Generics\n- **`HashSet<T>` / `Dictionary<K,V>`**: average **O(1)** lookup; **`List<T>.Contains`**: **O(n)** linear scan.\n- **Generics (`Result<T>`)**: compile-time type safety with **zero boxing** in .NET.\n- **`where T : notnull` / `IComparable<T>`**: constraints letting generic code safely use members of `T`.",
+      "lessons": [
+        {
+          "title": "Generic Wrappers & O(1) Collection Performance",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Build reusable generic helpers and prevent slow nested scans in real services.",
+          "estimatedMinutes": 30,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Reusable Type-Safe APIs & Lookup Speed",
+              "contentMarkdown": "Every backend returns paginated lists (`PagedResponse<CourseDto>`, `PagedResponse<ProjectDto>`) or operation results (`Result<T>`). **Generics** let you write that wrapper *once* while keeping full compile-time type checking.\n\nAt the same time, choosing `HashSet<Guid>` over `List<Guid>` for membership checks turns a 10,000 × 10,000 nested scan (100 million checks) into 10,000 instant lookups!"
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Type Parameter (`<T>`)**: Placeholder filled with a concrete type at compile time.\n- **Constraint (`where T : ...`)**: Contract restricting valid type arguments.\n- **Boxing**: Wasteful heap-wrapping of value types avoided by .NET generics."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Generic Result<T> & Fast HashSet Filtering",
+              "codeLanguage": "csharp",
+              "codeSnippet": "public sealed record Result<T>(bool IsSuccess, T? Value, string? Error)\n{\n    public static Result<T> Ok(T value) => new(true, value, null);\n    public static Result<T> Fail(string error) => new(false, default, error);\n}\n\nHashSet<string> blocked = new([\"spam@x.com\", \"bot@x.com\"], StringComparer.OrdinalIgnoreCase);\nstring[] incoming = [\"ada@dayro.dev\", \"SPAM@X.COM\"];\n\nforeach (var email in incoming)\n{\n    var res = blocked.Contains(email)\n        ? Result<string>.Fail(\"Blocked\")\n        : Result<string>.Ok(email);\n    Console.WriteLine($\"{email} -> Success={res.IsSuccess}\");\n}",
+              "expectedOutput": "ada@dayro.dev -> Success=True\nSPAM@X.COM -> Success=False"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Code Walkthrough",
+              "contentMarkdown": "1. `Result<T>` works cleanly for any type (`Result<string>`, `Result<int>`, `Result<OrderDto>`).\n2. `blocked.Contains(email)` checks membership in O(1) case-insensitively."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Calling `list.Contains(id)` inside a loop**: Hidden O(n²) bottleneck—convert to `HashSet<T>` first.\n2. **Using `==` on unconstrained `T`**: Use `EqualityComparer<T>.Default.Equals(a, b)`."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Choosing Fast Lookups",
+              "interactivePayload": {
+                "prompt": "You need to check whether each of 20,000 order IDs exists in a 50,000-item blocklist. Which collection prevents an O(n²) slowdown?",
+                "options": ["List<Guid>", "Guid[]", "HashSet<Guid>", "Queue<Guid>"],
+                "correctIndex": 2,
+                "hint": "Which collection uses hashing to check membership in average O(1) instead of scanning item-by-item?",
+                "explanation": "`HashSet<Guid>` offers average O(1) `Contains`, keeping the total work linear O(n)."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Generic classes and methods in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/generics",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft guide on generics and constraints.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Build a Generic PagedResponse<T>",
+          "category": "BuildFromScratch",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Create `PagedResponse<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount)` with computed `TotalPages` and `HasNextPage`.",
+          "starterCode": "public sealed record PagedResponse<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount);",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Computes TotalPages cleanly when TotalCount is 0 or not evenly divisible"
+          ]
+        },
+        {
+          "title": "Independent Exercise: O(n) Duplicate Detector & Generic Cache",
+          "category": "ImplementFeature",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Implement a generic `FindDuplicates<T>(IEnumerable<T> items) where T : notnull` returning duplicates in O(n) using `HashSet<T>`.",
+          "starterCode": "static List<T> FindDuplicates<T>(IEnumerable<T> items) where T : notnull { /* TODO */ }",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Single pass O(n) with no nested loops",
+            "Works on both int and string sequences"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Collections & Generics Assessment",
+        "description": "Verify generic constraints and collection complexity.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the time complexity of `list.Contains(x)` inside a loop over `n` items when `list` also has `n` items?",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "explanationMarkdown": "Linear O(n) scan repeated `n` times produces O(n²).",
+            "options": [
+              { "label": "O(1)", "isCorrect": false },
+              { "label": "O(n)", "isCorrect": false },
+              { "label": "O(n²)", "isCorrect": true }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s2-m06-t01",
+      "moduleKey": "s2-m06",
+      "title": "Exception Handling & Defensive Boundaries",
+      "description": "Handle unexpected failures safely using try/catch/finally, custom domain exceptions, fail-fast guards, and preserving stack traces with `throw;`.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s2-m05-t01"],
+      "learningObjectives": [
+        "Preserve original stack traces using `throw;` instead of `throw ex;`",
+        "Guard public boundaries with ArgumentNullException/ArgumentOutOfRangeException",
+        "Separate normal validation failures from unexpected runtime exceptions"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Exceptions\n- Never write empty `catch { }` blocks.\n- Rethrow with **`throw;`**, NEVER `throw ex;` (which destroys the original stack trace).\n- Use `TryParse` / `Result<T>` for expected input validation; reserve exceptions for exceptional failures.",
+      "lessons": [
+        {
+          "title": "Safe Error Handling Without Swallowing Bugs",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Build defensive boundaries that report clear errors and keep stack traces intact.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Throw Early, Catch Strategically",
+              "contentMarkdown": "In ASP.NET Core backends, you rarely wrap every method in `try/catch`. Instead, validate arguments upfront (`ArgumentException.ThrowIfNullOrWhiteSpace`), throw clear domain exceptions when invariants break, and let a single global exception middleware log the full error and return a clean HTTP response."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Stack Unwinding**: Walking up callers looking for a matching `catch` while running `finally` blocks.\n- **Exception Filter (`when`)**: Predicate tested before catching (`catch (Exception ex) when (...)`)."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Custom Domain Exception & Clean Rethrow",
+              "codeLanguage": "csharp",
+              "codeSnippet": "public sealed class InsufficientStockException(string sku, int available)\n    : Exception($\"SKU {sku} only has {available} unit(s) available.\");\n\ntry\n{\n    throw new InsufficientStockException(\"KB-01\", 2);\n}\ncatch (InsufficientStockException ex)\n{\n    Console.WriteLine($\"Handled domain rule: {ex.Message}\");\n}",
+              "expectedOutput": "Handled domain rule: SKU KB-01 only has 2 unit(s) available."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Code Walkthrough",
+              "contentMarkdown": "1. Custom domain exceptions communicate exact business failures clearly.\n2. Catching the specific exception type avoids accidentally hiding unrelated bugs like `NullReferenceException`."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **`throw ex;` inside catch**: Resets the stack trace to the catch line—always write `throw;`.\n2. **Swallowing errors (`catch { }`)**: Hides production outages silently."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Rethrowing Exceptions",
+              "interactivePayload": {
+                "prompt": "Inside `catch (Exception ex)`, you log `ex` and want to rethrow it while keeping the original failing line number in the stack trace. Which statement is correct?",
+                "options": ["throw ex;", "throw;", "throw new Exception(ex.Message);"],
+                "correctIndex": 1,
+                "hint": "One of these resets the stack trace to the current line; the bare keyword preserves the original trace.",
+                "explanation": "Bare `throw;` rethrows the exact exception with its original stack trace intact."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Best practices for exceptions in .NET",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official .NET rules for clean exception handling.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Fix Swallowed Exceptions & `throw ex;`",
+          "category": "DebugExisting",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Replace an empty `catch { }` and `throw ex;` in a sample order processor with `TryParse`, specific catch blocks, and `throw;`.",
+          "starterCode": "// Replace empty catch and throw ex; cleanly",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Zero empty catch blocks; stack trace preserved"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Domain Exception Hierarchy for a Transfer Service",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Build `Transfer(BankAccount from, BankAccount to, decimal amount)` guarding null accounts, same-account transfer, non-positive amounts, and insufficient funds with specific clear exceptions.",
+          "starterCode": "// Implement defensive Transfer method",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "No partial state change if Transfer throws"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Exception Handling Assessment",
+        "description": "Verify stack trace preservation and defensive boundaries.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "True or False: `finally` blocks run even when an exception is thrown inside `try`.",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "True. `finally` runs on normal exit, early return, or exception unwinding.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s2-m07-t01",
+      "moduleKey": "s2-m07",
+      "title": "LINQ, Deferred Execution & IEnumerable vs IQueryable",
+      "description": "Filter, project, group, and aggregate data declaratively with LINQ, understand lazy deferred execution, and distinguish in-memory IEnumerable from EF Core SQL IQueryable.",
+      "difficulty": "Intermediate",
+      "tier": "Essential",
+      "estimatedMinutes": 40,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s2-m05-t01"],
+      "learningObjectives": [
+        "Write clear pipelines with Where, Select, GroupBy, OrderBy, Any, and FirstOrDefault",
+        "Predict deferred execution behavior and avoid accidental multiple enumeration",
+        "Explain how IQueryable<T> lets EF Core translate LINQ directly into PostgreSQL SQL"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: LINQ\n- **Deferred**: `Where`, `Select`, `OrderBy`, `Take` (recipe only—runs when iterated).\n- **Immediate**: `ToList`, `Count`, `Any`, `FirstOrDefault`, `Sum`.\n- Prefer **`.Any()`** over `.Count() > 0`.\n- **`IQueryable<T>`** translates to SQL in PostgreSQL; **`IEnumerable<T>`** runs in C# memory.",
+      "lessons": [
+        {
+          "title": "Declarative Data Transformation with LINQ",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Master the single most productive query tool in C# and EF Core.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Recipe vs Execution",
+              "contentMarkdown": "LINQ turns verbose nested loops into readable pipelines: `.Where(...).OrderBy(...).Select(...)`.\n\nBecause `Where` and `Select` use **deferred execution**, they do zero work until you call `.ToList()`, `.Any()`, or iterate with `foreach`. When paired with EF Core (`IQueryable<T>`), that entire chain becomes a **single PostgreSQL `SELECT ... WHERE ... ORDER BY ...` query**!"
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Deferred Execution**: Query runs only when results are consumed.\n- **Projection (`Select`)**: Shaping items into DTOs.\n- **`IQueryable<T>`**: Expression-tree query translated to SQL by EF Core."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Grouping & Summarizing Study Sessions",
+              "codeLanguage": "csharp",
+              "codeSnippet": "record Session(string Course, int Minutes, bool Interrupted);\nList<Session> sessions = [new(\"C#\", 40, false), new(\"SQL\", 25, true), new(\"C#\", 35, false)];\n\nvar focusedTotals = sessions\n    .Where(s => !s.Interrupted)\n    .GroupBy(s => s.Course)\n    .Select(g => new { Course = g.Key, Minutes = g.Sum(x => x.Minutes) })\n    .ToList();\n\nforeach (var row in focusedTotals)\n    Console.WriteLine($\"{row.Course}: {row.Minutes} min\");",
+              "expectedOutput": "C#: 75 min"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Code Walkthrough",
+              "contentMarkdown": "1. `.Where` drops interrupted sessions before grouping.\n2. `.GroupBy` + `.Select` aggregates minutes per course.\n3. `.ToList()` materializes once so iterating later doesn't re-run the pipeline."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Calling `.ToList()` before `.Where()` on a database DbSet**: Downloads the entire table into RAM before filtering!\n2. **Using `.First()` instead of `.FirstOrDefault()`**: Crashes on empty results."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Deferred Execution",
+              "interactivePayload": {
+                "prompt": "You write `List<int> xs = [2, 4]; var big = xs.Where(x => x > 3); xs.Add(6); Console.WriteLine(big.Count());`. What prints?",
+                "options": ["1", "2", "0"],
+                "correctIndex": 1,
+                "hint": "Does `xs.Where(...)` run immediately on line 2, or later when `big.Count()` executes?",
+                "explanation": "Because `Where` is deferred, it runs at `big.Count()` after `6` was added, matching both `4` and `6` (2)."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "LINQ in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/linq/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft guide to LINQ operators and deferred execution.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Rewrite a Nested Loop into LINQ",
+          "category": "RefactorCode",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Convert a manual `foreach` filter+sort+projection over a `List<Course>` into a clean LINQ chain returning top 3 active courses by progress.",
+          "starterCode": "// Use Where, OrderByDescending, Take, Select, ToList",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Materializes once with ToList()"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Weak-Topic Analyzer with GroupBy",
+          "category": "ImplementFeature",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Given a list of `Attempt(string Topic, double Score)`, group by topic and return all topics with average score < 75% ordered weakest-first.",
+          "starterCode": "// Build from scratch using LINQ",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Handles empty input cleanly without throwing"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "LINQ Assessment",
+        "description": "Verify deferred execution and IEnumerable vs IQueryable.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 12,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleAnswer",
+            "promptMarkdown": "Select ALL deferred LINQ operators:",
+            "difficulty": "Intermediate",
+            "points": 2,
+            "explanationMarkdown": "`Where` and `Select` are deferred; `ToList` and `Any` execute immediately.",
+            "options": [
+              { "label": "Where", "isCorrect": true },
+              { "label": "ToList", "isCorrect": false },
+              { "label": "Select", "isCorrect": true },
+              { "label": "Any", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s2-m08-t01",
+      "moduleKey": "s2-m08",
+      "title": "Delegates, Lambdas & Practical Events",
+      "description": "Pass functions as parameters using Func<> and Action<> delegates, understand closures, and avoid event-subscription memory leaks.",
+      "difficulty": "Intermediate",
+      "tier": "Applied",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": false,
+      "prerequisiteTopicKeys": ["s2-m07-t01"],
+      "learningObjectives": [
+        "Use Func<T, TResult> and Action<T> to parameterize reusable helpers like retry loops",
+        "Spot closure loop-variable capture traps",
+        "Use C# events safely with subscribe (+=) and unsubscribe (-=)"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Delegates & Lambdas\n- **`Action<T>`**: returns `void`. **`Func<T, TResult>`**: last type arg is the return type.\n- **Closure**: captures the outer *variable*, not its value at creation time.\n- Always unsubscribe (`-=`) when a short-lived object listens to a long-lived event.",
+      "lessons": [
+        {
+          "title": "Passing Behavior Cleanly with Func, Action & Lambdas",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Understand the delegate mechanics behind LINQ, ASP.NET Core middleware, and callbacks.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Functions as First-Class Parameters",
+              "contentMarkdown": "Every time you write `items.Where(x => x.IsActive)` or `app.Use(async (ctx, next) => ...)`, you are passing a **lambda expression** into a **delegate** parameter (`Func<...>` or `Action<...>`)."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Delegate**: Type-safe function reference (`Func<int, bool>`).\n- **Lambda**: Concise inline function (`x => x > 10`).\n- **Closure**: Lambda together with captured outer variables."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Reusable Retry Helper with Func<T>",
+              "codeLanguage": "csharp",
+              "codeSnippet": "static T Retry<T>(Func<T> work, int maxAttempts)\n{\n    for (int i = 1; ; i++)\n    {\n        try { return work(); }\n        catch when (i < maxAttempts) { }\n    }\n}\n\nint tries = 0;\nConsole.WriteLine(Retry(() => ++tries < 2 ? throw new Exception() : \"Recovered\", 3));",
+              "expectedOutput": "Recovered"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Code Walkthrough",
+              "contentMarkdown": "1. `Retry<T>` accepts any `Func<T>` returning `T`.\n2. The lambda captures `tries`, failing on attempt 1 and succeeding on attempt 2."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Capturing a `for` loop index**: All deferred lambdas read the final loop value unless copied into a loop-local variable."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Func Return Type",
+              "interactivePayload": {
+                "prompt": "In `Func<string, decimal, bool>`, what is the return type?",
+                "options": ["string", "decimal", "bool", "void"],
+                "correctIndex": 2,
+                "hint": "In `Func<...>`, where does the return type always appear?",
+                "explanation": "The last type parameter in `Func<...>` (`bool`) is always the return type."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Lambda expressions in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/lambda-expressions",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide on lambdas and Func/Action delegates.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Build a Timing Wrapper Accepting Action",
+          "category": "BuildFromScratch",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Write `long MeasureMs(Action work)` using `Stopwatch` to measure execution time of any passed lambda.",
+          "starterCode": "using System.Diagnostics;\nstatic long MeasureMs(Action work) { /* TODO */ return 0; }",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Returns elapsed milliseconds cleanly"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Composable Predicate Filter Pipeline",
+          "category": "ImplementFeature",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Implement `FilterAll<T>(IEnumerable<T> source, params Func<T, bool>[] rules)` returning only items matching every predicate.",
+          "starterCode": "// Build generic multi-predicate filter",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Works with 0, 1, or many lambdas"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Delegates & Lambdas Check",
+        "description": "Verify Func/Action usage and closure rules.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which delegate type represents a method taking an `int` and returning nothing (`void`)?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`Action<int>` takes an `int` and returns `void`.",
+            "options": [
+              { "label": "Func<int>", "isCorrect": false },
+              { "label": "Action<int>", "isCorrect": true },
+              { "label": "Predicate<int>", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s2-m09-t01",
+      "moduleKey": "s2-m09",
+      "title": "Asynchronous Programming, Tasks & CancellationToken",
+      "description": "Write scalable non-blocking backend code using async/await, Task.WhenAll, and CancellationToken—while avoiding async void, blocking deadlocks, and concurrent DbContext bugs.",
+      "difficulty": "Intermediate",
+      "tier": "Essential",
+      "estimatedMinutes": 45,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s2-m06-t01"],
+      "learningObjectives": [
+        "Explain how async I/O releases ASP.NET Core ThreadPool threads while waiting for PostgreSQL or HTTP",
+        "Use async/await, Task.WhenAll, and CancellationToken end-to-end",
+        "Avoid async void, .Result/.Wait() deadlocks, and concurrent operations on a single DbContext"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Async & Tasks\n- **I/O-bound**: `await` frees the thread back to the ThreadPool while the network socket waits.\n- Always return **`Task` / `Task<T>`** — never `async void`.\n- Forward **`CancellationToken ct`** so cancelled HTTP requests stop burning DB CPU.\n- Never call `Task.WhenAll` on the **same EF Core `DbContext`** (not thread-safe!).",
+      "lessons": [
+        {
+          "title": "Non-Blocking Backend I/O with async/await & CancellationToken",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Master the async skills required in every single ASP.NET Core endpoint.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Async Keeps Your API Responsive Under Load",
+              "contentMarkdown": "When an HTTP request queries PostgreSQL for 25ms, a synchronous call freezes a server thread doing nothing. With `await db.Courses.ToListAsync(ct)`, ASP.NET Core returns that thread to the **ThreadPool** to serve other users while PostgreSQL works, then resumes right after `await` when the rows arrive.\n\n**Three non-negotiable rules**:\n1. Never write `async void` (unhandled exceptions crash the server).\n2. Never call `.Result` or `.Wait()` on a Task (blocks threads and causes deadlocks).\n3. Always pass `CancellationToken ct` to async DB and HTTP calls."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Async Non-Blocking Request Lifecycle",
+              "diagramMermaid": "sequenceDiagram\n    participant Client\n    participant Pool as ASP.NET ThreadPool\n    participant DB as PostgreSQL\n    Client->>Pool: GET /api/v1/courses\n    Pool->>DB: Query async (ct)\n    Note over Pool: Thread freed for other users\n    DB-->>Pool: Rows returned\n    Pool-->>Client: 200 OK JSON"
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **I/O-Bound**: Waiting on network/database/disk.\n- **`Task<T>`**: Promise representing an ongoing async operation.\n- **`CancellationToken`**: Cooperative signal cancelling in-flight DB/HTTP work."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Concurrent Independent Calls with Task.WhenAll & Timeout",
+              "codeLanguage": "csharp",
+              "codeSnippet": "static async Task<string> PingAsync(string name, int ms, CancellationToken ct)\n{\n    await Task.Delay(ms, ct);\n    return $\"{name}:OK\";\n}\n\nusing var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));\nstring[] results = await Task.WhenAll(PingAsync(\"API\", 80, cts.Token), PingAsync(\"DB\", 100, cts.Token));\nConsole.WriteLine(string.Join(\" | \", results));",
+              "expectedOutput": "API:OK | DB:OK"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Code Walkthrough",
+              "contentMarkdown": "1. Both `PingAsync` tasks run concurrently (~100ms total, not 180ms).\n2. `CancellationTokenSource` enforces a 2-second timeout cleanly and disposes via `using var`."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Running `Task.WhenAll` on one `DbContext`**: Throws `InvalidOperationException` because `DbContext` is not thread-safe.\n2. **Wrapping sync calls in `Task.Run` inside ASP.NET Core**: Steals ThreadPool threads instead of freeing them."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: ThreadPool & Async",
+              "interactivePayload": {
+                "prompt": "Why does awaiting `await db.Topics.ToListAsync(ct)` help an ASP.NET Core server handle more concurrent users?",
+                "options": [
+                  "It spawns a brand-new OS thread for every SQL query",
+                  "It releases the ThreadPool thread while waiting on the database network socket",
+                  "It caches all database rows forever in RAM"
+                ],
+                "correctIndex": 1,
+                "hint": "Think about what the request thread is doing during the 20ms spent waiting for PostgreSQL over the network.",
+                "explanation": "True async I/O releases the ThreadPool thread back to serve other requests until PostgreSQL responds."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Asynchronous programming with async and await",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft guide on TAP, cancellation, and I/O-bound async.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Remove Blocking `.Result` and `Thread.Sleep`",
+          "category": "RefactorCode",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Refactor a blocking method calling `Task.Delay(100).Wait()` and `.Result` into a true `async Task<string>` method accepting `CancellationToken ct`.",
+          "starterCode": "// Convert sync-over-async to async/await end-to-end",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Zero .Result, .Wait(), or async void"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Cancellable Multi-Service Health Checker",
+          "category": "BuildFromScratch",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Implement `CheckServicesAsync(IEnumerable<string> endpoints, TimeSpan timeout, CancellationToken ct)` using a linked `CancellationTokenSource` and `Task.WhenAll`.",
+          "starterCode": "// Build from scratch with proper cancellation and error isolation",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Respects both caller cancellation and timeout",
+            "One failed endpoint does not crash the entire report"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Async, Tasks & Cancellation Assessment",
+        "description": "Verify async scalability, cancellation, and DbContext thread-safety.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 12,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What happens if you pass two queries on the **same** EF Core `DbContext` into `Task.WhenAll(...)`?",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "explanationMarkdown": "`DbContext` is not thread-safe and throws `InvalidOperationException: A second operation was started on this context instance`.",
+            "options": [
+              { "label": "EF Core throws InvalidOperationException because DbContext does not allow concurrent operations", "isCorrect": true },
+              { "label": "PostgreSQL merges both queries into one automatically", "isCorrect": false },
+              { "label": "It runs twice as fast with zero risk", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s2-m10-t01",
+      "moduleKey": "s2-m10",
+      "title": "Nullable Reference Types & Cross-Platform File I/O",
+      "description": "Eliminate NullReferenceException with compile-time nullability (`string?`, `?.`, `??`) and handle files cleanly across Windows and Linux Docker containers.",
+      "difficulty": "Beginner",
+      "tier": "Applied",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["s2-m09-t01"],
+      "learningObjectives": [
+        "Use `string` vs `string?`, `?.`, and `??` cleanly without abusing `!`",
+        "Build cross-platform paths with `Path.Combine` so Windows code runs identically in Linux Docker containers",
+        "Dispose file streams safely with `using` / `await using`"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Nullability & File I/O\n- `string?` = may be null; `string` = non-null intent. Avoid `!` (adds zero runtime protection).\n- Always use **`Path.Combine`** (never hardcoded `\\` backslashes) for Linux/Docker compatibility.\n- Stream large files with **`File.ReadLinesAsync`** and dispose handles with **`await using`**.",
+      "lessons": [
+        {
+          "title": "Null Safety & Safe File Handling on .NET 10",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Prevent NullReferenceException and broken Linux paths before deployment.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Compile-Time Null Safety & Cross-Platform Paths",
+              "contentMarkdown": "With `<Nullable>enable</Nullable>`, C# warns you whenever a nullable variable (`string?`) is used without a null check. Combine that with `?.` and `??` for concise, crash-free code.\n\nAnd for file I/O (like reading JSON seed files on Render's Linux containers): **never** hardcode `\"content\\\\seed.json\"`. Always use `Path.Combine(\"content\", \"seed.json\")` and `await using` so file handles close deterministically."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **Null-Coalescing (`??`)**: Fallback value when left side is null.\n- **Null-Forgiving (`!`)**: Silences compiler warning with ZERO runtime check.\n- **`IDisposable` / `using`**: Deterministic release of OS file handles."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Null-Safe Formatting & Cross-Platform Async File Read",
+              "codeLanguage": "csharp",
+              "codeSnippet": "string? nickname = null;\nstring display = nickname?.Trim() ?? \"Learner\";\nConsole.WriteLine($\"Welcome, {display}\");\n\nstring path = Path.Combine(Path.GetTempPath(), \"dayro-sample.txt\");\nawait File.WriteAllTextAsync(path, \"Line 1\\nLine 2\");\nConsole.WriteLine(await File.ReadAllTextAsync(path));\nFile.Delete(path);",
+              "expectedOutput": "Welcome, Learner\nLine 1\nLine 2"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Code Walkthrough",
+              "contentMarkdown": "1. `nickname?.Trim() ?? \"Learner\"` safely produces `\"Learner\"` when `nickname` is null.\n2. `Path.Combine` emits valid paths on Windows, macOS, and Linux Docker containers."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Silencing warnings with `!`**: Still crashes at runtime if null.\n2. **Hardcoding Windows `\\` separators**: Fails with `FileNotFoundException` on Render/Linux."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Null-Forgiving Operator",
+              "interactivePayload": {
+                "prompt": "What does `string s = maybeNull!;` do at runtime if `maybeNull` is actually `null`?",
+                "options": [
+                  "Replaces null with empty string",
+                  "Does nothing at runtime — `!` only suppresses the compiler warning, so dereferencing `s` will still throw NullReferenceException",
+                  "Automatically skips the line"
+                ],
+                "correctIndex": 1,
+                "hint": "Does the `!` null-forgiving operator inject a runtime check or only talk to the C# compiler?",
+                "explanation": "`!` only suppresses the compile-time warning; it adds zero runtime protection."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Nullable reference types in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/nullable-references",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide on nullable flow analysis.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Clean Up Nullable Warnings Without `!`",
+          "category": "RefactorCode",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Format a nullable user profile (`Username`, `DisplayName?`, `Bio?`) with zero compiler warnings and zero `!` operators.",
+          "starterCode": "record UserProfile(string Username, string? DisplayName, string? Bio);",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Zero CS8602 warnings and zero `!` operators"
+          ]
+        },
+        {
+          "title": "Independent Exercise: Cross-Platform Log Line Filter",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Stream a text file line-by-line with `File.ReadLinesAsync` using `Path.Combine` and write matching `ERROR` lines via `await using var writer = new StreamWriter(...)`.",
+          "starterCode": "// Stream lines with O(1) memory and cross-platform Path.Combine",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Uses Path.Combine and await using",
+            "Streams without loading entire file into RAM"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Nullability & File I/O Check",
+        "description": "Verify null-safe operators and cross-platform file handling.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "CodeOutputPrediction",
+            "promptMarkdown": "What does `string? x = null; Console.WriteLine(x?.Length ?? -1);` print?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`x?.Length` is `null`, so `??` evaluates to `-1`.",
+            "options": [
+              { "label": "0", "isCorrect": false },
+              { "label": "-1", "isCorrect": true },
+              { "label": "Throws NullReferenceException", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s2-m11-t01",
+      "moduleKey": "s2-m11",
+      "title": "Memory Management & Garbage Collection Internals (Optional Specialization)",
+      "description": "Optional advanced topic: understand Gen 0/1/2, the Large Object Heap, GC roots, and how managed .NET services can still leak memory.",
+      "difficulty": "Advanced",
+      "tier": "Advanced",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": false,
+      "prerequisiteTopicKeys": ["s2-m10-t01"],
+      "learningObjectives": [
+        "Explain generational GC (Gen 0, Gen 1, Gen 2, LOH) and GC roots",
+        "Identify real managed memory leaks (unbounded static caches, unsubscribed Singleton events)",
+        "Use IDisposable and IHttpClientFactory to avoid resource exhaustion"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Memory & GC (Advanced)\n- Most objects die young (**Gen 0** is ultra-fast). Objects >= **85,000 bytes** go to **LOH**.\n- Managed leaks happen when **GC roots** (`static` caches, unsubscribed Singleton events) keep dead objects reachable.\n- Never instantiate `new HttpClient()` per request—use `IHttpClientFactory`.",
+      "lessons": [
+        {
+          "title": "How the .NET Garbage Collector Works (When You Need It)",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Optional deep dive for diagnosing memory growth in production .NET services.",
+          "estimatedMinutes": 30,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Reachability & Why Managed Apps Can Still Leak",
+              "contentMarkdown": "You do **not** need GC internals to start building ASP.NET Core APIs—this module is intentionally marked **Advanced (Optional)**. Come back to it when profiling memory in production!\n\nThe .NET GC traces from **GC roots** (`static` fields, active stack frames). Short-lived DTOs die in Gen 0 in microseconds. Memory leaks happen when a `static` dictionary grows forever without eviction or a short-lived object forgets `-=` on a Singleton event."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Core Terminology",
+              "contentMarkdown": "- **GC Root**: Reference anchor keeping objects reachable.\n- **LOH**: Large Object Heap for objects >= 85,000 bytes."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Leak-Safe Event Unsubscription via IDisposable",
+              "codeLanguage": "csharp",
+              "codeSnippet": "public sealed class Bus { public event Action<string>? OnMsg; public void Send(string m) => OnMsg?.Invoke(m); }\npublic sealed class Listener : IDisposable\n{\n    private readonly Bus _bus;\n    public Listener(Bus bus) { _bus = bus; _bus.OnMsg += Handle; }\n    private void Handle(string m) => Console.WriteLine(m);\n    public void Dispose() => _bus.OnMsg -= Handle;\n}\n\nvar bus = new Bus();\nusing (var l = new Listener(bus)) { bus.Send(\"Alive\"); }\nbus.Send(\"AfterDispose\");",
+              "expectedOutput": "Alive"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Code Walkthrough",
+              "contentMarkdown": "1. Exiting `using` invokes `Dispose()`, detaching `Handle` from `bus` so GC can reclaim `l`."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Unbounded `static` caches**: Grow until OOM crash.\n2. **Calling `GC.Collect()` manually in controllers**: Causes unnecessary GC pauses."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Memory Leaks in C#",
+              "interactivePayload": {
+                "prompt": "Which pattern causes a real memory leak in a long-running ASP.NET Core service?",
+                "options": [
+                  "Allocating short-lived DTOs inside a controller",
+                  "Adding every request payload into a static Dictionary without eviction",
+                  "Using `using var` on a StreamReader"
+                ],
+                "correctIndex": 1,
+                "hint": "Which of these stays permanently attached to a `static` GC root?",
+                "explanation": "A `static` collection acts as a permanent GC root; without eviction/TTL it grows indefinitely."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Fundamentals of garbage collection in .NET",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official deep-dive when you want to profile GC generations.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Guided Exercise: Add IDisposable Unsubscription to an Event Listener",
+          "category": "DebugExisting",
+          "difficulty": "Advanced",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Fix a listener class that subscribes to a singleton event without implementing `IDisposable`.",
+          "starterCode": "// Implement IDisposable and detach handler",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Event handler stops firing after Dispose()"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "GC Internals Check (Optional)",
+        "description": "Verify GC root and LOH fundamentals.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "At what size does a single .NET object allocation go directly onto the Large Object Heap (LOH)?",
+            "difficulty": "Advanced",
+            "points": 1,
+            "explanationMarkdown": "Objects of 85,000 bytes or larger are placed on the LOH.",
+            "options": [
+              { "label": "85,000 bytes", "isCorrect": true },
+              { "label": "4,096 bytes", "isCorrect": false },
+              { "label": "50 MB", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -50,6 +50,7 @@ public record TopicSummaryDto(
     string Title,
     string Description,
     DifficultyLevel Difficulty,
+    TopicTier Tier,
     int EstimatedMinutes,
     int SortOrder,
     bool IsRequired,
@@ -74,6 +75,7 @@ public record TopicDetailDto(
     string Description,
     List<string> LearningObjectives,
     DifficultyLevel Difficulty,
+    TopicTier Tier,
     int EstimatedMinutes,
     int SortOrder,
     bool IsRequired,
@@ -96,6 +98,7 @@ public record CreateTopicRequest(
     [Range(5, 2000)] int EstimatedMinutes,
     int SortOrder,
     bool IsRequired = true,
+    TopicTier Tier = TopicTier.Essential,
     MasteryRules? MasteryRules = null,
     string? PersonalNotes = null,
     string? RevisionSummaryMarkdown = null,
@@ -112,7 +115,8 @@ public record UpdateTopicRequest(
     MasteryRules? MasteryRules,
     string? PersonalNotes,
     string? RevisionSummaryMarkdown,
-    List<Guid>? PrerequisiteTopicIds);
+    List<Guid>? PrerequisiteTopicIds,
+    TopicTier Tier = TopicTier.Essential);
 
 public record LessonSectionDto(
     Guid Id,
@@ -146,8 +150,8 @@ public record KnowledgeCheckResultDto(
     Guid LessonSectionId,
     bool IsCorrect,
     int SelectedIndex,
-    int CorrectIndex,
-    string Explanation);
+    int? CorrectIndex,
+    string Feedback);
 
 public record LessonDto(
     Guid Id,

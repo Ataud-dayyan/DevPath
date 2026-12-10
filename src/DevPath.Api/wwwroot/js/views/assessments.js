@@ -55,14 +55,14 @@ export async function renderAssessments(container) {
       <div class="grid grid-2" style="margin-bottom:1rem">
         ${assessments.length === 0
           ? '<div class="card empty-state" style="grid-column:1/-1">No assessments created yet.</div>'
-          : assessments.map(a => `
-              <article class="card">
+          : [...assessments].sort((a, b) => Number(!!b.isDiagnosticPlacement) - Number(!!a.isDiagnosticPlacement)).map(a => `
+              <article class="card" ${a.isDiagnosticPlacement ? 'style="border-color:var(--primary)"' : ''}>
                 <div class="card-header">
                   <div>
-                    <div class="small muted">${esc(a.courseTitle || '')}${a.topicTitle ? ` &rarr; ${esc(a.topicTitle)}` : ''}</div>
+                    <div class="small muted">${a.isDiagnosticPlacement ? '<span class="badge badge-primary" style="margin-right:6px">Placement Diagnostic</span>' : ''}${esc(a.courseTitle || '')}${a.topicTitle ? ` &rarr; ${esc(a.topicTitle)}` : ''}</div>
                     <h3>${esc(a.title)}</h3>
                   </div>
-                  <span class="badge ${a.hasPassed ? 'badge-success' : 'badge-warning'}">${a.bestScorePercent !== null ? `Best: ${a.bestScorePercent}%` : 'Not Taken'}</span>
+                  <span class="badge ${a.hasPassed ? 'badge-success' : a.isDiagnosticPlacement ? 'badge-info' : 'badge-warning'}">${a.bestScorePercent !== null ? `Best: ${a.bestScorePercent}%` : (a.isDiagnosticPlacement ? 'Recommended First' : 'Not Taken')}</span>
                 </div>
                 <p class="small muted">${esc(a.description)}</p>
                 <div class="small muted" style="margin-bottom:0.8rem">
@@ -342,10 +342,33 @@ function drawAttemptReview(container, res, onGraded, onBack) {
 
       ${res.status === 'PendingReview'
         ? '<div class="alert alert-warning">This attempt contains subjective or code answers awaiting honest manual evaluation below against the reference answer.</div>'
-        : res.passed
-          ? '<div class="alert alert-success">Passed! Your topic competency evidence has been updated automatically.</div>'
-          : '<div class="alert alert-danger">Did not reach passing score. Affected topics have been flagged for revision in your Revision Centre.</div>'
+        : res.isDiagnosticPlacement
+          ? `<div class="alert alert-info"><strong>Recommended Starting Stage:</strong> ${esc(res.recommendedStartingStage || 'Stage 1: Programming Foundations')}. Experienced learners who scored &ge; 80% on earlier stages can apply transparent placement credit below without repeating every beginner lesson.</div>`
+          : res.passed
+            ? '<div class="alert alert-success">Passed! Your topic competency evidence has been updated automatically.</div>'
+            : '<div class="alert alert-danger">Did not reach passing score. Affected topics have been flagged for revision in your Revision Centre.</div>'
       }
+
+      ${res.isDiagnosticPlacement && res.placementBreakdown?.length > 0 ? `
+        <div style="margin-top:0.85rem">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.5rem">
+            <strong>Stage-by-Stage Placement Breakdown</strong>
+            ${res.placementBreakdown.some(s => s.recommendation === 'ReadyToSkip')
+              ? '<button type="button" class="btn btn-sm btn-primary" id="apply-placement-btn">Apply Placement Credit to Ready Stages</button>'
+              : ''}
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Learning Stage</th><th>Accuracy</th><th>Correct</th><th>Recommendation</th></tr></thead>
+            <tbody>${res.placementBreakdown.map(s => `
+              <tr>
+                <td><strong>${esc(s.stageTitle)}</strong></td>
+                <td>${s.accuracyPercent}%</td>
+                <td>${s.correctCount} / ${s.questionsCount}</td>
+                <td><span class="badge ${s.recommendation === 'ReadyToSkip' ? 'badge-success' : s.recommendation === 'ReviewRecommended' ? 'badge-warning' : 'badge-info'}">${s.recommendation === 'ReadyToSkip' ? 'Ready to Skip (&ge;80%)' : s.recommendation === 'ReviewRecommended' ? 'Quick Review' : 'Start Here'}</span></td>
+              </tr>`).join('')}
+            </tbody>
+          </table></div>
+        </div>` : ''}
 
       ${res.weakTopics.length > 0 ? `
         <div style="margin-top:0.75rem">
@@ -410,6 +433,17 @@ function drawAttemptReview(container, res, onGraded, onBack) {
   `;
 
   container.querySelector('#back-assessments-btn').addEventListener('click', onBack);
+  container.querySelector('#apply-placement-btn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const outcome = await api.post(`/assessments/placement/${res.attemptId}/apply`, {});
+      toast(`Applied placement credit to ${outcome.creditedTopics} Essential topic(s). Recommended start: ${outcome.recommendedStartingStage}`, 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+      btn.disabled = false;
+    }
+  });
   container.querySelector('#manual-grade-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const grades = res.answers.filter(a => a.requiresManualGrading).map(a => ({

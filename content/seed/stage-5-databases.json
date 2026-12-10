@@ -1,0 +1,888 @@
+{
+  "topics": [
+    {
+      "key": "s5-m01-t01",
+      "moduleKey": "s5-m01",
+      "title": "Relational Databases, Keys, Constraints & SQL Fundamentals",
+      "description": "Design clean relational tables with primary keys, foreign keys, and constraints, and write accurate SQL CRUD queries in PostgreSQL.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Model entities as normalized relational tables with primary keys, foreign keys, `NOT NULL`, `UNIQUE`, and `CHECK` constraints",
+        "Write PostgreSQL `SELECT`, `INSERT`, `UPDATE`, and `DELETE` statements with parameterized `WHERE`, `ORDER BY`, and `LIMIT/OFFSET`",
+        "Explain why database constraints are your last line of defense for data integrity"
+      ],
+      "revisionSummaryMarkdown": "Relational databases enforce data integrity using Primary Keys (unique row identity), Foreign Keys (referential integrity across tables), UNIQUE, NOT NULL, and CHECK constraints. Always pair `UPDATE`/`DELETE` with a `WHERE` clause and always parameterize user inputs to prevent SQL injection.",
+      "lessons": [
+        {
+          "title": "Relational Tables, Integrity Constraints & Essential SQL",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Design clean relational tables with primary keys, foreign keys, and constraints, and write accurate SQL CRUD queries in PostgreSQL.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Databases Outlive Application Code",
+              "contentMarkdown": "When your ASP.NET Core server restarts or scales to 3 containers, every in-memory `List<T>` vanishes. **PostgreSQL** persists your data safely to disk, enforces business invariants concurrently across thousands of requests, and answers complex queries in milliseconds."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Creating Tables with Constraints & Core SQL CRUD in PostgreSQL",
+              "contentMarkdown": "Notice how the database itself guarantees no duplicate emails, no negative prices, and no orphaned courses pointing to a nonexistent user:",
+              "codeSnippet": "CREATE TABLE users (\n    id UUID PRIMARY KEY,\n    email VARCHAR(256) NOT NULL UNIQUE,\n    display_name VARCHAR(120) NOT NULL,\n    created_at_utc TIMESTAMPTZ NOT NULL DEFAULT NOW()\n);\n\nCREATE TABLE courses (\n    id UUID PRIMARY KEY,\n    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n    title VARCHAR(160) NOT NULL,\n    estimated_hours NUMERIC(5,1) NOT NULL CHECK (estimated_hours >= 0)\n);\n\n-- INSERT, SELECT, UPDATE, DELETE\nINSERT INTO courses (id, user_id, title, estimated_hours)\nVALUES ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', 'PostgreSQL Mastery', 6.5);\n\nSELECT id, title, estimated_hours\nFROM courses\nWHERE user_id = '22222222-2222-2222-2222-222222222222'\nORDER BY title ASC\nLIMIT 20 OFFSET 0;",
+              "codeLanguage": "sql",
+              "expectedOutput": "Returns up to 20 courses belonging to that user sorted alphabetically."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Why Constraints Beat 'We Will Just Check It in C#'",
+              "contentMarkdown": "Suppose two requests try to register `ada@dayro.dev` at the exact same millisecond. Both C# checks `AnyAsync(u => u.Email == email)` can return `false` concurrently! Only a **`UNIQUE` index in PostgreSQL** atomically prevents duplicate rows. Similarly, a **Foreign Key** (`REFERENCES users(id)`) prevents orphaned child rows even if an ad-hoc script or bug tries to delete a parent user."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Relational Database Terms",
+              "contentMarkdown": "- **Primary Key (PK)**: Column(s) uniquely identifying every row (`UUID` or `BIGINT GENERATED ALWAYS AS IDENTITY`).\n- **Foreign Key (FK)**: Column referencing another table's PK to enforce referential integrity.\n- **Normalization**: Organizing data so each fact lives in one place (avoiding duplicated text that drifts out of sync).\n- **`ON DELETE CASCADE` vs `RESTRICT`**: Controls whether deleting a parent automatically deletes children or is blocked."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Classic SQL Mistakes",
+              "contentMarkdown": "- **Running `UPDATE` or `DELETE` without a `WHERE` clause**: Modifies or wipes *every single row* in the table!\n- **Using `= NULL` instead of `IS NULL`**: In SQL three-valued logic, `deleted_at = NULL` evaluates to `UNKNOWN` (never true). Always write `WHERE deleted_at IS NULL`.\n- **Using `SELECT *` in production queries**: Fetches huge unused columns and breaks when table columns change."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Design a Normalized Book & Author Schema",
+              "contentMarkdown": "Write `CREATE TABLE` SQL for `authors(id, full_name)` and `books(id, author_id, isbn, title, published_year)` such that:\n1. Every book must reference a valid author (`FOREIGN KEY`).\n2. `isbn` is `UNIQUE` and `NOT NULL`.\n3. `published_year` has a `CHECK (published_year >= 1450)` constraint."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: SQL NULL Semantics",
+              "contentMarkdown": "Recall how SQL evaluates comparisons against `NULL`.",
+              "interactivePayload": {
+                "prompt": "You want to find all active courses where `completed_at_utc` has not been set yet (`NULL`). Which `WHERE` clause returns the right rows in PostgreSQL?",
+                "options": [
+                  "WHERE completed_at_utc = NULL",
+                  "WHERE completed_at_utc == null",
+                  "WHERE completed_at_utc IS NULL",
+                  "WHERE completed_at_utc <> NOT NULL"
+                ],
+                "correctIndex": 2,
+                "hint": "In SQL, `NULL` means 'unknown value', and comparing anything with `= NULL` always evaluates to UNKNOWN (falsy). Which SQL operator tests specifically for nullability?",
+                "explanation": "SQL uses `IS NULL` and `IS NOT NULL` to test for missing values because `= NULL` always evaluates to UNKNOWN and matches zero rows."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "PostgreSQL Official Documentation — The SQL Language",
+          "provider": "PostgreSQL",
+          "url": "https://www.postgresql.org/docs/current/sql.html",
+          "resourceType": "Documentation",
+          "recommendationReason": "Authoritative, readable guide to PostgreSQL tables, constraints, and queries.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Student Enrolment Schema & CRUD Queries",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "instructionsMarkdown": "Design SQL `CREATE TABLE` statements for `students`, `courses`, and a many-to-many join table `enrolments(student_id, course_id, enrolled_at_utc)` with a composite primary key `(student_id, course_id)`. Then write `INSERT`, `SELECT`, `UPDATE`, and `DELETE` statements to manage enrolments cleanly.",
+          "starterCode": "-- Write CREATE TABLE statements for students, courses, and enrolments with PKs and FKs.\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Relational Databases & SQL",
+        "description": "Verify your understanding of Relational Databases, Keys, Constraints & SQL Fundamentals",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why should email uniqueness be enforced by a `UNIQUE` database constraint in addition to C# validation?",
+            "explanationMarkdown": "Two concurrent registration requests can both pass an application-level existence check before either inserts; the database UNIQUE constraint guarantees atomicity.",
+            "options": [
+              {
+                "label": "To guarantee uniqueness atomically even under concurrent race conditions",
+                "isCorrect": true
+              },
+              {
+                "label": "Because C# cannot compare strings",
+                "isCorrect": false
+              },
+              {
+                "label": "To encrypt emails automatically",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does a Foreign Key constraint guarantee?",
+            "explanationMarkdown": "Referential integrity—every non-null foreign key value must match an existing primary key row in the referenced table.",
+            "options": [
+              {
+                "label": "Referential integrity: child rows cannot point to nonexistent parent rows",
+                "isCorrect": true
+              },
+              {
+                "label": "Faster JSON serialization",
+                "isCorrect": false
+              },
+              {
+                "label": "Automatic password hashing",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s5-m02-t01",
+      "moduleKey": "s5-m02",
+      "title": "PostgreSQL Joins, Aggregations & B-Tree Indexes",
+      "description": "Combine related tables with INNER/LEFT JOIN, summarize data with GROUP BY/HAVING, and speed up slow queries using B-tree indexes and EXPLAIN ANALYZE.",
+      "difficulty": "Intermediate",
+      "tier": "Essential",
+      "estimatedMinutes": 40,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Distinguish `INNER JOIN` from `LEFT JOIN` and avoid accidentally dropping zero-child parent rows",
+        "Compute grouped metrics with `COUNT`, `SUM`, `AVG`, `GROUP BY`, and `HAVING`",
+        "Create targeted PostgreSQL B-tree indexes (including composite indexes) and read `EXPLAIN ANALYZE` plans"
+      ],
+      "revisionSummaryMarkdown": "`INNER JOIN` keeps only matched rows; `LEFT JOIN` keeps all left rows (filling missing right columns with `NULL` — remember `COUNT(child.id)`, not `COUNT(*)`!). `WHERE` filters rows before grouping; `HAVING` filters groups after aggregation. B-tree indexes turn O(N) Seq Scans into O(log N) Index Scans, with composite column order matching equality-first filter columns.",
+      "lessons": [
+        {
+          "title": "Joins, Aggregations & Indexing for Real-World Speed",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Combine related tables with INNER/LEFT JOIN, summarize data with GROUP BY/HAVING, and speed up slow queries using B-tree indexes and EXPLAIN ANALYZE.",
+          "estimatedMinutes": 40,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Your API Feels Instant at 50 Rows and Crawls at 500,000",
+              "contentMarkdown": "Every query looks fast on an empty dev database. Without an index, PostgreSQL reads every row on disk (**Sequential Scan**). Adding the right B-tree index turns a 900ms query into a 1.2ms **Index Scan**—a 750x speedup without changing a line of C#!"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "LEFT JOIN + GROUP BY + Composite Index in PostgreSQL",
+              "contentMarkdown": "Notice why we count `m.id` (not `*`) when listing courses including those with 0 modules:",
+              "codeSnippet": "-- List every course and how many modules it has (including courses with 0 modules!)\nSELECT c.id,\n       c.title,\n       COUNT(m.id) AS module_count\nFROM courses c\nLEFT JOIN modules m ON m.course_id = c.id\nWHERE c.user_id = $1\nGROUP BY c.id, c.title\nHAVING COUNT(m.id) >= 0\nORDER BY module_count DESC;\n\n-- Composite index supporting: WHERE user_id = $1 ORDER BY started_at_utc DESC\nCREATE INDEX idx_study_sessions_user_started\n    ON study_sessions (user_id, started_at_utc DESC);\n\n-- Measure actual execution plan:\nEXPLAIN ANALYZE\nSELECT * FROM study_sessions\nWHERE user_id = '22222222-2222-2222-2222-222222222222'\nORDER BY started_at_utc DESC\nLIMIT 10;",
+              "codeLanguage": "sql",
+              "expectedOutput": "Index Scan using idx_study_sessions_user_started ... Execution Time: 0.4 ms"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "How B-Tree Indexes & Column Order Work",
+              "contentMarkdown": "Think of a **B-tree index** like the sorted index at the back of a textbook.\n- A composite index on `(user_id, started_at_utc)` is sorted first by `user_id`, and within each user by `started_at_utc`.\n- Therefore it accelerates `WHERE user_id = $1` AND `WHERE user_id = $1 AND started_at_utc >= $2`.\n- However, it usually **cannot** accelerate a query filtering *only* by `started_at_utc` (leftmost-prefix rule).\n- **Trade-off**: Don't index every column blindly—each index slows down `INSERT`/`UPDATE`/`DELETE` slightly and consumes disk/RAM. Index your foreign keys and hot `WHERE`/`ORDER BY` predicates."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Classic Join & Index Traps",
+              "contentMarkdown": "- **Using `COUNT(*)` with `LEFT JOIN`**: A course with 0 modules still produces 1 joined row with `m.id = NULL`, so `COUNT(*)` returns `1` instead of `0`! Always use `COUNT(m.id)`.\n- **Wrapping an indexed column in a function**: `WHERE LOWER(email) = 'a@b.com'` prevents using a plain index on `email` unless you normalize emails before saving or create a functional index.\n- **Filtering a `LEFT JOIN` table in `WHERE`**: Putting `WHERE m.is_required = true` silently turns your `LEFT JOIN` into an `INNER JOIN` because `NULL = true` is false. Put optional-side filters inside the `ON` clause instead."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Predict INNER vs LEFT JOIN Row Counts",
+              "contentMarkdown": "Suppose `users` has 3 rows (Alice, Bob, Cara) and `projects` has 2 rows (both owned by Alice).\n1. How many rows does `users INNER JOIN projects` return? (`2` — only Alice's 2 projects.)\n2. How many rows does `users LEFT JOIN projects` return? (`4` — Alice twice, Bob once with `NULL` project, Cara once with `NULL` project.)\n3. What does `SELECT u.name, COUNT(p.id) FROM users u LEFT JOIN projects p ON p.user_id = u.id GROUP BY u.id, u.name` return? (Alice: 2, Bob: 0, Cara: 0.)"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: LEFT JOIN & COUNT Pitfall",
+              "contentMarkdown": "Trace carefully what `LEFT JOIN` produces for a parent row that has zero matching child rows.",
+              "interactivePayload": {
+                "prompt": "Course X has 0 modules. What value does `SELECT c.title, COUNT(*) FROM courses c LEFT JOIN modules m ON m.course_id = c.id GROUP BY c.id, c.title` return for Course X?",
+                "options": [
+                  "0",
+                  "1 (because LEFT JOIN still emits 1 row for Course X with NULL module columns, and COUNT(*) counts all rows)",
+                  "NULL",
+                  "SQL syntax error"
+                ],
+                "correctIndex": 1,
+                "hint": "When a `LEFT JOIN` finds no matching right-side row, it still keeps the left row with `NULL` in the right columns. Does `COUNT(*)` skip rows with `NULL` columns, or only `COUNT(m.id)`?",
+                "explanation": "`COUNT(*)` counts every row in the group—including the unmatched left-join row—returning `1`. Always use `COUNT(m.id)` to count actual matching child rows (which returns `0`)."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "PostgreSQL Official Documentation — Indexes",
+          "provider": "PostgreSQL",
+          "url": "https://www.postgresql.org/docs/current/indexes.html",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide to B-tree, multicolumn, partial, and expression indexes.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Analytics Query & Composite Index Design",
+          "category": "BuildFromScratch",
+          "difficulty": "Intermediate",
+          "instructionsMarkdown": "Given `courses(id, user_id, title)` and `study_sessions(id, user_id, course_id, duration_minutes, started_at_utc)`, write:\n1. A query returning every course owned by a user with its total study minutes (showing `0` for courses with no sessions using `COALESCE(SUM(...), 0)`).\n2. The optimal `CREATE INDEX` statement(s) to make this query and a 'recent 10 sessions for user' query fast.",
+          "starterCode": "-- Write your LEFT JOIN + COALESCE(SUM(...), 0) query and CREATE INDEX statement(s).\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Joins, Aggregations & Indexes",
+        "description": "Verify your understanding of PostgreSQL Joins, Aggregations & B-Tree Indexes",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What is the difference between `WHERE` and `HAVING` in a SQL aggregation query?",
+            "explanationMarkdown": "`WHERE` filters individual rows before `GROUP BY`; `HAVING` filters aggregated groups after `GROUP BY`.",
+            "options": [
+              {
+                "label": "`WHERE` filters rows before grouping; `HAVING` filters groups after aggregation",
+                "isCorrect": true
+              },
+              {
+                "label": "`HAVING` runs before `FROM`",
+                "isCorrect": false
+              },
+              {
+                "label": "They are identical synonyms",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why shouldn't you blindly add a separate index to every single column in a write-heavy table?",
+            "explanationMarkdown": "Every extra index increases storage and must be updated on every `INSERT`, `UPDATE`, and `DELETE`, slowing writes.",
+            "options": [
+              {
+                "label": "Each index adds write overhead on INSERT/UPDATE/DELETE and consumes disk/memory",
+                "isCorrect": true
+              },
+              {
+                "label": "PostgreSQL only permits 2 indexes per table",
+                "isCorrect": false
+              },
+              {
+                "label": "Indexes break `SELECT` queries",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s5-m03-t01",
+      "moduleKey": "s5-m03",
+      "title": "Entity Framework Core: DbContext, Relationships, Migrations & Querying",
+      "description": "Map C# entities to PostgreSQL cleanly with EF Core Fluent API, evolve schemas safely via code-first migrations, and write fast no-tracking queries without N+1 bottlenecks.",
+      "difficulty": "Intermediate",
+      "tier": "Essential",
+      "estimatedMinutes": 45,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Configure `DbContext`, relationships (`HasMany`/`WithOne`), delete behaviors, and unique indexes via Fluent API",
+        "Generate and apply additive code-first migrations (`dotnet ef migrations add` / `database update`) safely without losing production data",
+        "Optimize read queries with `.AsNoTracking()`, `.Select(...)` DTO projections, and avoiding N+1 loops"
+      ],
+      "revisionSummaryMarkdown": "Register `DbContext` as Scoped with `UseNpgsql`. Configure keys, indexes, and relationships in `OnModelCreating`. Evolve schemas strictly with EF Core migrations (never edit production tables manually). Use `.AsNoTracking()` and `.Select(...)` projections on read endpoints to skip ChangeTracker overhead and prevent N+1 queries.",
+      "lessons": [
+        {
+          "title": "Practical EF Core with PostgreSQL (Npgsql)",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Map C# entities to PostgreSQL cleanly with EF Core Fluent API, evolve schemas safely via code-first migrations, and write fast no-tracking queries without N+1 bottlenecks.",
+          "estimatedMinutes": 45,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Strongly Typed Data Access Without Losing Sight of SQL",
+              "contentMarkdown": "**Entity Framework Core (EF Core)** translates your C# LINQ queries into parameterized PostgreSQL SQL, tracks entity edits, and generates repeatable schema migrations. The secret to using EF Core like a senior engineer is simple: *always understand the SQL EF Core will generate*."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Fluent API Configuration & Fast Projected Read Query",
+              "contentMarkdown": "Notice `.AsNoTracking()` + `.Select(...)`—EF Core pulls ONLY the 3 columns needed in a single SQL query instead of loading entire entity graphs:",
+              "codeSnippet": "using Microsoft.EntityFrameworkCore;\n\npublic sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)\n{\n    public DbSet<Course> Courses => Set<Course>();\n    public DbSet<Module> Modules => Set<Module>();\n\n    protected override void OnModelCreating(ModelBuilder modelBuilder)\n    {\n        modelBuilder.Entity<Course>(e =>\n        {\n            e.HasIndex(c => new { c.UserId, c.Title });\n            e.HasMany(c => c.Modules)\n             .WithOne(m => m.Course)\n             .HasForeignKey(m => m.CourseId)\n             .OnDelete(DeleteBehavior.Cascade);\n        });\n    }\n}\n\n// Fast, read-only DTO projection (1 SQL query, zero ChangeTracker overhead):\nvar summaries = await db.Courses\n    .AsNoTracking()\n    .Where(c => c.UserId == userId)\n    .Select(c => new { c.Id, c.Title, ModuleCount = c.Modules.Count })\n    .ToListAsync(ct);",
+              "codeLanguage": "csharp",
+              "expectedOutput": "Single SQL query selecting id, title, and COUNT(*) subquery with zero tracking overhead."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Avoiding the N+1 Query Disaster & Safe Migrations",
+              "contentMarkdown": "- **The N+1 Bug**: Fetching 50 courses in 1 query, then looping `foreach (var c in courses)` and executing `await db.Modules.Where(m => m.CourseId == c.Id).ToListAsync()` runs **51 database round-trips**! Fix it by using `.Select(...)` projection or `.Include(c => c.Modules)` (plus `.AsSplitQuery()` when including multiple large collections).\n- **Code-First Migrations Workflow**:\n  ```bash\n  dotnet ef migrations add AddTopicTier --project src/App.Infrastructure --startup-project src/App.Api\n  dotnet ef database update --project src/App.Infrastructure --startup-project src/App.Api\n  ```\n- **Inspect generated migrations before applying**: Always check default values on new non-nullable columns so existing production rows stay valid!"
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "EF Core Vocabulary",
+              "contentMarkdown": "- **ChangeTracker**: In-memory snapshot map inside `DbContext` that detects property edits to generate `UPDATE` statements on `SaveChangesAsync()`.\n- **`.AsNoTracking()`**: Tells EF Core not to snapshot returned entities—faster and uses less RAM for read-only `GET` queries.\n- **N+1 Query Problem**: Issuing 1 parent query followed by N separate child queries inside a loop.\n- **Migration**: Version-controlled C# file describing an incremental, repeatable schema change (`Up()` and `Down()`)."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common EF Core Bugs",
+              "contentMarkdown": "- **Calling `.ToList()` BEFORE `.Where()`**: Loads the *entire PostgreSQL table* into C# RAM before filtering!\n- **Modifying entities fetched with `.AsNoTracking()` and expecting `SaveChangesAsync()` to save them**: Untracked entities aren't watched by the ChangeTracker. Omit `.AsNoTracking()` when you plan to update an entity.\n- **Editing the production database manually instead of using migrations**: Causes schema drift so future migrations crash."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Spot the N+1 Query",
+              "contentMarkdown": "Look at this slow endpoint:\n```csharp\nvar paths = await db.LearningPaths.Where(p => p.UserId == userId).ToListAsync();\nforeach (var p in paths)\n    p.CourseCount = await db.LearningPathCourses.CountAsync(x => x.LearningPathId == p.Id);\n```\nRewrite it as a single `.AsNoTracking().Where(...).Select(p => new { p.Id, p.Title, CourseCount = p.PathCourses.Count }).ToListAsync()` query."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: EF Core Tracking vs No-Tracking",
+              "contentMarkdown": "Think about what `DbContext.ChangeTracker` does during `GET` endpoints versus `PUT` endpoints.",
+              "interactivePayload": {
+                "prompt": "A `PUT /api/v1/courses/{id}` endpoint fetches `var course = await db.Courses.AsNoTracking().FirstOrDefaultAsync(...)`, sets `course.Title = req.Title;`, and calls `await db.SaveChangesAsync();`. Why was the database NOT updated?",
+                "options": [
+                  "PostgreSQL rejects Title updates",
+                  "Because `.AsNoTracking()` prevented the ChangeTracker from watching `course`, so `SaveChangesAsync()` detected zero changes",
+                  "Because `FirstOrDefaultAsync` is read-only",
+                  "Because `SaveChangesAsync` only works on INSERTs"
+                ],
+                "correctIndex": 1,
+                "hint": "Recall what `.AsNoTracking()` explicitly tells EF Core's ChangeTracker to skip.",
+                "explanation": "Use `.AsNoTracking()` for read-only `GET` endpoints. When you intend to mutate an entity and persist via `SaveChangesAsync()`, load it as a tracked entity (without `.AsNoTracking()`)."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Microsoft Learn — Entity Framework Core Performance & Querying",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide on AsNoTracking, projections, buffering vs streaming, and avoiding N+1 queries.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Add EF Core + PostgreSQL Migration to Your Notes API",
+          "category": "ImplementFeature",
+          "difficulty": "Intermediate",
+          "instructionsMarkdown": "Replace the in-memory list in your Notes API with an EF Core `NotesDbContext` backed by PostgreSQL (`Npgsql.EntityFrameworkCore.PostgreSQL`). Add a `User` -> `Note` one-to-many Fluent API relationship, an index on `(UserId, CreatedAtUtc)`, generate your initial migration, and use `.AsNoTracking().Select(...)` on `GET /api/v1/notes`.",
+          "starterCode": "// Configure DbContext in Program.cs:\n// builder.Services.AddDbContext<NotesDbContext>(o => o.UseNpgsql(connStr));\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Entity Framework Core & Migrations",
+        "description": "Verify your understanding of Entity Framework Core: DbContext, Relationships, Migrations & Querying",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What happens if you write `db.Topics.ToList().Where(t => t.Difficulty == Difficulty.Beginner)`?",
+            "explanationMarkdown": "Calling `.ToList()` materializes the entire `Topics` table into server memory first, then filters in C# instead of SQL `WHERE`.",
+            "options": [
+              {
+                "label": "EF Core loads the entire Topics table into memory before filtering in C#",
+                "isCorrect": true
+              },
+              {
+                "label": "EF Core translates `.Where()` into a SQL WHERE clause automatically",
+                "isCorrect": false
+              },
+              {
+                "label": "It throws a compiler error",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What is the N+1 query problem?",
+            "explanationMarkdown": "Running 1 query to load N parent records, then executing N separate queries inside a loop to load each parent's child records.",
+            "options": [
+              {
+                "label": "Executing 1 parent query plus N extra child queries inside a loop",
+                "isCorrect": true
+              },
+              {
+                "label": "Adding 1 extra column to a migration",
+                "isCorrect": false
+              },
+              {
+                "label": "Using more than 1 DbSet in a DbContext",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s5-m04-t01",
+      "moduleKey": "s5-m04",
+      "title": "Transactions, Data Integrity & Practical Service Architecture",
+      "description": "Keep multi-step writes atomic with ACID transactions, handle concurrent updates cleanly, and organize business logic in pragmatic services without over-abstracted generic repositories.",
+      "difficulty": "Intermediate",
+      "tier": "Applied",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain ACID properties and when `SaveChangesAsync()` alone is sufficient vs when an explicit `BeginTransactionAsync()` is required",
+        "Prevent lost updates with optimistic concurrency tokens (`IsConcurrencyToken` / PostgreSQL `xmin`)",
+        "Structure business workflows cleanly in focused domain services rather than wrapping `DbContext` in redundant generic repositories"
+      ],
+      "revisionSummaryMarkdown": "A single `SaveChangesAsync()` already runs inside one database transaction. Use `await using var tx = await db.Database.BeginTransactionAsync()` when multiple `SaveChangesAsync()` calls must succeed or roll back together. Don't wrap EF Core `DbContext` (which already implements Unit of Work + Repository) in an unnecessary `IRepository<T>` unless you have a concrete reason.",
+      "lessons": [
+        {
+          "title": "ACID Transactions, Concurrency & Clean Service Layers",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Keep multi-step writes atomic with ACID transactions, handle concurrent updates cleanly, and organize business logic in pragmatic services without over-abstracted generic repositories.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Preventing Half-Saved Corrupt Data",
+              "contentMarkdown": "Imagine transferring $100 from Account A to Account B: you subtract $100 from A, then the server crashes before adding $100 to B! Without a **database transaction**, $100 vanishes into thin air. Transactions guarantee **all-or-nothing** execution."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Explicit Transaction in EF Core & Focused Service Class",
+              "contentMarkdown": "Notice how `TransferService` keeps business rules testable and commits atomically:",
+              "codeSnippet": "public sealed class TransferService(AppDbContext db)\n{\n    public async Task TransferAsync(Guid fromId, Guid toId, decimal amount, CancellationToken ct)\n    {\n        if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));\n\n        await using var tx = await db.Database.BeginTransactionAsync(ct);\n        try\n        {\n            var from = await db.Accounts.FirstAsync(a => a.Id == fromId, ct);\n            var to = await db.Accounts.FirstAsync(a => a.Id == toId, ct);\n            if (from.Balance < amount) throw new InvalidOperationException(\"Insufficient funds.\");\n\n            from.Balance -= amount;\n            to.Balance += amount;\n            await db.SaveChangesAsync(ct);\n\n            db.AuditLogs.Add(new AuditLog(fromId, toId, amount));\n            await db.SaveChangesAsync(ct);\n\n            await tx.CommitAsync(ct);\n        }\n        catch\n        {\n            await tx.RollbackAsync(ct);\n            throw;\n        }\n    }\n}",
+              "codeLanguage": "csharp",
+              "expectedOutput": "Either both balance updates AND the audit log commit together, or nothing changes."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Pragmatic Service Layer vs Generic Repository Bloat",
+              "contentMarkdown": "Many tutorials wrap EF Core inside `IRepository<T>` with `GetAll()`, `Add()`, `Update()`—then struggle to write efficient `.Select(...)` projections or joins without leaking `IQueryable<T>` anyway! Because `DbContext` *already* implements the Repository (`DbSet<T>`) and Unit of Work (`SaveChangesAsync`) patterns, a cleaner approach for most .NET backends is:\n1. **Thin Controllers**: Handle HTTP routing, auth claims, DTO validation, and status codes.\n2. **Pure Domain Calculators in `Core`**: Pure deterministic functions (`MasteryCalculator`, `RevisionScheduler`) with zero DB dependency—trivially unit-testable!\n3. **Focused Application Services in `Infrastructure`**: Coordinate `DbContext` multi-step workflows and transactions (`CompetencyService`, `CurriculumSeedService`)."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Transaction & Concurrency Terms",
+              "contentMarkdown": "- **ACID**: **A**tomicity (all-or-nothing), **C**onsistency (constraints hold), **I**solation (concurrent transactions don't corrupt each other), **D**urability (committed data survives crashes).\n- **Optimistic Concurrency**: Detecting that another user modified the row since you read it (via a version column or PostgreSQL's `xmin` system column) and returning `409 Conflict` instead of silently overwriting their edits."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Transaction & Architecture Mistakes",
+              "contentMarkdown": "- **Holding a DB transaction open while calling a slow external HTTP API**: Locks database rows for seconds and exhausts the connection pool.\n- **Over-abstracting a 3-table CRUD app into 15 empty repository interfaces**: Adds boilerplate without real value."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Decide When Explicit Transactions Are Needed",
+              "contentMarkdown": "Classify each workflow:\n1. Creating a `Course` and its initial `Enrolment` in a single `await db.SaveChangesAsync()` -> Already atomic in one implicit transaction.\n2. Inserting an `Order`, calling `SaveChangesAsync()` to get its ID, then inserting `PaymentLedger` in a second `SaveChangesAsync()` -> Requires explicit `BeginTransactionAsync()` so both roll back if step 2 fails!"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Transaction Atomicity",
+              "contentMarkdown": "Think carefully about what happens when two separate `SaveChangesAsync()` calls run without an explicit transaction.",
+              "interactivePayload": {
+                "prompt": "An endpoint saves an `Order` via `await db.SaveChangesAsync()`, then calls `db.Inventory.Update(...)` and runs a SECOND `await db.SaveChangesAsync()`, which throws an exception. Without an explicit transaction, what is left in PostgreSQL?",
+                "options": [
+                  "Both changes roll back automatically",
+                  "The `Order` row remains committed in PostgreSQL while the inventory deduction failed (partial inconsistent state)",
+                  "PostgreSQL deletes the entire table",
+                  "EF Core retries automatically forever"
+                ],
+                "correctIndex": 1,
+                "hint": "Each individual `SaveChangesAsync()` commits its own implicit transaction immediately unless wrapped inside an explicit `BeginTransactionAsync()`.",
+                "explanation": "Because the first `SaveChangesAsync()` already committed, a failure in the second leaves an orphaned `Order` without deducted inventory. Wrapping multi-step saves in `BeginTransactionAsync()` guarantees all-or-nothing atomicity."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Microsoft Learn — EF Core Transactions & Concurrency",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/ef/core/saving/transactions",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide on implicit vs explicit transactions and handling DbUpdateConcurrencyException.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Atomic Order & Stock Deduction Service",
+          "category": "BuildFromScratch",
+          "difficulty": "Intermediate",
+          "instructionsMarkdown": "Implement a `CheckoutService` using `BeginTransactionAsync()` that validates stock, decrements `Product.StockQuantity`, inserts an `Order`, and rolls back cleanly if any line item has insufficient stock.",
+          "starterCode": "// Implement CheckoutAsync(Guid userId, List<OrderLineDto> lines, CancellationToken ct)\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Transactions & Service Design",
+        "description": "Verify your understanding of Transactions, Data Integrity & Practical Service Architecture",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What does the 'A' (Atomicity) in ACID guarantee?",
+            "explanationMarkdown": "Atomicity ensures every operation inside the transaction either commits completely together or rolls back completely together.",
+            "options": [
+              {
+                "label": "All operations in a transaction succeed together or roll back together",
+                "isCorrect": true
+              },
+              {
+                "label": "All requests run asynchronously on background threads",
+                "isCorrect": false
+              },
+              {
+                "label": "Passwords are encrypted with AES",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why should you avoid making slow external HTTP calls while holding an open PostgreSQL transaction?",
+            "explanationMarkdown": "Open transactions hold locks and occupy scarce database connections while waiting on network I/O, causing timeouts and contention.",
+            "options": [
+              {
+                "label": "It holds database locks and ties up connection pool slots during slow network I/O",
+                "isCorrect": true
+              },
+              {
+                "label": "HttpClient cannot run inside async methods",
+                "isCorrect": false
+              },
+              {
+                "label": "PostgreSQL automatically closes HTTP sockets",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s5-m05-t01",
+      "moduleKey": "s5-m05",
+      "title": "Unit & Integration Testing with xUnit and WebApplicationFactory",
+      "description": "Write fast xUnit unit tests for pure domain logic and realistic HTTP integration tests with `WebApplicationFactory<Program>` so you can refactor confidently without breaking users.",
+      "difficulty": "Intermediate",
+      "tier": "Applied",
+      "estimatedMinutes": 40,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Write clear Arrange-Act-Assert unit tests using xUnit `[Fact]` and `[Theory]` + `[InlineData]`",
+        "Write end-to-end HTTP integration tests with `WebApplicationFactory<Program>` verifying real routing, JWT auth, validation, and database persistence",
+        "Keep tests isolated, deterministic, and independent of production databases"
+      ],
+      "revisionSummaryMarkdown": "Unit tests verify pure C# business rules in milliseconds (`[Fact]`, `[Theory]`). Integration tests boot your real ASP.NET Core pipeline via `WebApplicationFactory<Program>` with a disposable test database to verify HTTP status codes, JWT authorization, and cross-user isolation end-to-end.",
+      "lessons": [
+        {
+          "title": "Automated Testing That Catches Real Backend Bugs",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Write fast xUnit unit tests for pure domain logic and realistic HTTP integration tests with `WebApplicationFactory<Program>` so you can refactor confidently without breaking users.",
+          "estimatedMinutes": 40,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Manual Clicking in Swagger Breaks Down Fast",
+              "contentMarkdown": "Clicking 3 endpoints in Swagger takes 30 seconds today—but when your API has 45 endpoints, authorization rules, and edge cases, manual testing misses regressions every time you refactor. Automated **unit + integration tests** verify your entire backend in 2 seconds with `dotnet test`."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "xUnit Unit Test (`[Theory]`) + `WebApplicationFactory` Integration Test",
+              "contentMarkdown": "Combine fast pure unit tests for domain logic with real HTTP tests for controllers and security boundaries:",
+              "codeSnippet": "using System.Net;\nusing Microsoft.AspNetCore.Mvc.Testing;\nusing Xunit;\n\npublic class PricingUnitTests\n{\n    [Theory]\n    [InlineData(100, 10, 90)]\n    [InlineData(50, 0, 50)]\n    public void ApplyDiscount_CalculatesExpectedTotal(decimal price, decimal percent, decimal expected)\n    {\n        // Arrange & Act\n        decimal actual = price - (price * percent / 100m);\n        // Assert\n        Assert.Equal(expected, actual);\n    }\n}\n\npublic class ApiSecurityIntegrationTests(WebApplicationFactory<Program> factory)\n    : IClassFixture<WebApplicationFactory<Program>>\n{\n    [Fact]\n    public async Task ProtectedEndpoint_WithoutToken_Returns401Unauthorized()\n    {\n        using HttpClient client = factory.CreateClient();\n        HttpResponseMessage response = await client.GetAsync(\"/api/v1/courses\");\n        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);\n    }\n}",
+              "codeLanguage": "csharp",
+              "expectedOutput": "Passed! - Failed: 0, Passed: 3, Skipped: 0"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "What Makes a Test Valuable vs Useless",
+              "contentMarkdown": "- **Test behavior, not private implementation**: Assert HTTP status codes, saved database state, and returned DTO fields—not that an internal mock method was called exactly once.\n- **Always test security boundaries**: Register two users (`Alice` and `Bob`) in your integration test and assert that `Bob` gets `404` when trying to read or delete `Alice`'s resource!\n- **Never point tests at your production Neon database**: Always use a dedicated disposable test database (isolated SQLite in-memory / local Postgres test container / Testcontainers)."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Testing Vocabulary",
+              "contentMarkdown": "- **AAA Pattern**: **Arrange** inputs/state -> **Act** invoke code -> **Assert** verify outcome.\n- **`[Fact]` vs `[Theory]`**: `[Fact]` is a single test case; `[Theory]` runs the same test across multiple `[InlineData]` rows.\n- **`WebApplicationFactory<Program>`**: ASP.NET Core test host that boots your real `Program.cs` middleware, DI, routing, and controllers in memory for fast HTTP testing."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Testing Traps",
+              "contentMarkdown": "- **Using EF Core's legacy `UseInMemoryDatabase`**: It does NOT enforce foreign keys, unique indexes, or SQL relational behavior! Prefer a real relational provider (PostgreSQL test DB or SQLite relational mode).\n- **Sharing mutable state between tests**: Each test should create its own user/data so tests pass in any order."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Run & Inspect DAYRO Academy's Real Test Suite",
+              "contentMarkdown": "In the DevPath repo root, run:\n```bash\ndotnet test -c Release\n```\nOpen `tests/DevPath.Tests/DevPathApiIntegrationTests.cs` and notice how it tests registration, answer-key secrecy, mastery gating, and cross-user isolation end-to-end!"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Choosing Unit vs Integration Tests",
+              "contentMarkdown": "Think about which bugs only appear when the full HTTP + Middleware + EF Core stack runs together.",
+              "interactivePayload": {
+                "prompt": "You want to verify that `UseAuthentication()` runs before `UseAuthorization()` and that User B receives `404` when requesting User A's private course via HTTP. Which test type genuinely verifies this?",
+                "options": [
+                  "A unit test calling the controller method directly in C# (bypassing HTTP and middleware)",
+                  "An integration test using `WebApplicationFactory<Program>` sending real HTTP requests with Bearer tokens",
+                  "A comment in `Program.cs`",
+                  "Checking `dotnet build` succeeds"
+                ],
+                "correctIndex": 1,
+                "hint": "Calling a controller method directly in C# skips Kestrel routing, `[Authorize]` middleware, JSON model binding, and JWT validation.",
+                "explanation": "`WebApplicationFactory<Program>` boots the real ASP.NET Core middleware pipeline, routing, JWT validation, and database queries—catching wiring and authorization bugs that pure controller unit tests miss."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Microsoft Learn — Integration Tests in ASP.NET Core",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide to WebApplicationFactory<Program> and replacing services for isolated test runs.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Write 4 xUnit Tests for Your Notes API",
+          "category": "WriteAutomatedTests",
+          "difficulty": "Intermediate",
+          "instructionsMarkdown": "Create a `Notes.Tests` xUnit project and write:\n1. Two `[Theory]` unit tests for note validation/formatting.\n2. An integration test verifying `GET /api/v1/notes` without a JWT returns `401`.\n3. An integration test registering Alice & Bob and asserting Bob receives `404` when trying to delete Alice's note.",
+          "starterCode": "// dotnet new xunit -n Notes.Tests -o tests/Notes.Tests\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Unit & Integration Testing",
+        "description": "Verify your understanding of Unit & Integration Testing with xUnit and WebApplicationFactory",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What does `[Theory]` with `[InlineData(...)]` do in xUnit?",
+            "explanationMarkdown": "It executes one parameterized test method multiple times with different input/expected data sets.",
+            "options": [
+              {
+                "label": "Runs the same test logic across multiple parameterized input sets",
+                "isCorrect": true
+              },
+              {
+                "label": "Skips the test unless running in Production",
+                "isCorrect": false
+              },
+              {
+                "label": "Creates a new PostgreSQL server per test",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why is EF Core's non-relational `UseInMemoryDatabase` discouraged for testing database constraints?",
+            "explanationMarkdown": "It does not enforce SQL foreign keys, unique constraints, or relational transaction behavior.",
+            "options": [
+              {
+                "label": "It does not enforce foreign keys, unique constraints, or real relational SQL behavior",
+                "isCorrect": true
+              },
+              {
+                "label": "It requires PostgreSQL 17 installed locally",
+                "isCorrect": false
+              },
+              {
+                "label": "It cannot store GUID primary keys",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s5-m06-t01",
+      "moduleKey": "s5-m06",
+      "title": "Backend Security (OWASP API), Database Debugging & Performance",
+      "description": "Defend backend APIs against OWASP Top 10 risks (BOLA/IDOR, SQL injection, excessive data exposure), debug real EF Core `DbUpdateException` failures, and diagnose slow queries.",
+      "difficulty": "Intermediate",
+      "tier": "Applied",
+      "estimatedMinutes": 40,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Prevent the top backend vulnerabilities: BOLA/IDOR, SQL injection, over-posting, and excessive data exposure (answer-key leaks)",
+        "Diagnose `DbUpdateException` inner Postgres error codes (`23505` unique violation, `23503` foreign key violation)",
+        "Profile slow API endpoints systematically by inspecting EF Core SQL logs and PostgreSQL `EXPLAIN ANALYZE`"
+      ],
+      "revisionSummaryMarkdown": "Never concatenate user input into raw SQL (`FromSqlInterpolated` parameterizes safely). Always filter every query AND foreign key reference by `UserId == User.GetUserId()`. Never return answer keys, password hashes, or internal fields in DTOs. Debug `DbUpdateException` by inspecting `InnerException` Postgres SQLSTATE codes (`23505`, `23503`).",
+      "lessons": [
+        {
+          "title": "Securing, Debugging & Profiling Real .NET + PostgreSQL Backends",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Defend backend APIs against OWASP Top 10 risks (BOLA/IDOR, SQL injection, excessive data exposure), debug real EF Core `DbUpdateException` failures, and diagnose slow queries.",
+          "estimatedMinutes": 40,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Thinking Like Both an Attacker and a Performance Detective",
+              "contentMarkdown": "Shipping a backend that works on the happy path is only half the job. In production, curious or malicious callers send tampered IDs and invalid payloads, database constraints reject bad writes, and slow queries bottleneck under load. Knowing how to harden and diagnose your backend separates hobby projects from production software."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Parameterized SQL vs SQL Injection & Handling Postgres Error Codes",
+              "contentMarkdown": "Notice how `FromSqlInterpolated` turns `{term}` into a safe SQL parameter `$1`, whereas `FromSqlRaw($\"...\")` is an instant SQL injection vulnerability:",
+              "codeSnippet": "using Microsoft.EntityFrameworkCore;\nusing Npgsql;\n\n// SAFE: LINQ and FromSqlInterpolated ALWAYS send parameters separately from SQL syntax\nvar safe = await db.Courses\n    .AsNoTracking()\n    .Where(c => c.UserId == userId && EF.Functions.ILike(c.Title, $\"%{search}%\"))\n    .ToListAsync(ct);\n\n// DANGEROUS — NEVER DO THIS:\n// db.Courses.FromSqlRaw($\"SELECT * FROM courses WHERE title = '{search}'\"); // SQL Injection!\n\n// Handling Postgres unique constraint violations cleanly -> 409 Conflict\ntry\n{\n    await db.SaveChangesAsync(ct);\n}\ncatch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })\n{\n    throw new InvalidOperationException(\"A record with this unique value already exists.\");\n}",
+              "codeLanguage": "csharp",
+              "expectedOutput": "Safe parameterized query; duplicate unique key returns clean 409 Conflict instead of generic 500."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Your 4-Point Backend Security & Performance Checklist",
+              "contentMarkdown": "1. **BOLA / IDOR (OWASP API1)**: Every `GET`/`PUT`/`DELETE` AND every foreign-key attachment (`POST /modules/{moduleId}/topics`) must verify ownership (`UserId == User.GetUserId()`).\n2. **Broken Object Property Level Auth (OWASP API3)**: Use strict Request DTOs (stop over-posting) and strict Response DTOs (never return `PasswordHash`, `IsCorrect` answer keys before submission, or internal fields).\n3. **SQL Injection**: Use EF Core LINQ or parameterized SQL exclusively—never string-concatenate untrusted input into SQL.\n4. **Systematic Performance Triage**: Measure first (check `ElapsedMs` in logs -> inspect generated SQL -> check for N+1 loops -> run `EXPLAIN ANALYZE` -> add missing index or `.AsNoTracking()` + `.Select()`)."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Security & Debugging Mistakes",
+              "contentMarkdown": "- **Catching `DbUpdateException` and looking only at `ex.Message`**: EF Core's outer message just says *'An error occurred while saving the entity changes.'* The real Postgres reason (`23505` duplicate key, `23503` FK violation, `22001` string too long) is always in **`ex.InnerException`**!\n- **Hiding secrets only in the frontend UI**: If the JSON response still sends `{ \"correctIndex\": 2 }`, any learner opening DevTools Network tab sees the answer immediately."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Audit an Endpoint for 3 Security Bugs",
+              "contentMarkdown": "Inspect this buggy endpoint:\n```csharp\n[HttpPost(\"transfer\")]\npublic async Task<IActionResult> Transfer([FromBody] TransferDto dto)\n{\n    var acct = await db.Accounts.FromSqlRaw($\"SELECT * FROM accounts WHERE id = '{dto.FromId}'\").FirstAsync();\n    acct.Balance -= dto.Amount;\n    await db.SaveChangesAsync();\n    return Ok(acct);\n}\n```\nSpot all 4 flaws: (1) Missing `[Authorize]` / ownership check `acct.UserId == User.GetUserId()`, (2) SQL Injection via `FromSqlRaw($\"...\")`, (3) Missing `dto.Amount > 0` & sufficient-balance check, (4) Returning raw entity `acct` instead of a DTO."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Debugging `DbUpdateException`",
+              "contentMarkdown": "Recall where EF Core places the underlying PostgreSQL constraint error.",
+              "interactivePayload": {
+                "prompt": "Your `await db.SaveChangesAsync()` throws `DbUpdateException` whose top-level message only says 'An error occurred while saving the entity changes.' Where do you find the exact PostgreSQL error (such as unique constraint violation `23505` or FK violation `23503`)?",
+                "options": [
+                  "Inside `ex.InnerException` (specifically `PostgresException.SqlState` and `MessageText`)",
+                  "In `Program.cs`",
+                  "In browser localStorage",
+                  "EF Core discards the PostgreSQL error completely"
+                ],
+                "correctIndex": 0,
+                "hint": "EF Core wraps provider-specific exceptions inside an outer `DbUpdateException` wrapper. Which property of an exception holds the wrapped original error?",
+                "explanation": "Always inspect `ex.InnerException` (e.g., `PostgresException` with SqlState 23505 or 23503) to identify the exact violated constraint or column."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "OWASP API Security Top 10",
+          "provider": "OWASP",
+          "url": "https://owasp.org/API-Security/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Authoritative industry catalog of the top real-world backend API vulnerabilities and defenses.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Security & Performance Audit Checklist on Your API",
+          "category": "DebugExisting",
+          "difficulty": "Intermediate",
+          "instructionsMarkdown": "Audit every controller in your Notes API (or a sample backend) and fix any gaps:\n1. Verify zero raw entity responses.\n2. Verify every single route filters by `User.GetUserId()`.\n3. Map Postgres `23505` unique violation to `409 Conflict`.\n4. Confirm read endpoints use `.AsNoTracking()` and log slow queries.",
+          "starterCode": "// Record the vulnerabilities/bottlenecks found and the exact fixes you verified.\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Backend Security & Database Debugging",
+        "description": "Verify your understanding of Backend Security (OWASP API), Database Debugging & Performance",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Which EF Core raw SQL method safely converts interpolated C# variables into parameterized SQL (`$1`, `$2`)?",
+            "explanationMarkdown": "`FromSqlInterpolated` / `FromSql` converts interpolated expressions into parameterized `DbParameter` values, preventing SQL injection (unlike `FromSqlRaw($\"...\")`).",
+            "options": [
+              {
+                "label": "FromSqlInterpolated($\"SELECT ... WHERE id = {id}\")",
+                "isCorrect": true
+              },
+              {
+                "label": "FromSqlRaw($\"SELECT ... WHERE id = '{id}'\")",
+                "isCorrect": false
+              },
+              {
+                "label": "String.Format inside ExecuteSqlRaw",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What is OWASP API1: Broken Object Level Authorization (BOLA / IDOR)?",
+            "explanationMarkdown": "Allowing an authenticated user to access or mutate another user's record simply by changing an object ID in the request URL or body.",
+            "options": [
+              {
+                "label": "Letting an authenticated user access or modify another user's object by guessing/passing its ID",
+                "isCorrect": true
+              },
+              {
+                "label": "Using JSON instead of XML",
+                "isCorrect": false
+              },
+              {
+                "label": "Forgetting to compress CSS files",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

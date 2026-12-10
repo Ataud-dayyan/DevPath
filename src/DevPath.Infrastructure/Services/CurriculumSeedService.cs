@@ -14,13 +14,87 @@ public class CurriculumSeedService(DevPathDbContext db)
         if (await db.LearningPaths.AnyAsync(p => p.UserId == userId, ct))
             return;
 
+        await SeedPathPackForUserAsync(userId, contentSeedDirectory, ct);
+    }
+
+    /// <summary>
+    /// Safely adds the redesigned 6-stage learning path (if absent) or populates genuinely empty seeded modules
+    /// for an existing user without modifying, duplicating, or deleting any existing courses, topics, progress,
+    /// custom lessons, or completed assessments.
+    /// </summary>
+    public async Task<int> SyncMissingStarterTopicsForUserAsync(Guid userId, string contentSeedDirectory, CancellationToken ct = default)
+    {
+        var pathFile = Path.Combine(contentSeedDirectory, "learning-path-csharp-backend.json");
+        if (!File.Exists(pathFile)) return 0;
+
+        var pack = JsonSerializer.Deserialize<SeedLearningPathPack>(
+            await File.ReadAllTextAsync(pathFile, ct), JsonHelpers.DefaultOptions);
+        if (pack is null) return 0;
+
+        // If the user doesn't yet have the redesigned learning path title (e.g., existing Neon user from earlier curriculum),
+        // add it cleanly alongside their existing paths/courses without touching any existing rows!
+        var hasRedesignedPath = await db.LearningPaths.AnyAsync(
+            p => p.UserId == userId && p.Title == pack.LearningPath.Title, ct);
+
+        if (!hasRedesignedPath)
+        {
+            return await SeedPathPackForUserAsync(userId, contentSeedDirectory, ct);
+        }
+
+        // Otherwise, only populate genuinely empty modules (targetModule.Topics.Count == 0)
+        var moduleKeyMeta = new Dictionary<string, (string CourseTitle, string ModuleTitle)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in pack.Courses)
+            foreach (var m in c.Modules)
+                moduleKeyMeta[m.Key] = (c.Title, m.Title);
+
+        var userModules = await db.Modules
+            .Include(m => m.Course)
+            .Include(m => m.Topics)
+            .Where(m => m.Course.UserId == userId)
+            .ToListAsync(ct);
+
+        var richFiles = Directory.Exists(contentSeedDirectory)
+            ? Directory.GetFiles(contentSeedDirectory, "stage-*.json").OrderBy(f => f).ToList()
+            : new List<string>();
+
+        int addedTopics = 0;
+        foreach (var file in richFiles)
+        {
+            var richPack = JsonSerializer.Deserialize<RichContentPack>(
+                await File.ReadAllTextAsync(file, ct), JsonHelpers.DefaultOptions);
+            if (richPack?.Topics is null) continue;
+
+            foreach (var t in richPack.Topics)
+            {
+                if (!moduleKeyMeta.TryGetValue(t.ModuleKey, out var meta)) continue;
+                var targetModule = userModules.FirstOrDefault(m =>
+                    string.Equals(m.Course.Title, meta.CourseTitle, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(m.Title, meta.ModuleTitle, StringComparison.OrdinalIgnoreCase));
+
+                if (targetModule is null || targetModule.Topics.Count > 0)
+                    continue;
+
+                var topic = AddRichTopicEntities(targetModule, t);
+                targetModule.Topics.Add(topic);
+                addedTopics++;
+            }
+        }
+
+        if (addedTopics > 0)
+            await db.SaveChangesAsync(ct);
+
+        return addedTopics;
+    }
+
+    private async Task<int> SeedPathPackForUserAsync(Guid userId, string contentSeedDirectory, CancellationToken ct)
+    {
         var pathFile = Path.Combine(contentSeedDirectory, "learning-path-csharp-backend.json");
         if (!File.Exists(pathFile))
-            return;
+            return 0;
 
         var json = await File.ReadAllTextAsync(pathFile, ct);
         var pack = JsonSerializer.Deserialize<SeedLearningPathPack>(json, JsonHelpers.DefaultOptions);
-        if (pack is null) return;
+        if (pack is null) return 0;
 
         // 1. Ensure shared taxonomy categories
         var existingCats = await db.Categories.ToDictionaryAsync(c => c.Slug, ct);
@@ -50,7 +124,7 @@ public class CurriculumSeedService(DevPathDbContext db)
         }
         await db.SaveChangesAsync(ct);
 
-        // 3. Create editable Learning Path for this user
+        // 3. Create editable Learning Path
         var learningPath = new LearningPath
         {
             UserId = userId,
@@ -62,7 +136,7 @@ public class CurriculumSeedService(DevPathDbContext db)
         };
         db.LearningPaths.Add(learningPath);
 
-        // 4. Create all 8 Courses & 125 Modules from JSON
+        // 4. Create Stage Courses & Modules
         var courseByKey = new Dictionary<string, Course>(StringComparer.OrdinalIgnoreCase);
         var moduleByKey = new Dictionary<string, Module>(StringComparer.OrdinalIgnoreCase);
 
@@ -114,10 +188,9 @@ public class CurriculumSeedService(DevPathDbContext db)
                 moduleByKey[m.Key] = module;
             }
         }
-
         await db.SaveChangesAsync(ct);
 
-        // 5. Link Courses into the Learning Path with prerequisites and ordering
+        // 5. Link Courses into Learning Path
         foreach (var c in pack.Courses)
         {
             var course = courseByKey[c.Key];
@@ -139,13 +212,14 @@ public class CurriculumSeedService(DevPathDbContext db)
         }
         await db.SaveChangesAsync(ct);
 
-        // 6. Load all rich educational content packs (rich-lessons-*.json)
+        // 6. Load all stage teaching packs (stage-*.json)
         var richFiles = Directory.Exists(contentSeedDirectory)
-            ? Directory.GetFiles(contentSeedDirectory, "rich-lessons-*.json").OrderBy(f => f).ToList()
+            ? Directory.GetFiles(contentSeedDirectory, "stage-*.json").OrderBy(f => f).ToList()
             : new List<string>();
 
         var topicByKey = new Dictionary<string, Topic>(StringComparer.OrdinalIgnoreCase);
         var pendingPrereqs = new List<(string TopicKey, List<string> PrereqKeys)>();
+        int addedTopics = 0;
 
         foreach (var file in richFiles)
         {
@@ -157,147 +231,14 @@ public class CurriculumSeedService(DevPathDbContext db)
             {
                 if (!moduleByKey.TryGetValue(t.ModuleKey, out var module)) continue;
 
-                var topic = new Topic
-                {
-                    ModuleId = module.Id,
-                    Title = t.Title,
-                    Description = t.Description,
-                    LearningObjectivesJson = JsonHelpers.Serialize(t.LearningObjectives),
-                    Difficulty = ParseEnum(t.Difficulty, DifficultyLevel.Beginner),
-                    EstimatedMinutes = t.EstimatedMinutes,
-                    SortOrder = t.SortOrder,
-                    IsRequired = t.IsRequired,
-                    RevisionSummaryMarkdown = t.RevisionSummaryMarkdown
-                };
-                db.Topics.Add(topic);
+                var topic = AddRichTopicEntities(module, t);
                 topicByKey[t.Key] = topic;
+                addedTopics++;
 
                 if (t.PrerequisiteTopicKeys is { Count: > 0 })
                     pendingPrereqs.Add((t.Key, t.PrerequisiteTopicKeys));
-
-                int lessonOrder = 1;
-                foreach (var l in t.Lessons)
-                {
-                    var lesson = new Lesson
-                    {
-                        Topic = topic,
-                        Title = l.Title,
-                        LessonType = ParseEnum(l.LessonType, LessonType.ConceptualExplanation),
-                        Summary = l.Summary,
-                        SortOrder = lessonOrder++,
-                        EstimatedMinutes = l.EstimatedMinutes,
-                        ExternalUrl = l.ExternalUrl ?? string.Empty
-                    };
-                    db.Lessons.Add(lesson);
-
-                    int secOrder = 1;
-                    foreach (var s in l.Sections)
-                    {
-                        db.LessonSections.Add(new LessonSection
-                        {
-                            Lesson = lesson,
-                            SortOrder = secOrder++,
-                            SectionType = ParseEnum(s.SectionType, LessonSectionType.Explanation),
-                            Title = s.Title,
-                            ContentMarkdown = s.ContentMarkdown ?? string.Empty,
-                            CodeSnippet = s.CodeSnippet ?? string.Empty,
-                            CodeLanguage = string.IsNullOrWhiteSpace(s.CodeLanguage) ? "csharp" : s.CodeLanguage,
-                            ExpectedOutput = s.ExpectedOutput ?? string.Empty,
-                            DiagramMermaid = s.DiagramMermaid ?? string.Empty,
-                            InteractivePayloadJson = s.InteractivePayload is not null
-                                ? JsonHelpers.Serialize(s.InteractivePayload)
-                                : string.Empty
-                        });
-                    }
-                }
-
-                foreach (var r in t.Resources)
-                {
-                    db.LearningResources.Add(new LearningResource
-                    {
-                        Topic = topic,
-                        Title = r.Title,
-                        Provider = r.Provider,
-                        Url = r.Url,
-                        ResourceType = r.ResourceType,
-                        RecommendationReason = r.RecommendationReason,
-                        IsRequired = r.IsRequired
-                    });
-                }
-
-                foreach (var ex in t.CodingExercises)
-                {
-                    db.CodingExercises.Add(new CodingExercise
-                    {
-                        Topic = topic,
-                        Title = ex.Title,
-                        Category = ParseEnum(ex.Category, CodingExerciseCategory.BuildFromScratch),
-                        Difficulty = ParseEnum(ex.Difficulty, DifficultyLevel.Beginner),
-                        InstructionsMarkdown = ex.InstructionsMarkdown,
-                        StarterCode = ex.StarterCode ?? string.Empty,
-                        CodeLanguage = string.IsNullOrWhiteSpace(ex.CodeLanguage) ? "csharp" : ex.CodeLanguage,
-                        AcceptanceCriteriaJson = JsonHelpers.Serialize(ex.AcceptanceCriteria),
-                        IsIndependentChallenge = ex.IsIndependentChallenge
-                    });
-                }
-
-                if (t.Assessment is not null)
-                {
-                    var assessment = new Assessment
-                    {
-                        CourseId = module.CourseId,
-                        Topic = topic,
-                        Title = t.Assessment.Title,
-                        Description = t.Assessment.Description,
-                        PassingScorePercent = t.Assessment.PassingScorePercent,
-                        TimeLimitMinutes = t.Assessment.TimeLimitMinutes,
-                        QuestionCountToDraw = t.Assessment.QuestionCountToDraw,
-                        RandomizeQuestions = t.Assessment.RandomizeQuestions
-                    };
-                    db.Assessments.Add(assessment);
-
-                    foreach (var q in t.Assessment.Questions)
-                    {
-                        var qType = ParseEnum(q.QuestionType, QuestionType.MultipleChoice);
-                        var isManual = q.RequiresManualGrading ?? qType is
-                            QuestionType.PracticalCodingChallenge or
-                            QuestionType.WrittenExplanation or
-                            QuestionType.ScenarioBased or
-                            QuestionType.DebuggingExercise or
-                            QuestionType.CodeCorrection;
-
-                        var question = new Question
-                        {
-                            Assessment = assessment,
-                            Topic = topic,
-                            QuestionType = qType,
-                            PromptMarkdown = q.PromptMarkdown,
-                            CodeSnippet = q.CodeSnippet ?? string.Empty,
-                            CodeLanguage = string.IsNullOrWhiteSpace(q.CodeLanguage) ? "csharp" : q.CodeLanguage,
-                            ReferenceAnswer = q.ReferenceAnswer ?? string.Empty,
-                            ExplanationMarkdown = q.ExplanationMarkdown ?? string.Empty,
-                            Difficulty = ParseEnum(q.Difficulty, DifficultyLevel.Beginner),
-                            Points = q.Points > 0 ? q.Points : 1.0,
-                            RequiresManualGrading = isManual
-                        };
-                        db.Questions.Add(question);
-
-                        int optOrder = 1;
-                        foreach (var opt in q.Options)
-                        {
-                            db.QuestionOptions.Add(new QuestionOption
-                            {
-                                Question = question,
-                                Label = opt.Label,
-                                IsCorrect = opt.IsCorrect,
-                                SortOrder = optOrder++
-                            });
-                        }
-                    }
-                }
             }
         }
-
         await db.SaveChangesAsync(ct);
 
         // 7. Wire topic prerequisites
@@ -314,213 +255,224 @@ public class CurriculumSeedService(DevPathDbContext db)
                 });
             }
         }
-        await db.SaveChangesAsync(ct);
-    }
 
-    /// <summary>
-    /// Safely populates newly authored seed topics into empty matching modules for an existing user
-    /// without modifying or duplicating any existing user topics, progress, or edits.
-    /// </summary>
-    public async Task<int> SyncMissingStarterTopicsForUserAsync(Guid userId, string contentSeedDirectory, CancellationToken ct = default)
-    {
-        var pathFile = Path.Combine(contentSeedDirectory, "learning-path-csharp-backend.json");
-        if (!File.Exists(pathFile)) return 0;
-
-        var pack = JsonSerializer.Deserialize<SeedLearningPathPack>(
-            await File.ReadAllTextAsync(pathFile, ct), JsonHelpers.DefaultOptions);
-        if (pack is null) return 0;
-
-        // Map moduleKey -> (courseTitle, moduleTitle)
-        var moduleKeyMeta = new Dictionary<string, (string CourseTitle, string ModuleTitle)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var c in pack.Courses)
-            foreach (var m in c.Modules)
-                moduleKeyMeta[m.Key] = (c.Title, m.Title);
-
-        var userModules = await db.Modules
-            .Include(m => m.Course)
-            .Include(m => m.Topics)
-            .Where(m => m.Course.UserId == userId)
-            .ToListAsync(ct);
-
-        var richFiles = Directory.Exists(contentSeedDirectory)
-            ? Directory.GetFiles(contentSeedDirectory, "rich-lessons-*.json").OrderBy(f => f).ToList()
-            : new List<string>();
-
-        int addedTopics = 0;
-        foreach (var file in richFiles)
+        // 8. Seed cross-stage Placement Diagnostic Assessment (if configured)
+        if (pack.PlacementDiagnostic is not null && courseByKey.Values.FirstOrDefault() is { } firstCourse)
         {
-            var richPack = JsonSerializer.Deserialize<RichContentPack>(
-                await File.ReadAllTextAsync(file, ct), JsonHelpers.DefaultOptions);
-            if (richPack?.Topics is null) continue;
-
-            foreach (var t in richPack.Topics)
+            var diag = new Assessment
             {
-                if (!moduleKeyMeta.TryGetValue(t.ModuleKey, out var meta)) continue;
-                var targetModule = userModules.FirstOrDefault(m =>
-                    string.Equals(m.Course.Title, meta.CourseTitle, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(m.Title, meta.ModuleTitle, StringComparison.OrdinalIgnoreCase));
+                CourseId = firstCourse.Id,
+                TopicId = null,
+                Title = pack.PlacementDiagnostic.Title,
+                Description = pack.PlacementDiagnostic.Description,
+                PassingScorePercent = pack.PlacementDiagnostic.PassingScorePercent,
+                TimeLimitMinutes = pack.PlacementDiagnostic.TimeLimitMinutes,
+                RandomizeQuestions = false,
+                IsDiagnosticPlacement = true
+            };
+            db.Assessments.Add(diag);
 
-                if (targetModule is null) continue;
-                // Strictly populate ONLY empty modules so renamed/customized modules, existing progress,
-                // custom lessons, and completed assessments can NEVER be duplicated or overwritten.
-                if (targetModule.Topics.Count > 0)
+            foreach (var q in pack.PlacementDiagnostic.Questions)
+            {
+                if (string.IsNullOrWhiteSpace(q.TopicKey) || !topicByKey.TryGetValue(q.TopicKey, out var linkedTopic))
                     continue;
 
-                var topic = new Topic
+                var question = new Question
                 {
-                    ModuleId = targetModule.Id,
-                    Title = t.Title,
-                    Description = t.Description,
-                    LearningObjectivesJson = JsonHelpers.Serialize(t.LearningObjectives),
-                    Difficulty = ParseEnum(t.Difficulty, DifficultyLevel.Beginner),
-                    EstimatedMinutes = t.EstimatedMinutes,
-                    SortOrder = t.SortOrder,
-                    IsRequired = t.IsRequired,
-                    RevisionSummaryMarkdown = t.RevisionSummaryMarkdown
+                    Assessment = diag,
+                    TopicId = linkedTopic.Id,
+                    QuestionType = ParseEnum(q.QuestionType, QuestionType.MultipleChoice),
+                    PromptMarkdown = q.PromptMarkdown,
+                    CodeSnippet = q.CodeSnippet ?? string.Empty,
+                    CodeLanguage = string.IsNullOrWhiteSpace(q.CodeLanguage) ? "csharp" : q.CodeLanguage,
+                    ReferenceAnswer = q.ReferenceAnswer ?? string.Empty,
+                    ExplanationMarkdown = q.ExplanationMarkdown ?? string.Empty,
+                    Difficulty = ParseEnum(q.Difficulty, DifficultyLevel.Beginner),
+                    Points = q.Points > 0 ? q.Points : 1.0,
+                    RequiresManualGrading = false
                 };
-                db.Topics.Add(topic);
-                targetModule.Topics.Add(topic);
-                addedTopics++;
+                db.Questions.Add(question);
 
-                int lessonOrder = 1;
-                foreach (var l in t.Lessons)
+                int optOrder = 1;
+                foreach (var opt in q.Options)
                 {
-                    var lesson = new Lesson
+                    db.QuestionOptions.Add(new QuestionOption
                     {
-                        Topic = topic,
-                        Title = l.Title,
-                        LessonType = ParseEnum(l.LessonType, LessonType.ConceptualExplanation),
-                        Summary = l.Summary,
-                        SortOrder = lessonOrder++,
-                        EstimatedMinutes = l.EstimatedMinutes,
-                        ExternalUrl = l.ExternalUrl ?? string.Empty
-                    };
-                    db.Lessons.Add(lesson);
-
-                    int secOrder = 1;
-                    foreach (var s in l.Sections)
-                    {
-                        db.LessonSections.Add(new LessonSection
-                        {
-                            Lesson = lesson,
-                            SortOrder = secOrder++,
-                            SectionType = ParseEnum(s.SectionType, LessonSectionType.Explanation),
-                            Title = s.Title,
-                            ContentMarkdown = s.ContentMarkdown ?? string.Empty,
-                            CodeSnippet = s.CodeSnippet ?? string.Empty,
-                            CodeLanguage = string.IsNullOrWhiteSpace(s.CodeLanguage) ? "csharp" : s.CodeLanguage,
-                            ExpectedOutput = s.ExpectedOutput ?? string.Empty,
-                            DiagramMermaid = s.DiagramMermaid ?? string.Empty,
-                            InteractivePayloadJson = s.InteractivePayload is not null
-                                ? JsonHelpers.Serialize(s.InteractivePayload)
-                                : string.Empty
-                        });
-                    }
-                }
-
-                foreach (var r in t.Resources)
-                {
-                    db.LearningResources.Add(new LearningResource
-                    {
-                        Topic = topic,
-                        Title = r.Title,
-                        Provider = r.Provider,
-                        Url = r.Url,
-                        ResourceType = r.ResourceType,
-                        RecommendationReason = r.RecommendationReason,
-                        IsRequired = r.IsRequired
+                        Question = question,
+                        Label = opt.Label,
+                        IsCorrect = opt.IsCorrect,
+                        SortOrder = optOrder++
                     });
-                }
-
-                foreach (var ex in t.CodingExercises)
-                {
-                    db.CodingExercises.Add(new CodingExercise
-                    {
-                        Topic = topic,
-                        Title = ex.Title,
-                        Category = ParseEnum(ex.Category, CodingExerciseCategory.BuildFromScratch),
-                        Difficulty = ParseEnum(ex.Difficulty, DifficultyLevel.Beginner),
-                        InstructionsMarkdown = ex.InstructionsMarkdown,
-                        StarterCode = ex.StarterCode ?? string.Empty,
-                        CodeLanguage = string.IsNullOrWhiteSpace(ex.CodeLanguage) ? "csharp" : ex.CodeLanguage,
-                        AcceptanceCriteriaJson = JsonHelpers.Serialize(ex.AcceptanceCriteria),
-                        IsIndependentChallenge = ex.IsIndependentChallenge
-                    });
-                }
-
-                if (t.Assessment is not null)
-                {
-                    var assessment = new Assessment
-                    {
-                        CourseId = targetModule.CourseId,
-                        Topic = topic,
-                        Title = t.Assessment.Title,
-                        Description = t.Assessment.Description,
-                        PassingScorePercent = t.Assessment.PassingScorePercent,
-                        TimeLimitMinutes = t.Assessment.TimeLimitMinutes,
-                        QuestionCountToDraw = t.Assessment.QuestionCountToDraw,
-                        RandomizeQuestions = t.Assessment.RandomizeQuestions
-                    };
-                    db.Assessments.Add(assessment);
-
-                    foreach (var q in t.Assessment.Questions)
-                    {
-                        var qType = ParseEnum(q.QuestionType, QuestionType.MultipleChoice);
-                        var isManual = q.RequiresManualGrading ?? qType is
-                            QuestionType.PracticalCodingChallenge or
-                            QuestionType.WrittenExplanation or
-                            QuestionType.ScenarioBased or
-                            QuestionType.DebuggingExercise or
-                            QuestionType.CodeCorrection;
-
-                        var question = new Question
-                        {
-                            Assessment = assessment,
-                            Topic = topic,
-                            QuestionType = qType,
-                            PromptMarkdown = q.PromptMarkdown,
-                            CodeSnippet = q.CodeSnippet ?? string.Empty,
-                            CodeLanguage = string.IsNullOrWhiteSpace(q.CodeLanguage) ? "csharp" : q.CodeLanguage,
-                            ReferenceAnswer = q.ReferenceAnswer ?? string.Empty,
-                            ExplanationMarkdown = q.ExplanationMarkdown ?? string.Empty,
-                            Difficulty = ParseEnum(q.Difficulty, DifficultyLevel.Beginner),
-                            Points = q.Points > 0 ? q.Points : 1.0,
-                            RequiresManualGrading = isManual
-                        };
-                        db.Questions.Add(question);
-
-                        int optOrder = 1;
-                        foreach (var opt in q.Options)
-                        {
-                            db.QuestionOptions.Add(new QuestionOption
-                            {
-                                Question = question,
-                                Label = opt.Label,
-                                IsCorrect = opt.IsCorrect,
-                                SortOrder = optOrder++
-                            });
-                        }
-                    }
                 }
             }
         }
 
-        if (addedTopics > 0)
-            await db.SaveChangesAsync(ct);
+        // 9. Recompute course & path realistic hours from actual topic workloads
+        foreach (var course in courseByKey.Values)
+        {
+            var topicMins = topicByKey.Values
+                .Where(t => moduleByKey.Values.Any(m => m.Id == t.ModuleId && m.CourseId == course.Id))
+                .Sum(t => t.EstimatedMinutes);
+            if (topicMins > 0)
+                course.EstimatedHours = Math.Round(topicMins / 60.0, 1);
+        }
+        learningPath.EstimatedHours = Math.Round(courseByKey.Values.Sum(c => c.EstimatedHours), 1);
 
+        await db.SaveChangesAsync(ct);
         return addedTopics;
+    }
+
+    private Topic AddRichTopicEntities(Module module, SeedRichTopic t)
+    {
+        var topic = new Topic
+        {
+            ModuleId = module.Id,
+            Title = t.Title,
+            Description = t.Description,
+            LearningObjectivesJson = JsonHelpers.Serialize(t.LearningObjectives),
+            Difficulty = ParseEnum(t.Difficulty, DifficultyLevel.Beginner),
+            Tier = ParseEnum(t.Tier, TopicTier.Essential),
+            EstimatedMinutes = t.EstimatedMinutes,
+            SortOrder = t.SortOrder,
+            IsRequired = t.IsRequired,
+            RevisionSummaryMarkdown = t.RevisionSummaryMarkdown
+        };
+        db.Topics.Add(topic);
+
+        int lessonOrder = 1;
+        foreach (var l in t.Lessons)
+        {
+            var lesson = new Lesson
+            {
+                Topic = topic,
+                Title = l.Title,
+                LessonType = ParseEnum(l.LessonType, LessonType.ConceptualExplanation),
+                Summary = l.Summary,
+                SortOrder = lessonOrder++,
+                EstimatedMinutes = l.EstimatedMinutes,
+                ExternalUrl = l.ExternalUrl ?? string.Empty
+            };
+            db.Lessons.Add(lesson);
+
+            int secOrder = 1;
+            foreach (var s in l.Sections)
+            {
+                db.LessonSections.Add(new LessonSection
+                {
+                    Lesson = lesson,
+                    SortOrder = secOrder++,
+                    SectionType = ParseEnum(s.SectionType, LessonSectionType.Explanation),
+                    Title = s.Title,
+                    ContentMarkdown = s.ContentMarkdown ?? string.Empty,
+                    CodeSnippet = s.CodeSnippet ?? string.Empty,
+                    CodeLanguage = string.IsNullOrWhiteSpace(s.CodeLanguage) ? "csharp" : s.CodeLanguage,
+                    ExpectedOutput = s.ExpectedOutput ?? string.Empty,
+                    DiagramMermaid = s.DiagramMermaid ?? string.Empty,
+                    InteractivePayloadJson = s.InteractivePayload is not null
+                        ? JsonHelpers.Serialize(s.InteractivePayload)
+                        : string.Empty
+                });
+            }
+        }
+
+        foreach (var r in t.Resources)
+        {
+            db.LearningResources.Add(new LearningResource
+            {
+                Topic = topic,
+                Title = r.Title,
+                Provider = r.Provider,
+                Url = r.Url,
+                ResourceType = r.ResourceType,
+                RecommendationReason = r.RecommendationReason,
+                IsRequired = r.IsRequired
+            });
+        }
+
+        foreach (var ex in t.CodingExercises)
+        {
+            db.CodingExercises.Add(new CodingExercise
+            {
+                Topic = topic,
+                Title = ex.Title,
+                Category = ParseEnum(ex.Category, CodingExerciseCategory.BuildFromScratch),
+                Difficulty = ParseEnum(ex.Difficulty, DifficultyLevel.Beginner),
+                InstructionsMarkdown = ex.InstructionsMarkdown,
+                StarterCode = ex.StarterCode ?? string.Empty,
+                CodeLanguage = string.IsNullOrWhiteSpace(ex.CodeLanguage) ? "csharp" : ex.CodeLanguage,
+                AcceptanceCriteriaJson = JsonHelpers.Serialize(ex.AcceptanceCriteria),
+                IsIndependentChallenge = ex.IsIndependentChallenge
+            });
+        }
+
+        if (t.Assessment is not null)
+        {
+            var assessment = new Assessment
+            {
+                CourseId = module.CourseId,
+                Topic = topic,
+                Title = t.Assessment.Title,
+                Description = t.Assessment.Description,
+                PassingScorePercent = t.Assessment.PassingScorePercent,
+                TimeLimitMinutes = t.Assessment.TimeLimitMinutes,
+                QuestionCountToDraw = t.Assessment.QuestionCountToDraw,
+                RandomizeQuestions = t.Assessment.RandomizeQuestions
+            };
+            db.Assessments.Add(assessment);
+
+            foreach (var q in t.Assessment.Questions)
+            {
+                var qType = ParseEnum(q.QuestionType, QuestionType.MultipleChoice);
+                var isManual = q.RequiresManualGrading ?? qType is
+                    QuestionType.PracticalCodingChallenge or
+                    QuestionType.WrittenExplanation or
+                    QuestionType.ScenarioBased or
+                    QuestionType.DebuggingExercise or
+                    QuestionType.CodeCorrection;
+
+                var question = new Question
+                {
+                    Assessment = assessment,
+                    Topic = topic,
+                    QuestionType = qType,
+                    PromptMarkdown = q.PromptMarkdown,
+                    CodeSnippet = q.CodeSnippet ?? string.Empty,
+                    CodeLanguage = string.IsNullOrWhiteSpace(q.CodeLanguage) ? "csharp" : q.CodeLanguage,
+                    ReferenceAnswer = q.ReferenceAnswer ?? string.Empty,
+                    ExplanationMarkdown = q.ExplanationMarkdown ?? string.Empty,
+                    Difficulty = ParseEnum(q.Difficulty, DifficultyLevel.Beginner),
+                    Points = q.Points > 0 ? q.Points : 1.0,
+                    RequiresManualGrading = isManual
+                };
+                db.Questions.Add(question);
+
+                int optOrder = 1;
+                foreach (var opt in q.Options)
+                {
+                    db.QuestionOptions.Add(new QuestionOption
+                    {
+                        Question = question,
+                        Label = opt.Label,
+                        IsCorrect = opt.IsCorrect,
+                        SortOrder = optOrder++
+                    });
+                }
+            }
+        }
+
+        return topic;
     }
 
     private static TEnum ParseEnum<TEnum>(string? value, TEnum fallback) where TEnum : struct, Enum =>
         Enum.TryParse<TEnum>(value, true, out var parsed) ? parsed : fallback;
 
-    // Seed JSON schemas
     private sealed class SeedLearningPathPack
     {
         public List<SeedCategory> Categories { get; set; } = new();
         public List<SeedTechnology> Technologies { get; set; } = new();
         public SeedPath LearningPath { get; set; } = new();
         public List<SeedCourse> Courses { get; set; } = new();
+        public SeedDiagnostic? PlacementDiagnostic { get; set; }
     }
     private sealed class SeedCategory { public string Name { get; set; } = ""; public string Slug { get; set; } = ""; public string Description { get; set; } = ""; }
     private sealed class SeedTechnology { public string Name { get; set; } = ""; public string Kind { get; set; } = ""; public string Description { get; set; } = ""; }
@@ -541,7 +493,17 @@ public class CurriculumSeedService(DevPathDbContext db)
         public List<string> LearningObjectives { get; set; } = new();
         public List<SeedModule> Modules { get; set; } = new();
     }
-    private sealed class SeedModule { public string Key { get; set; } = ""; public string Title { get; set; } = ""; public string Difficulty { get; set; } = "Beginner"; public int EstimatedMinutes { get; set; } = 60; public bool IsRequired { get; set; } = true; public string Description { get; set; } = ""; }
+    private sealed class SeedModule { public string Key { get; set; } = ""; public string Title { get; set; } = ""; public string Difficulty { get; set; } = "Beginner"; public int EstimatedMinutes { get; set; } = 30; public bool IsRequired { get; set; } = true; public string Description { get; set; } = ""; }
+
+    private sealed class SeedDiagnostic
+    {
+        public string Title { get; set; } = "";
+        public string Description { get; set; } = "";
+        public double PassingScorePercent { get; set; } = 70;
+        public int? TimeLimitMinutes { get; set; } = 15;
+        public List<SeedDiagnosticQuestion> Questions { get; set; } = new();
+    }
+    private sealed class SeedDiagnosticQuestion : SeedQuestion { public string TopicKey { get; set; } = ""; }
 
     private sealed class RichContentPack { public List<SeedRichTopic> Topics { get; set; } = new(); }
     private sealed class SeedRichTopic
@@ -552,7 +514,8 @@ public class CurriculumSeedService(DevPathDbContext db)
         public string Description { get; set; } = "";
         public List<string> LearningObjectives { get; set; } = new();
         public string Difficulty { get; set; } = "Beginner";
-        public int EstimatedMinutes { get; set; } = 45;
+        public string Tier { get; set; } = "Essential";
+        public int EstimatedMinutes { get; set; } = 35;
         public int SortOrder { get; set; } = 1;
         public bool IsRequired { get; set; } = true;
         public List<string> PrerequisiteTopicKeys { get; set; } = new();
@@ -567,6 +530,6 @@ public class CurriculumSeedService(DevPathDbContext db)
     private sealed class SeedResource { public string Title { get; set; } = ""; public string Provider { get; set; } = ""; public string Url { get; set; } = ""; public string ResourceType { get; set; } = "Documentation"; public string RecommendationReason { get; set; } = ""; public bool IsRequired { get; set; } }
     private sealed class SeedCodingExercise { public string Title { get; set; } = ""; public string Category { get; set; } = "BuildFromScratch"; public string Difficulty { get; set; } = "Beginner"; public string InstructionsMarkdown { get; set; } = ""; public string? StarterCode { get; set; } public string? CodeLanguage { get; set; } public List<string> AcceptanceCriteria { get; set; } = new(); public bool IsIndependentChallenge { get; set; } }
     private sealed class SeedAssessment { public string Title { get; set; } = ""; public string Description { get; set; } = ""; public double PassingScorePercent { get; set; } = 75; public int? TimeLimitMinutes { get; set; } public int? QuestionCountToDraw { get; set; } public bool RandomizeQuestions { get; set; } = true; public List<SeedQuestion> Questions { get; set; } = new(); }
-    private sealed class SeedQuestion { public string QuestionType { get; set; } = "MultipleChoice"; public string PromptMarkdown { get; set; } = ""; public string? CodeSnippet { get; set; } public string? CodeLanguage { get; set; } public string? ReferenceAnswer { get; set; } public string? ExplanationMarkdown { get; set; } public string Difficulty { get; set; } = "Beginner"; public double Points { get; set; } = 1; public bool? RequiresManualGrading { get; set; } public List<SeedOption> Options { get; set; } = new(); }
+    private class SeedQuestion { public string QuestionType { get; set; } = "MultipleChoice"; public string PromptMarkdown { get; set; } = ""; public string? CodeSnippet { get; set; } public string? CodeLanguage { get; set; } public string? ReferenceAnswer { get; set; } public string? ExplanationMarkdown { get; set; } public string Difficulty { get; set; } = "Beginner"; public double Points { get; set; } = 1; public bool? RequiresManualGrading { get; set; } public List<SeedOption> Options { get; set; } = new(); }
     private sealed class SeedOption { public string Label { get; set; } = ""; public bool IsCorrect { get; set; } }
 }

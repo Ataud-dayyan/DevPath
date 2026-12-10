@@ -1,0 +1,592 @@
+{
+  "topics": [
+    {
+      "key": "s6-m01-t01",
+      "moduleKey": "s6-m01",
+      "title": "Git Workflows, Maintainable Code & Technical Documentation",
+      "description": "Collaborate safely with Git branches and pull requests, apply practical SOLID/maintainability habits, navigate unfamiliar codebases, and write crisp READMEs and ADRs.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Use feature branches, focused commits, pull requests, and clean `.gitignore` rules safely",
+        "Apply practical maintainability habits (small focused methods, guard clauses, clear naming, single responsibility) without over-engineering",
+        "Navigate an existing codebase systematically and document architecture decisions clearly"
+      ],
+      "revisionSummaryMarkdown": "Work on feature branches (`git switch -c feat/...`), review diffs with `git diff` before committing, and never force-push shared `main`. Keep methods short with early returns, write meaningful names, and maintain an accurate `README.md` with setup, migration, and env-var instructions.",
+      "lessons": [
+        {
+          "title": "Professional Git Habits, Clean Code & Codebase Navigation",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Collaborate safely with Git branches and pull requests, apply practical SOLID/maintainability habits, navigate unfamiliar codebases, and write crisp READMEs and ADRs.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Writing Code That Humans Can Read Beats Clever Code",
+              "contentMarkdown": "Code is written once and read 20 times—by teammates and by *you* six months later. Clean Git history, readable methods, and accurate documentation turn a fragile personal script into a real engineering codebase."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Daily Professional Git Workflow Commands",
+              "contentMarkdown": "Use small, focused commits and always inspect `git status` and `git diff` before pushing:",
+              "codeSnippet": "# 1. Start a clean feature branch off main\ngit switch main\ngit pull --ff-only\ngit switch -c feat/export-progress-csv\n\n# 2. Verify tests pass and inspect exact changes before committing\ndotnet test -c Release\ngit status\ngit diff --stat\n\n# 3. Stage deliberately (never blindly commit secrets or bin/obj!)\ngit add src/ tests/ README.md\ngit commit -m \"feat: add authenticated CSV export for study sessions\"\ngit push -u origin feat/export-progress-csv",
+              "codeLanguage": "bash",
+              "expectedOutput": "Clean, reviewable branch pushed to GitHub ready for a Pull Request."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Practical Maintainability & Reading Existing Codebases",
+              "contentMarkdown": "- **Practical SOLID (without dogma)**: Keep classes focused on one coherent responsibility (SRP), inject dependencies via interfaces when you genuinely need swappability or test doubles (DIP), and avoid deep inheritance hierarchies.\n- **Guard Clauses (Early Returns)**: Reject invalid states at the top of a method instead of nesting 5 levels of `if { if { if { ... } } }`.\n- **How to Read an Unfamiliar .NET Repo in 10 Minutes**:\n  1. Read `README.md` and `.sln` to see project boundaries.\n  2. Open `Program.cs` to trace DI services, DB provider, auth, and middleware order.\n  3. Open `DbContext` / entities to understand the core data model.\n  4. Trace one full vertical slice: `Controller -> Service -> DbContext -> Test`."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Engineering Workflow Terms",
+              "contentMarkdown": "- **Pull Request (PR)**: Proposal to merge a branch into `main` with automated CI checks and human code review.\n- **ADR (Architecture Decision Record)**: Short 1-page markdown note recording *why* a technical choice was made (e.g., *Why we chose PostgreSQL + modular monolith*).\n- **`.gitignore`**: Lists generated build folders (`bin/`, `obj/`) and local env files (`.env`) so they never enter Git."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Git & Codebase Mistakes",
+              "contentMarkdown": "- **Committing `bin/`, `obj/`, `.env`, or database credentials**: Bloats repo history or leaks production secrets.\n- **Giant 'fixed stuff' commits touching 45 unrelated files**: Impossible to review or revert safely when a bug surfaces.\n- **Over-engineering prematurely**: Introducing microservices, Kafka, and 10 layers of indirection for a single-user API makes code harder to maintain, not cleaner."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Run a 10-Minute Codebase Audit on DevPath",
+              "contentMarkdown": "Practice reading an existing production repo:\n1. Open `src/DevPath.Api/Program.cs` and list the exact middleware order.\n2. Open `src/DevPath.Core/Domain/MasteryCalculator.cs` and trace how `VerifiedMastered` is computed.\n3. Check `.gitignore` to see what files are protected from entering Git."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Safe Git Recovery & Secrets",
+              "contentMarkdown": "Think about what happens if a secret API key was accidentally pushed in a commit.",
+              "interactivePayload": {
+                "prompt": "You accidentally committed and pushed a real Neon PostgreSQL password to a public GitHub repository, then pushed a second commit deleting the password line. Are you safe now?",
+                "options": [
+                  "Yes, because the latest commit no longer contains the password",
+                  "No — the password remains permanently readable in earlier Git commit history and must be rotated/revoked immediately",
+                  "Yes, as long as you add `.env` to `.gitignore` afterward",
+                  "GitHub automatically encrypts passwords in commits"
+                ],
+                "correctIndex": 1,
+                "hint": "Think about how Git stores every previous commit snapshot in repository history (and how bots monitor public GitHub pushes in real time).",
+                "explanation": "Deleting a line in a later commit does NOT erase prior Git history, and automated scrapers scan public commits within seconds. Always rotate/revoke any leaked secret immediately!"
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Pro Git Book — Branching & Workflows (Official)",
+          "provider": "Git SCM",
+          "url": "https://git-scm.com/book/en/v2",
+          "resourceType": "Documentation",
+          "recommendationReason": "Free, authoritative guide to Git branches, rebasing, merging, and history hygiene.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Refactor a Nested Method + Write an ADR",
+          "category": "RefactorCode",
+          "difficulty": "Beginner",
+          "instructionsMarkdown": "Take a deeply nested `if/else` method from one of your earlier exercises, refactor it using early guard clauses and clear helper methods, commit it on a feature branch with a clear commit message, and add a short `README.md` documenting local run & test commands.",
+          "starterCode": "// Commit your clean refactor on a feature branch and link the commit URL.\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Git Workflows & Maintainability",
+        "description": "Verify your understanding of Git Workflows, Maintainable Code & Technical Documentation",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which files should ALWAYS be excluded via `.gitignore` in a .NET repository?",
+            "explanationMarkdown": "Build artifacts (`bin/`, `obj/`) and local secret files (`.env`, `appsettings.Local.json`) must never be committed.",
+            "options": [
+              {
+                "label": "`bin/`, `obj/`, and local secret `.env` files",
+                "isCorrect": true
+              },
+              {
+                "label": "`Program.cs` and `.csproj` files",
+                "isCorrect": false
+              },
+              {
+                "label": "EF Core `Migrations/` files",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What is the fastest, most effective way to start understanding an unfamiliar ASP.NET Core codebase?",
+            "explanationMarkdown": "Trace `README.md` -> `Program.cs` (wiring & middleware) -> `DbContext`/entities -> one vertical slice from controller to test.",
+            "options": [
+              {
+                "label": "Read `Program.cs`, core entities/`DbContext`, and trace one end-to-end endpoint vertical slice",
+                "isCorrect": true
+              },
+              {
+                "label": "Read every file alphabetically from A to Z",
+                "isCorrect": false
+              },
+              {
+                "label": "Delete tests and rewrite from scratch",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s6-m02-t01",
+      "moduleKey": "s6-m02",
+      "title": "Docker, Multi-Stage .NET Builds & Cloud Deployment",
+      "description": "Package a .NET 10 Web API into a lean, secure multi-stage Docker container and deploy it to cloud hosting (such as Render + Neon PostgreSQL) cleanly.",
+      "difficulty": "Intermediate",
+      "tier": "Essential",
+      "estimatedMinutes": 40,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Write a multi-stage `.NET 10` Dockerfile separating the SDK build stage from the minimal ASP.NET runtime image",
+        "Run containers as a non-root user, configure `0.0.0.0:$PORT`, and handle cloud `DATABASE_URL` connection strings with SSL",
+        "Avoid baking secrets into Docker images and use `.dockerignore` for fast, clean builds"
+      ],
+      "revisionSummaryMarkdown": "Use a 2-stage Dockerfile: `sdk:10.0` compiles & publishes; `aspnet:10.0` runs the tiny compiled output as a non-root user (`USER $APP_UID`). Pass secrets ONLY via cloud environment variables at runtime (`DATABASE_URL`, `Jwt__SecretKey`), never via `COPY` or `ENV` in the Dockerfile. Support `PORT` env var and `UseForwardedHeaders()` behind cloud proxies.",
+      "lessons": [
+        {
+          "title": "Containerizing & Deploying .NET 10 APIs Safely",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Package a .NET 10 Web API into a lean, secure multi-stage Docker container and deploy it to cloud hosting (such as Render + Neon PostgreSQL) cleanly.",
+          "estimatedMinutes": 40,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Eliminating 'It Works on My Machine'",
+              "contentMarkdown": "A **Docker container** bundles your compiled `.NET 10` API together with its exact Linux runtime libraries into an immutable image. Whether it runs on your laptop, GitHub Actions, or Render in the cloud, it behaves identically."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Production Multi-Stage `.NET 10` Dockerfile",
+              "contentMarkdown": "Notice layer caching (copying `.csproj` and running `dotnet restore` before copying source code) and running as the built-in non-root `$APP_UID` user:",
+              "codeSnippet": "# Stage 1: Build with full .NET 10 SDK\nFROM mcr.microsoft.com/dotnet/sdk:10.0 AS build\nWORKDIR /src\n\nCOPY src/MyApi/MyApi.csproj src/MyApi/\nRUN dotnet restore src/MyApi/MyApi.csproj\n\nCOPY . .\nRUN dotnet publish src/MyApi/MyApi.csproj -c Release -o /app/publish /p:UseAppHost=false\n\n# Stage 2: Lean ASP.NET Core runtime image (~220MB vs ~900MB SDK)\nFROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime\nWORKDIR /app\nCOPY --from=build /app/publish .\n\nENV ASPNETCORE_ENVIRONMENT=Production\nEXPOSE 8080\nUSER $APP_UID\nENTRYPOINT [\"dotnet\", \"MyApi.dll\"]",
+              "codeLanguage": "dockerfile",
+              "expectedOutput": "Lean, non-root Linux container image serving your .NET 10 API on $PORT."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Production Cloud Deployment Checklist (Render + Neon PostgreSQL)",
+              "contentMarkdown": "1. **`.dockerignore`**: Exclude `.git`, `bin/`, `obj/`, `.env`, and `tests/` so builds are fast and secrets never enter build context.\n2. **Database URL Parsing**: Managed Postgres hosts (Neon, Render, Railway) often supply `DATABASE_URL=postgres://user:pass@host/db?sslmode=require`, whereas Npgsql expects key-value format (`Host=...;Ssl Mode=Require`). Normalize it cleanly at startup.\n3. **`UseForwardedHeaders()`**: Behind cloud HTTPS load balancers, configure `ForwardedHeadersMiddleware` so ASP.NET Core sees the real client IP and `https` scheme.\n4. **Zero-Downtime Additive Migrations**: Always write additive migrations (new nullable columns or columns with explicit safe defaults) so existing production data stays intact."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Dangerous Container & Deployment Mistakes",
+              "contentMarkdown": "- **Shipping the huge `dotnet/sdk` image to production**: Adds 650+ MB of unnecessary compilers and larger attack surface.\n- **Hardcoding `ENV Jwt__SecretKey=...` in the `Dockerfile`**: Anyone who pulls the image can read it with `docker inspect`! Inject secrets only via the host platform's environment variables.\n- **Running migrations with `EnsureCreated()` in production**: `EnsureCreated()` bypasses EF Core migrations completely and cannot evolve schemas later—always use `MigrateAsync()`."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Inspect DAYRO Academy's Production Dockerfile",
+              "contentMarkdown": "Open `Dockerfile`, `.dockerignore`, and `render.yaml` in the DevPath root directory. Verify:\n1. Where the `sdk:10.0` stage ends and `aspnet:10.0` begins.\n2. How `ConnectionStringHelper.cs` translates Neon's `postgresql://...` URI into an Npgsql connection string with TLS.\n3. How `Program.cs` reads `PORT` and `AUTO_MIGRATE`."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Multi-Stage Dockerfiles",
+              "contentMarkdown": "Think about both image size and runtime security.",
+              "interactivePayload": {
+                "prompt": "Why do production .NET Dockerfiles use a multi-stage build (`dotnet/sdk` for build, then `dotnet/aspnet` for runtime)?",
+                "options": [
+                  "Because `dotnet/sdk` cannot run ASP.NET Core apps",
+                  "To keep the final production image much smaller and reduce attack surface by excluding the compiler/SDK and source files",
+                  "Because Docker forbids single-stage builds",
+                  "To automatically create a PostgreSQL database inside the same container"
+                ],
+                "correctIndex": 1,
+                "hint": "Compare what is needed to *compile* C# source code vs what is needed to *execute* an already-published `.dll`.",
+                "explanation": "Multi-stage builds discard source code, NuGet caches, and the ~700MB SDK compiler, shipping only the lean `aspnet` runtime and published binaries."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Microsoft Learn — Containerize a .NET App with Docker",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/core/docker/build-container",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide to multi-stage Dockerfiles, .dockerignore, and non-root .NET images.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Containerize & Deploy Your Notes API",
+          "category": "BuildFromScratch",
+          "difficulty": "Intermediate",
+          "instructionsMarkdown": "Add a multi-stage `Dockerfile` and `.dockerignore` to your Notes API, test `dotnet publish -c Release /p:UseAppHost=false` (and `docker build` if Docker is installed locally), and deploy it to a cloud host connected to managed PostgreSQL with `GET /health` returning `200 OK`.",
+          "starterCode": "# Add Dockerfile + .dockerignore and verify GET /health returns 200 OK in production.\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: Docker & Cloud Deployment",
+        "description": "Verify your understanding of Docker, Multi-Stage .NET Builds & Cloud Deployment",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why should `USER $APP_UID` (non-root) be used in a production .NET Docker container?",
+            "explanationMarkdown": "Running as a non-root user limits damage (principle of least privilege) if an application vulnerability is exploited.",
+            "options": [
+              {
+                "label": "Limits security blast radius by following the principle of least privilege",
+                "isCorrect": true
+              },
+              {
+                "label": "Required by PostgreSQL to connect over TLS",
+                "isCorrect": false
+              },
+              {
+                "label": "Makes C# LINQ execute twice as fast",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Where should production secrets (`Jwt__SecretKey`, `DATABASE_URL`) be supplied for a Dockerized API?",
+            "explanationMarkdown": "Inject secrets at runtime via the cloud platform's environment variables or secret manager—never inside the `Dockerfile` or Git.",
+            "options": [
+              {
+                "label": "At runtime via the cloud platform's environment variables / secret manager",
+                "isCorrect": true
+              },
+              {
+                "label": "Hardcoded via `ENV` statements inside the `Dockerfile`",
+                "isCorrect": false
+              },
+              {
+                "label": "Committed in `appsettings.Production.json`",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s6-m03-t01",
+      "moduleKey": "s6-m03",
+      "title": "CI/CD, Health Monitoring, Backups & Production Debugging",
+      "description": "Automate builds and tests with GitHub Actions, monitor live apps with health checks and structured logs, protect PostgreSQL with verified backups, and triage production incidents calmly.",
+      "difficulty": "Intermediate",
+      "tier": "Applied",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Write a GitHub Actions CI workflow running `dotnet build` and `dotnet test` automatically on every push/PR",
+        "Expose meaningful `/health` endpoints verifying database connectivity",
+        "Back up and test-restore PostgreSQL (`pg_dump` / managed point-in-time recovery) and follow a calm production debugging playbook"
+      ],
+      "revisionSummaryMarkdown": "CI runs `dotnet test` automatically before broken code merges to `main`. Expose `/health` checking live PostgreSQL connectivity. Remember: an untested backup is NOT a backup—practice restoring into a scratch DB. Triage production bugs systematically: check `/health` -> inspect structured logs & status codes -> isolate DB vs app -> reproduce in a test -> deploy minimal fix.",
+      "lessons": [
+        {
+          "title": "Keeping Production Healthy, Backed Up & Debuggable",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Automate builds and tests with GitHub Actions, monitor live apps with health checks and structured logs, protect PostgreSQL with verified backups, and triage production incidents calmly.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Deployment Is Day 1, Not the Finish Line",
+              "contentMarkdown": "Shipping your API to production is exciting—until a bad migration, expired certificate, or unexpected user input causes `500` errors at 2 AM. Professional backend engineers set up **automated CI**, **health checks**, **structured logs**, and **backups** *before* problems happen."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "GitHub Actions CI Pipeline (`.github/workflows/ci.yml`)",
+              "contentMarkdown": "Every push and pull request automatically builds and runs your full xUnit test suite in a clean Linux runner:",
+              "codeSnippet": "name: Build and Test\non:\n  push:\n    branches: [ main ]\n  pull_request:\n    branches: [ main ]\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-dotnet@v4\n        with:\n          dotnet-version: '10.0.x'\n      - run: dotnet restore\n      - run: dotnet build --no-restore -c Release\n      - run: dotnet test --no-build -c Release --verbosity normal",
+              "codeLanguage": "yaml",
+              "expectedOutput": "Green checkmark on every PR proving compilation and all xUnit tests passed."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Production Debugging Playbook & Database Backups",
+              "contentMarkdown": "**Database Backups**:\n- Managed Postgres (Neon/RDS) offers **Point-In-Time Recovery (PITR)** and instant database branches—never run destructive commands on production; branch/clone first to test!\n- Manual logical backup: `pg_dump --format=custom --no-owner \"$DATABASE_URL\" > backup.dump`, and verify periodically by restoring into a scratch DB with `pg_restore`.\n\n**5-Step Production Incident Triage**:\n1. **Confirm impact**: Hit `/health` and reproduce the failing status code (`500`, `502`, `504`, `401`).\n2. **Read server logs first**: Look at the exact exception type, `SqlState`, and timestamp—never guess blindly.\n3. **Check recent deploys & env vars**: Did a migration fail or a secret get renamed?\n4. **Write a regression test reproducing the bug locally**.\n5. **Deploy the minimal safe fix** and verify `/health` and logs recover."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Operational Pitfalls",
+              "contentMarkdown": "- **Returning `200 OK` from `/health` without actually checking PostgreSQL**: Load balancers think the app is healthy even when the database connection string is broken!\n- **Taking backups for 2 years without ever testing a restore**: Discovering your backup script was empty *after* data loss is catastrophic.\n- **Testing migrations directly on production without a backup/branch**: Always test migrations locally or on a Neon branch first."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Upgrade `/health` to Verify Database Connectivity",
+              "contentMarkdown": "Write a lightweight health endpoint in `Program.cs` that calls `await db.Database.CanConnectAsync(ct)` and returns `200 OK` when connected or `503 Service Unavailable` if PostgreSQL cannot be reached (without leaking the connection string!)."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Real Health Checks",
+              "contentMarkdown": "Think about what a cloud orchestrator (Render, Kubernetes) uses `/health` for.",
+              "interactivePayload": {
+                "prompt": "Your cloud platform polls `GET /health` after every deploy to decide whether to switch live traffic to the new container. Why is `CanConnectAsync()` inside `/health` far better than simply returning `200 OK` unconditionally?",
+                "options": [
+                  "Because it catches broken database credentials or network issues before switching live users to a broken container",
+                  "Because `CanConnectAsync()` automatically runs EF Core migrations",
+                  "Because HTTP requires a database query on every GET",
+                  "Because it doubles API throughput"
+                ],
+                "correctIndex": 0,
+                "hint": "Imagine deploying a build with a typo in `DATABASE_URL`. What happens if `/health` blindly returns `200 OK` vs checking `CanConnectAsync()`?",
+                "explanation": "Checking `CanConnectAsync()` returns `503 Service Unavailable` when the database is unreachable, stopping the cloud platform from routing live traffic to an unhealthy deployment."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Microsoft Learn — Health Checks in ASP.NET Core",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/health-checks",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide to readiness/liveness health probes in ASP.NET Core.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Independent Exercise: Add GitHub Actions CI & DB-Aware `/health` Endpoint",
+          "category": "ImplementFeature",
+          "difficulty": "Intermediate",
+          "instructionsMarkdown": "Add `.github/workflows/ci.yml` to your project repository so every push runs `dotnet build -c Release` and `dotnet test -c Release`. Add a `/health` endpoint that checks `CanConnectAsync` and returns `200` or `503`.",
+          "starterCode": "// app.MapGet(\"/health\", async (AppDbContext db, CancellationToken ct) => ...);\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: CI/CD, Backups & Incident Triage",
+        "description": "Verify your understanding of CI/CD, Health Monitoring, Backups & Production Debugging",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What is the primary purpose of Continuous Integration (CI) on Pull Requests?",
+            "explanationMarkdown": "CI automatically builds and executes the automated test suite on every commit/PR so regressions are caught before merging to `main`.",
+            "options": [
+              {
+                "label": "Automatically compile and run tests on every push/PR to catch regressions before merging",
+                "isCorrect": true
+              },
+              {
+                "label": "Replace PostgreSQL with JSON files",
+                "isCorrect": false
+              },
+              {
+                "label": "Eliminate the need to write unit tests",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why must database backups be periodically test-restored into a separate scratch environment?",
+            "explanationMarkdown": "A backup that fails to restore due to corruption, missing permissions, or wrong flags provides zero real protection during an outage.",
+            "options": [
+              {
+                "label": "To verify the backup is complete, uncorrupted, and actually restorable before an emergency",
+                "isCorrect": true
+              },
+              {
+                "label": "Because `pg_dump` deletes the live database unless restored",
+                "isCorrect": false
+              },
+              {
+                "label": "To reset user passwords",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "s6-m04-t01",
+      "moduleKey": "s6-m04",
+      "title": "System Design, Caching, Scalability & Capstone Architecture (Advanced)",
+      "description": "Optional advanced module: scale real backend systems prudently with modular monoliths, caching, rate limiting, background workers, and design your end-to-end Capstone Backend Project.",
+      "difficulty": "Advanced",
+      "tier": "Advanced",
+      "estimatedMinutes": 45,
+      "sortOrder": 1,
+      "isRequired": false,
+      "learningObjectives": [
+        "Explain why starting with a well-structured Modular Monolith beats premature microservices for almost every team",
+        "Apply targeted scalability levers: database indexing, read caching (`IMemoryCache`/Redis), rate limiting, and `BackgroundService` queues",
+        "Architect, build, test, containerize, and deploy a complete multi-user backend capstone independently"
+      ],
+      "revisionSummaryMarkdown": "Start with a clean Modular Monolith. Scale in order: (1) fix N+1 & add Postgres indexes, (2) add caching with bounded TTLs & safe invalidation, (3) offload slow work (emails/exports) to a `BackgroundService`/queue, (4) protect endpoints with ASP.NET Core Rate Limiting, (5) scale stateless API replicas horizontally behind a load balancer.",
+      "lessons": [
+        {
+          "title": "Pragmatic Backend System Design & Your Capstone Blueprint",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Optional advanced module: scale real backend systems prudently with modular monoliths, caching, rate limiting, background workers, and design your end-to-end Capstone Backend Project.",
+          "estimatedMinutes": 45,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Scaling Without Over-Engineering (Optional Advanced Track)",
+              "contentMarkdown": "This optional **Advanced** module ties everything you've learned together. Real system design is not drawing 20 microservice boxes on a whiteboard—it is understanding concrete bottlenecks (database I/O, slow synchronous jobs, abusive traffic bursts) and choosing the simplest reliable tool that solves them."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Pragmatic Scaling Progression",
+              "contentMarkdown": "A single well-indexed .NET 10 Modular Monolith + PostgreSQL easily handles thousands of requests per second before you ever need distributed microservices:",
+              "codeSnippet": "                  +--> [ASP.NET Core Replica 1] --+\n[Load Balancer] --+                               +--> [Redis Cache (Optional)] + [PostgreSQL Primary]\n (Rate Limiting)  +--> [ASP.NET Core Replica 2] --+                                    |\n                                                                                       v\n                                                  [BackgroundService / Queue] -> Emails, Reports, Webhooks",
+              "codeLanguage": "text"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Built-in Rate Limiting & BackgroundService in .NET 10",
+              "contentMarkdown": "ASP.NET Core ships with production-ready rate limiting and hosted background workers out of the box—no heavy external framework needed:",
+              "codeSnippet": "using System.Threading.RateLimiting;\nusing Microsoft.AspNetCore.RateLimiting;\n\n// 1. Protect login/auth endpoints from brute-force spikes\nbuilder.Services.AddRateLimiter(options =>\n{\n    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;\n    options.AddFixedWindowLimiter(\"auth\", o =>\n    {\n        o.PermitLimit = 10;\n        o.Window = TimeSpan.FromMinutes(1);\n    });\n});\n\n// 2. Offload slow non-blocking work cleanly\npublic sealed class DigestWorker(IServiceScopeFactory scopes, ILogger<DigestWorker> log) : BackgroundService\n{\n    protected override async Task ExecuteAsync(CancellationToken stoppingToken)\n    {\n        using var timer = new PeriodicTimer(TimeSpan.FromHours(1));\n        while (await timer.WaitForNextTickAsync(stoppingToken))\n        {\n            using var scope = scopes.CreateScope(); // Safe way to resolve Scoped DbContext!\n            log.LogInformation(\"Running hourly background digest check...\");\n        }\n    }\n}",
+              "codeLanguage": "csharp",
+              "expectedOutput": "Auth endpoints enforce 10 req/min (429 on excess); background worker safely creates a fresh DI scope per tick."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Notice `IServiceScopeFactory` Inside `BackgroundService`",
+              "contentMarkdown": "A `BackgroundService` runs as a **Singleton** for the lifetime of the application. Just like middleware, it MUST NOT inject a Scoped `DbContext` directly in its constructor—instead it injects `IServiceScopeFactory` and creates a short-lived `using var scope = scopes.CreateScope();` for each unit of work!"
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Classic System Design Mistakes",
+              "contentMarkdown": "- **Jumping straight to 12 microservices for a 1–5 person team**: Distributed transactions, network latency, deployment orchestration, and debugging overhead slow teams to a crawl.\n- **Caching user-private data under a shared cache key**: Caching `\"dashboard\"` instead of `$\"dashboard:{userId}\"` leaks User A's data to User B!\n- **Sending emails synchronously inside `POST /register`**: If the SMTP server takes 6 seconds or times out, user registration fails. Enqueue it to a background worker instead."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Guided Exercise: Design Your Multi-User Backend Capstone",
+              "contentMarkdown": "Open the **Projects** tab in DAYRO Academy and create your Capstone Backend Project (e.g., *Multi-User Inventory & Order Platform*, *Clinic Appointment API*, or *Expense & Budget Tracker*). Define:\n1. Core PostgreSQL entities, PKs/FKs, and unique/composite indexes.\n2. REST endpoints + JWT auth + RBAC + per-user ownership isolation.\n3. xUnit unit + `WebApplicationFactory` integration tests.\n4. Multi-stage `Dockerfile`, GitHub Actions CI, and cloud deployment URL."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Safe Caching & Background Workers",
+              "contentMarkdown": "Watch out for the Singleton-vs-Scoped trap inside `BackgroundService`.",
+              "interactivePayload": {
+                "prompt": "Inside a `BackgroundService` (which is registered as a Singleton), how should you obtain an EF Core `DbContext` to run a periodic cleanup query?",
+                "options": [
+                  "Inject `AppDbContext` directly into the `BackgroundService` constructor",
+                  "Inject `IServiceScopeFactory` and call `using var scope = scopeFactory.CreateScope()` for each tick to resolve a fresh Scoped `AppDbContext`",
+                  "Store a `static AppDbContext` field on the class",
+                  "Run raw SQL via JavaScript"
+                ],
+                "correctIndex": 1,
+                "hint": "`BackgroundService` lives as a Singleton for the entire app lifetime, while `AppDbContext` is Scoped and non-thread-safe. How do you safely create a per-iteration scope?",
+                "explanation": "Injecting `IServiceScopeFactory` and creating a fresh scope per job tick ensures `AppDbContext` is cleanly created, isolated, and disposed after each iteration without captive-dependency memory leaks."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Microsoft Learn — Rate Limiting Middleware in ASP.NET Core",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide to protecting APIs from abuse and traffic spikes using built-in rate limiters.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Capstone Project: Complete Production-Deployed Multi-User .NET 10 Backend",
+          "category": "BuildFromScratch",
+          "difficulty": "Advanced",
+          "instructionsMarkdown": "Independently design, build, test, and deploy a complete multi-user ASP.NET Core + PostgreSQL application:\n- Clean `Core` / `Infrastructure` / `Api` / `Tests` solution.\n- JWT authentication, role/policy authorization, and strict per-user ownership isolation.\n- EF Core migrations with constraints, indexes, and at least one explicit ACID transaction.\n- Automated xUnit unit + `WebApplicationFactory` integration tests + GitHub Actions CI.\n- Rate limiting on auth routes, DB-aware `/health`, multi-stage `Dockerfile`, and live cloud deployment.\nSubmit your GitHub repo URL and live URL in the Coding Lab and Projects portfolio!",
+          "starterCode": "// Log your Capstone GitHub Repository URL, live deployment URL, architecture notes, and lessons learned.\n",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [],
+          "isIndependentChallenge": true
+        }
+      ],
+      "assessment": {
+        "title": "Check: System Design & Scalability",
+        "description": "Verify your understanding of System Design, Caching, Scalability & Capstone Architecture (Advanced)",
+        "passingScorePercent": 75,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Advanced",
+            "points": 1,
+            "promptMarkdown": "What happens if you cache a logged-in user's dashboard response under the shared key `\"dashboard_summary\"` instead of including `userId` in the key?",
+            "explanationMarkdown": "Every subsequent user receives the first user's cached private data—a severe cross-user data leak.",
+            "options": [
+              {
+                "label": "Cross-user data leak: other users receive the first user's private cached data",
+                "isCorrect": true
+              },
+              {
+                "label": "IMemoryCache automatically isolates keys by JWT",
+                "isCorrect": false
+              },
+              {
+                "label": "PostgreSQL rejects the cache write",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Advanced",
+            "points": 1,
+            "promptMarkdown": "Why is a Modular Monolith usually the best initial architecture over microservices?",
+            "explanationMarkdown": "It preserves clean module boundaries and fast local refactoring without paying the operational, latency, and distributed-transaction tax of microservices prematurely.",
+            "options": [
+              {
+                "label": "Clean internal module boundaries with far lower operational, deployment, and debugging complexity",
+                "isCorrect": true
+              },
+              {
+                "label": "Because ASP.NET Core does not support HTTP calls between services",
+                "isCorrect": false
+              },
+              {
+                "label": "Because monoliths never need a database",
+                "isCorrect": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
