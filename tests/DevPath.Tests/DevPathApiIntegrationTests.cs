@@ -326,4 +326,118 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         var notFoundRes = await _client.GetAsync($"/api/v1/courses/{Guid.NewGuid()}");
         Assert.Equal(HttpStatusCode.NotFound, notFoundRes.StatusCode);
     }
+
+    [Fact]
+    public async Task Authorization_CrossUserIsolation_PreventsReadingOrModifyingAnotherUsersData()
+    {
+        // Unauthenticated requests to new endpoints must return 401
+        _client.DefaultRequestHeaders.Authorization = null;
+        var unauthCheck = await _client.PostAsJsonAsync($"/api/v1/lesson-sections/{Guid.NewGuid()}/check", new CheckKnowledgeRequest(0));
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthCheck.StatusCode);
+        var unauthSync = await _client.PostAsync("/api/v1/curriculum/sync-starter-content", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthSync.StatusCode);
+
+        // User A setup
+        var userA = await RegisterAndAuthenticateAsync("userA");
+        var userACourses = await _client.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
+        var userACourse = userACourses!.First(c => c.Title == "C# Fundamentals");
+        var userACourseDetail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{userACourse.Id}", JsonOpts);
+        var userATopicId = userACourseDetail!.Modules[0].Topics[0].Id;
+        var userATopic = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{userATopicId}", JsonOpts);
+        var userALessonId = userATopic!.Lessons[0].Id;
+        var userAKcSectionId = userATopic.Lessons[0].Sections.First(s => s.SectionType == LessonSectionType.KnowledgeCheck).Id;
+        var userAAssessmentId = userATopic.Assessments[0].Id;
+
+        // Switch to User B
+        var userB = await RegisterAndAuthenticateAsync("userB");
+        var userBTopics = await _client.GetFromJsonAsync<List<TopicSummaryDto>>("/api/v1/topics", JsonOpts);
+        var userBTopicId = userBTopics!.First().Id;
+        var userBProject = await (await _client.PostAsJsonAsync("/api/v1/projects", new UpsertProjectRequest(
+            "User B Project", "Private", ["C#"], [], "", "", ProjectStatus.Active, null, null, "", "")))
+            .Content.ReadFromJsonAsync<ProjectDto>(JsonOpts);
+
+        // User B must be blocked (404) from every single read/write/link attempt on User A's resources
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/v1/courses/{userACourse.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/v1/topics/{userATopicId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsJsonAsync($"/api/v1/lesson-sections/{userAKcSectionId}/check", new CheckKnowledgeRequest(0))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsync($"/api/v1/lessons/{userALessonId}/complete?completed=true", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/v1/competencies/topic/{userATopicId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PutAsJsonAsync($"/api/v1/competencies/topic/{userATopicId}/teach-back", new SubmitTeachBackRequest("stolen", 5))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsync($"/api/v1/assessments/{userAAssessmentId}/attempts", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/v1/assessments/{userAAssessmentId}/questions")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsJsonAsync("/api/v1/questions", new CreateQuestionRequest(
+            userAAssessmentId, userBTopicId, QuestionType.TrueFalse, "Inject?", null, null, null, null))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsJsonAsync("/api/v1/study-sessions", new LogStudySessionRequest(
+            userACourse.Id, null, StudySessionCategory.Learning, 20, null, false, "", ""))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsJsonAsync("/api/v1/debugging-journal", new UpsertDebuggingRecordRequest(
+            userATopicId, "Leak", "C#", ".NET", "Auth", DifficultyLevel.Beginner, "Desc", null, null, null, null, null, null, null, false, true))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsJsonAsync($"/api/v1/projects/{userBProject!.Id}/skills",
+            new CreateProjectSkillLinkRequest(null, null, userATopicId, "Hijack"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.DeleteAsync($"/api/v1/courses/{userACourse.Id}")).StatusCode);
+
+        // Verify User A's course & topic are still untouched
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", userA.Token);
+        var checkA = await _client.GetAsync($"/api/v1/topics/{userATopicId}");
+        checkA.EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task SyncStarterContent_PopulatesEmptyModulesOnly_AndNeverOverwritesProgressCustomLessonsOrAssessments()
+    {
+        await RegisterAndAuthenticateAsync("syncsafe");
+
+        var courses = await _client.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
+        var csharp = courses!.First(c => c.Title == "C# Fundamentals");
+        var detail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{csharp.Id}", JsonOpts);
+
+        // Customize Module 1: rename its topic, add a custom lesson, complete a lesson, and complete an assessment attempt
+        var mod1TopicId = detail!.Modules[0].Topics[0].Id;
+        var mod1Topic = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{mod1TopicId}", JsonOpts);
+        var origLessonId = mod1Topic!.Lessons[0].Id;
+
+        (await _client.PutAsJsonAsync($"/api/v1/topics/{mod1TopicId}", new UpdateTopicRequest(
+            "My Custom Renamed C# Runtime Topic", mod1Topic.Description, mod1Topic.LearningObjectives,
+            mod1Topic.Difficulty, mod1Topic.EstimatedMinutes, mod1Topic.SortOrder, mod1Topic.IsRequired,
+            null, "Custom user notes", mod1Topic.RevisionSummaryMarkdown, null))).EnsureSuccessStatusCode();
+
+        var customLesson = await (await _client.PostAsJsonAsync("/api/v1/lessons", new CreateLessonRequest(
+            mod1TopicId, "My Personal Deep Dive Lesson", LessonType.ReadingMaterial, "Custom notes", 2, 15, null)))
+            .Content.ReadFromJsonAsync<LessonDto>(JsonOpts);
+
+        (await _client.PostAsync($"/api/v1/lessons/{origLessonId}/complete?completed=true", null)).EnsureSuccessStatusCode();
+
+        // Complete an assessment attempt on Module 3 (objective auto-graded)
+        var mod3TopicId = detail.Modules[2].Topics[0].Id;
+        var mod3Topic = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{mod3TopicId}", JsonOpts);
+        var assId = mod3Topic!.Assessments[0].Id;
+        var active = await (await _client.PostAsync($"/api/v1/assessments/{assId}/attempts", null))
+            .Content.ReadFromJsonAsync<ActiveAttemptDto>(JsonOpts);
+        (await _client.PostAsJsonAsync($"/api/v1/attempts/{active!.AttemptId}/submit",
+            new SubmitAttemptRequest(active.Questions.Select(q => new SubmitAnswerInput(q.QuestionId, [], "")).ToList()))).EnsureSuccessStatusCode();
+
+        // Delete Module 20's topic to simulate an older account where Module 20 was previously empty
+        var mod20TopicId = detail.Modules[19].Topics[0].Id;
+        (await _client.DeleteAsync($"/api/v1/topics/{mod20TopicId}")).EnsureSuccessStatusCode();
+
+        // Trigger Sync New Starter Lessons
+        var syncRes = await _client.PostAsync("/api/v1/curriculum/sync-starter-content", null);
+        syncRes.EnsureSuccessStatusCode();
+        var syncJson = await syncRes.Content.ReadAsStringAsync();
+        Assert.Contains("\"addedTopics\":1", syncJson);
+
+        // Verify Module 1 was NOT duplicated or overwritten, and retains custom title, custom lesson, and completed lesson!
+        var detailAfter = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{csharp.Id}", JsonOpts);
+        Assert.Single(detailAfter!.Modules[0].Topics);
+        Assert.Single(detailAfter.Modules[19].Topics); // Empty Module 20 WAS populated!
+
+        var mod1After = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{mod1TopicId}", JsonOpts);
+        Assert.Equal("My Custom Renamed C# Runtime Topic", mod1After!.Title);
+        Assert.Equal("Custom user notes", mod1After.PersonalNotes);
+        Assert.Contains(mod1After.Lessons, l => l.Id == customLesson!.Id && l.Title == "My Personal Deep Dive Lesson");
+        Assert.True(mod1After.Lessons.First(l => l.Id == origLessonId).IsCompleted);
+
+        // Verify completed assessment history on Module 3 is intact
+        var history = await _client.GetFromJsonAsync<List<AssessmentAttemptSummaryDto>>($"/api/v1/attempts?assessmentId={assId}", JsonOpts);
+        Assert.Single(history!);
+    }
 }

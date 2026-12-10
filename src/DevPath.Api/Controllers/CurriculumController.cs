@@ -291,11 +291,18 @@ public class CurriculumController(
 
         if (req.PrerequisiteTopicIds is { Count: > 0 })
         {
-            foreach (var pid in req.PrerequisiteTopicIds.Distinct().Where(pid => pid != topic.Id))
+            var candidateIds = req.PrerequisiteTopicIds.Distinct().Where(pid => pid != topic.Id).ToList();
+            if (candidateIds.Count > 0)
             {
-                db.TopicPrerequisites.Add(new TopicPrerequisite { TopicId = topic.Id, PrerequisiteTopicId = pid });
+                var ownedCount = await db.Topics.Include(t => t.Module).ThenInclude(m => m.Course)
+                    .CountAsync(t => candidateIds.Contains(t.Id) && t.Module.Course.UserId == userId, ct);
+                if (ownedCount != candidateIds.Count)
+                    throw new KeyNotFoundException("One or more prerequisite topics were not found.");
+
+                foreach (var pid in candidateIds)
+                    db.TopicPrerequisites.Add(new TopicPrerequisite { TopicId = topic.Id, PrerequisiteTopicId = pid });
+                await db.SaveChangesAsync(ct);
             }
-            await db.SaveChangesAsync(ct);
         }
 
         var detail = await GetTopicById(topic.Id, ct);
@@ -325,11 +332,18 @@ public class CurriculumController(
 
         if (req.PrerequisiteTopicIds is not null)
         {
-            db.TopicPrerequisites.RemoveRange(topic.Prerequisites);
-            foreach (var pid in req.PrerequisiteTopicIds.Distinct().Where(pid => pid != topic.Id))
+            var candidateIds = req.PrerequisiteTopicIds.Distinct().Where(pid => pid != topic.Id).ToList();
+            if (candidateIds.Count > 0)
             {
-                db.TopicPrerequisites.Add(new TopicPrerequisite { TopicId = topic.Id, PrerequisiteTopicId = pid });
+                var ownedCount = await db.Topics.Include(t => t.Module).ThenInclude(m => m.Course)
+                    .CountAsync(t => candidateIds.Contains(t.Id) && t.Module.Course.UserId == userId, ct);
+                if (ownedCount != candidateIds.Count)
+                    throw new KeyNotFoundException("One or more prerequisite topics were not found.");
             }
+
+            db.TopicPrerequisites.RemoveRange(topic.Prerequisites);
+            foreach (var pid in candidateIds)
+                db.TopicPrerequisites.Add(new TopicPrerequisite { TopicId = topic.Id, PrerequisiteTopicId = pid });
         }
 
         await db.SaveChangesAsync(ct);

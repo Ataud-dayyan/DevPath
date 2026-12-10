@@ -73,6 +73,8 @@ public class StudySessionsController(DevPathDbContext db) : ControllerBase
         if (hasActive)
             throw new DomainException("You already have an active study session running. Stop it before starting a new one.", StatusCodes.Status409Conflict);
 
+        await EnsureOwnsCourseAndTopicAsync(userId, req.CourseId, req.TopicId, ct);
+
         var user = await db.Users.AsNoTracking().FirstAsync(u => u.Id == userId, ct);
         var session = new StudySession
         {
@@ -128,6 +130,7 @@ public class StudySessionsController(DevPathDbContext db) : ControllerBase
     public async Task<ActionResult<StudySessionDto>> LogManual([FromBody] LogStudySessionRequest req, CancellationToken ct)
     {
         var userId = User.GetUserId();
+        await EnsureOwnsCourseAndTopicAsync(userId, req.CourseId, req.TopicId, ct);
         var start = req.StartedAtUtc ?? DateTime.UtcNow.AddMinutes(-req.DurationMinutes);
         var session = new StudySession
         {
@@ -169,6 +172,15 @@ public class StudySessionsController(DevPathDbContext db) : ControllerBase
     {
         var userId = User.GetUserId();
         return Ok(await ComputeSummaryAsync(db, userId, ct));
+    }
+
+    private async Task EnsureOwnsCourseAndTopicAsync(Guid userId, Guid? courseId, Guid? topicId, CancellationToken ct)
+    {
+        if (courseId.HasValue && !await db.Courses.AnyAsync(c => c.Id == courseId.Value && c.UserId == userId, ct))
+            throw new KeyNotFoundException("Course not found.");
+        if (topicId.HasValue && !await db.Topics.Include(t => t.Module).ThenInclude(m => m.Course)
+                .AnyAsync(t => t.Id == topicId.Value && t.Module.Course.UserId == userId, ct))
+            throw new KeyNotFoundException("Topic not found.");
     }
 
     internal static async Task<StudyTimeSummaryDto> ComputeSummaryAsync(DevPathDbContext db, Guid userId, CancellationToken ct)

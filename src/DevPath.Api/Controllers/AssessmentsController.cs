@@ -162,6 +162,14 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
             .FirstOrDefaultAsync(t => t.Id == req.TopicId && t.Module.Course.UserId == userId, ct)
             ?? throw new KeyNotFoundException("Topic not found.");
 
+        if (req.AssessmentId.HasValue)
+        {
+            var ownsAssessment = await db.Assessments.AnyAsync(a => a.Id == req.AssessmentId.Value &&
+                ((a.Course != null && a.Course.UserId == userId) ||
+                 (a.Topic != null && a.Topic.Module.Course.UserId == userId)), ct);
+            if (!ownsAssessment) throw new KeyNotFoundException("Assessment not found.");
+        }
+
         var hasOptions = req.Options is { Count: > 0 };
         var defaultManual = !hasOptions && req.QuestionType is
             QuestionType.PracticalCodingChallenge or QuestionType.WrittenExplanation or

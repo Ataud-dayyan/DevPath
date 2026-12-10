@@ -150,8 +150,13 @@ public class LearningPathsController(DevPathDbContext db) : ControllerBase
         var courseExists = await db.Courses.AnyAsync(c => c.Id == req.CourseId && c.UserId == userId, ct);
         if (!courseExists) throw new KeyNotFoundException("Course not found.");
 
-        if (req.PrerequisiteCourseId == req.CourseId)
-            throw new DomainException("A course cannot be a prerequisite of itself.");
+        if (req.PrerequisiteCourseId.HasValue)
+        {
+            if (req.PrerequisiteCourseId == req.CourseId)
+                throw new DomainException("A course cannot be a prerequisite of itself.");
+            var ownsPrereq = await db.Courses.AnyAsync(c => c.Id == req.PrerequisiteCourseId.Value && c.UserId == userId, ct);
+            if (!ownsPrereq) throw new KeyNotFoundException("Prerequisite course not found.");
+        }
 
         var existing = await db.LearningPathCourses
             .FirstOrDefaultAsync(lpc => lpc.LearningPathId == id && lpc.CourseId == req.CourseId, ct);

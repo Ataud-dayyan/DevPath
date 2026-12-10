@@ -48,6 +48,8 @@ public class TaxonomyController(DevPathDbContext db) : ControllerBase
     {
         var cat = await db.Categories.FindAsync([id], ct)
             ?? throw new KeyNotFoundException("Category not found.");
+        if (await db.Courses.AnyAsync(c => c.CategoryId == id, ct))
+            throw new DomainException("Cannot delete a category that is currently assigned to courses.", StatusCodes.Status409Conflict);
         db.Categories.Remove(cat);
         await db.SaveChangesAsync(ct);
         return NoContent();

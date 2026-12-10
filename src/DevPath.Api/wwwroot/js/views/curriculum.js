@@ -581,7 +581,7 @@ export async function renderCurriculum(container, navigate, params = {}) {
             selectedIndex: Number(chosen.value)
           });
           feedback.className = `kc-feedback alert ${result.isCorrect ? 'alert-success' : 'alert-danger'}`;
-          feedback.innerHTML = `<strong>${result.isCorrect ? 'Correct!' : 'Not quite.'}</strong> ${esc(result.explanation)}`;
+          feedback.innerHTML = `<strong>${result.isCorrect ? 'Correct!' : 'Not quite.'}</strong> ${renderMarkdown(result.explanation)}`;
           feedback.classList.remove('hidden');
         } catch (err) {
           toast(err.message, 'error');

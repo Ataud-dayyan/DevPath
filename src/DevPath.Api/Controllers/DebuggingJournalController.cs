@@ -74,6 +74,9 @@ public class DebuggingJournalController(DevPathDbContext db) : ControllerBase
     public async Task<ActionResult<DebuggingRecordDto>> Create([FromBody] UpsertDebuggingRecordRequest req, CancellationToken ct)
     {
         var userId = User.GetUserId();
+        if (req.TopicId.HasValue && !await db.Topics.Include(t => t.Module).ThenInclude(m => m.Course)
+                .AnyAsync(t => t.Id == req.TopicId.Value && t.Module.Course.UserId == userId, ct))
+            throw new KeyNotFoundException("Topic not found.");
         var rec = new DebuggingRecord
         {
             UserId = userId,
@@ -109,6 +112,10 @@ public class DebuggingJournalController(DevPathDbContext db) : ControllerBase
         var rec = await db.DebuggingRecords.Include(d => d.Topic)
             .FirstOrDefaultAsync(d => d.Id == id && d.UserId == userId, ct)
             ?? throw new KeyNotFoundException("Debugging record not found.");
+
+        if (req.TopicId.HasValue && !await db.Topics.Include(t => t.Module).ThenInclude(m => m.Course)
+                .AnyAsync(t => t.Id == req.TopicId.Value && t.Module.Course.UserId == userId, ct))
+            throw new KeyNotFoundException("Topic not found.");
 
         rec.TopicId = req.TopicId;
         rec.Title = req.Title.Trim();

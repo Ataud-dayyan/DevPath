@@ -181,6 +181,8 @@ public class ProjectsController(DevPathDbContext db) : ControllerBase
         var userId = User.GetUserId();
         if (!await db.Projects.AnyAsync(p => p.Id == projectId && p.UserId == userId, ct))
             throw new KeyNotFoundException("Project not found.");
+        if (req.MilestoneId.HasValue && !await db.ProjectMilestones.AnyAsync(m => m.Id == req.MilestoneId.Value && m.ProjectId == projectId, ct))
+            throw new KeyNotFoundException("Milestone not found.");
 
         var t = new ProjectTask
         {
@@ -203,6 +205,8 @@ public class ProjectsController(DevPathDbContext db) : ControllerBase
         var t = await db.ProjectTasks.Include(x => x.Project)
             .FirstOrDefaultAsync(x => x.Id == taskId && x.ProjectId == projectId && x.Project.UserId == userId, ct)
             ?? throw new KeyNotFoundException("Task not found.");
+        if (req.MilestoneId.HasValue && !await db.ProjectMilestones.AnyAsync(m => m.Id == req.MilestoneId.Value && m.ProjectId == projectId, ct))
+            throw new KeyNotFoundException("Milestone not found.");
 
         t.MilestoneId = req.MilestoneId;
         t.Title = req.Title.Trim();
@@ -234,6 +238,13 @@ public class ProjectsController(DevPathDbContext db) : ControllerBase
 
         if (!req.CourseId.HasValue && !req.ModuleId.HasValue && !req.TopicId.HasValue)
             throw new DomainException("Link a course, module, or topic to this project.");
+
+        if (req.CourseId.HasValue && !await db.Courses.AnyAsync(c => c.Id == req.CourseId.Value && c.UserId == userId, ct))
+            throw new KeyNotFoundException("Course not found.");
+        if (req.ModuleId.HasValue && !await db.Modules.Include(m => m.Course).AnyAsync(m => m.Id == req.ModuleId.Value && m.Course.UserId == userId, ct))
+            throw new KeyNotFoundException("Module not found.");
+        if (req.TopicId.HasValue && !await db.Topics.Include(t => t.Module).ThenInclude(m => m.Course).AnyAsync(t => t.Id == req.TopicId.Value && t.Module.Course.UserId == userId, ct))
+            throw new KeyNotFoundException("Topic not found.");
 
         db.ProjectSkillLinks.Add(new ProjectSkillLink
         {

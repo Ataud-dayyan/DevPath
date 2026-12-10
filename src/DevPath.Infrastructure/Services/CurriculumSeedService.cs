@@ -361,7 +361,9 @@ public class CurriculumSeedService(DevPathDbContext db)
                     string.Equals(m.Title, meta.ModuleTitle, StringComparison.OrdinalIgnoreCase));
 
                 if (targetModule is null) continue;
-                if (targetModule.Topics.Any(existing => string.Equals(existing.Title, t.Title, StringComparison.OrdinalIgnoreCase)))
+                // Strictly populate ONLY empty modules so renamed/customized modules, existing progress,
+                // custom lessons, and completed assessments can NEVER be duplicated or overwritten.
+                if (targetModule.Topics.Count > 0)
                     continue;
 
                 var topic = new Topic
