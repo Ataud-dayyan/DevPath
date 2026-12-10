@@ -1,0 +1,322 @@
+{
+  "topics": [
+    {
+      "key": "dsa-m01-t01",
+      "moduleKey": "dsa-m01",
+      "title": "Big-O Time & Space Complexity Reasoning",
+      "description": "Learn how to measure algorithm scalability independently of hardware, spot hidden quadratic bottlenecks in C# LINQ/loops, and reason about space-time trade-offs.",
+      "difficulty": "Beginner",
+      "estimatedMinutes": 55,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["cs-m05-t01"],
+      "learningObjectives": [
+        "Classify code into O(1), O(log n), O(n), O(n log n), and O(n²)",
+        "Spot hidden O(n²) patterns such as List.Contains inside a loop",
+        "Trade O(n) extra memory (HashSet/Dictionary) to reduce time from O(n²) to O(n)"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Big-O\n- Drop constants and lower-order terms: `3n² + 10n + 5` = **O(n²)**.\n- **O(1)**: array index, Dictionary lookup. **O(log n)**: binary search. **O(n)**: single pass. **O(n log n)**: `Array.Sort` / Merge Sort. **O(n²)**: nested loops over the same collection.\n- Always inspect library calls inside loops (`list.Contains`, `string +=`, `FirstOrDefault`) — they hide inner loops!",
+      "lessons": [
+        {
+          "title": "Asymptotic Growth & Hidden Bottlenecks in C#",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Practical complexity analysis grounded in real C# backend code rather than abstract math alone.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Seconds on Your Laptop Lie at Production Scale",
+              "contentMarkdown": "Measuring runtime in milliseconds on 20 test rows hides catastrophic scaling bugs. **Big-O notation** describes how the number of operations grows as input size `n` grows.\n\nIf `n = 100,000`:\n- **O(1)** ≈ 1 operation\n- **O(log n)** ≈ 17 operations\n- **O(n)** ≈ 100,000 operations (~1 ms)\n- **O(n log n)** ≈ 1,700,000 operations (~15 ms)\n- **O(n²)** ≈ **10,000,000,000 operations** (minutes — request times out!)"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Turning an O(n²) Pair Lookup into O(n)",
+              "codeLanguage": "csharp",
+              "codeSnippet": "// SLOW: O(n^2) time, O(1) space\nstatic bool HasPairWithSumSlow(int[] nums, int target)\n{\n    for (int i = 0; i < nums.Length; i++)\n        for (int j = i + 1; j < nums.Length; j++)\n            if (nums[i] + nums[j] == target) return true;\n    return false;\n}\n\n// FAST: O(n) time, O(n) space\nstatic bool HasPairWithSumFast(int[] nums, int target)\n{\n    var seen = new HashSet<int>();\n    foreach (int n in nums)\n    {\n        if (seen.Contains(target - n)) return true;\n        seen.Add(n);\n    }\n    return false;\n}\n\nint[] sample = [4, 7, 1, 9, 3];\nConsole.WriteLine(HasPairWithSumFast(sample, 10));",
+              "expectedOutput": "True"
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Hidden Complexity Traps in C#",
+              "contentMarkdown": "1. **`orders.Where(o => activeUserIds.Contains(o.UserId))`** where `activeUserIds` is a `List<Guid>` is **O(n × m)**! Converting `activeUserIds` to a `HashSet<Guid>` first makes it **O(n + m)**.\n2. **Two sequential loops** (`for` then another `for`) is `O(n) + O(n) = O(n)`, NOT `O(n²)`. Nested loops multiply; sequential loops add."
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Big-O Algorithm Complexity Cheat Sheet",
+          "provider": "BigOCheatSheet",
+          "url": "https://www.bigocheatsheet.com/",
+          "resourceType": "Reference",
+          "recommendationReason": "Clean visual reference for standard data structure and sorting complexities.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Optimize a Slow Order-to-Customer Matcher",
+          "category": "RefactorCode",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Refactor an O(n × m) matcher joining `List<Order>` against `List<Customer>` into an O(n + m) solution using `Dictionary<Guid, Customer>`, and verify correctness with missing customer IDs.",
+          "starterCode": "// Refactor nested lookup into Dictionary-indexed O(n + m) join",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Eliminates nested O(n*m) scan",
+            "Safely handles orders whose CustomerId is missing via TryGetValue"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Big-O Reasoning Assessment",
+        "description": "Identify time and space complexities of real C# code snippets.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 12,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the time complexity of calling `list.Contains(x)` inside a `foreach` loop over `n` items when `list` also has `n` items?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`List<T>.Contains` is O(n). Calling it n times inside a loop yields O(n²).",
+            "options": [
+              { "label": "O(n)", "isCorrect": false },
+              { "label": "O(n log n)", "isCorrect": false },
+              { "label": "O(n²)", "isCorrect": true },
+              { "label": "O(1)", "isCorrect": false }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Two separate non-nested loops each iterate over an array of length `n`. What is the overall Big-O time complexity?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "O(n) + O(n) = O(2n), which simplifies to O(n) after dropping constants.",
+            "options": [
+              { "label": "O(n²)", "isCorrect": false },
+              { "label": "O(n)", "isCorrect": true },
+              { "label": "O(2^n)", "isCorrect": false },
+              { "label": "O(log n)", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "asp-m03-t01",
+      "moduleKey": "asp-m03",
+      "title": "Dependency Injection & Service Lifetimes in ASP.NET Core",
+      "description": "Master Inversion of Control, constructor injection, Singleton vs Scoped vs Transient lifetimes, and how to avoid captive dependency bugs with DbContext.",
+      "difficulty": "Intermediate",
+      "estimatedMinutes": 60,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain why ASP.NET Core uses constructor-based Dependency Injection instead of new-ing up services directly",
+        "Choose accurately between AddSingleton, AddScoped, and AddTransient",
+        "Diagnose and fix captive dependency errors (e.g., injecting Scoped DbContext into a Singleton)"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: ASP.NET Core DI Lifetimes\n- **Transient**: Brand new instance every time it is requested. Best for lightweight stateless helpers.\n- **Scoped**: One instance per HTTP request. **Always use Scoped for EF Core `DbContext`** and per-request services.\n- **Singleton**: One shared instance for the entire application lifetime. Must be **thread-safe**!\n- **Captive Dependency Rule**: Never inject a shorter-lived service (Scoped) into a longer-lived service (Singleton). ASP.NET Core's scope validation catches this in Development.",
+      "lessons": [
+        {
+          "title": "Understanding DI Lifetimes & Avoiding Captive Dependencies",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Learn how the built-in ASP.NET Core service container constructs object graphs per HTTP request and why lifetime mismatches cause production outages.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Dependency Injection Matters in Backend Engineering",
+              "contentMarkdown": "Without Dependency Injection (DI), a controller directly writes `var service = new OrderService(new DevPathDbContext(...));`. That tightly couples your HTTP layer to database configuration, prevents clean unit testing with fakes, and forces manual disposal of resources.\n\nWith ASP.NET Core's built-in DI container:\n1. You register services once in `Program.cs` (`builder.Services.AddScoped<...>();`).\n2. Classes declare what they need in their constructor.\n3. On every HTTP request, ASP.NET Core creates a **request scope**, builds the dependency graph automatically, and **disposes** every `IDisposable` service when the HTTP response completes."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "DI Service Lifetimes Across HTTP Requests",
+              "contentMarkdown": "Compare how instances are shared or recreated across two HTTP requests:",
+              "diagramMermaid": "flowchart TD\n    App[\"Application Lifetime\"] --> Sing[\"Singleton (1 instance shared by ALL requests)\"]\n    Req1[\"HTTP Request 1 Scope\"] --> Scop1[\"Scoped #1 (shared inside Req 1, e.g. DbContext)\"]\n    Req1 --> Tr1[\"Transient A & B (new per injection)\"]\n    Req2[\"HTTP Request 2 Scope\"] --> Scop2[\"Scoped #2 (isolated DbContext for Req 2)\"]"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Registering & Injecting Services Cleanly in Program.cs",
+              "codeLanguage": "csharp",
+              "codeSnippet": "// Program.cs\nbuilder.Services.AddDbContext<AppDbContext>(opt =>\n    opt.UseNpgsql(builder.Configuration.GetConnectionString(\"DefaultConnection\"))); // Scoped by default\n\nbuilder.Services.AddScoped<IOrderService, OrderService>();       // Per HTTP request\nbuilder.Services.AddSingleton<PasswordHashService>();            // Stateless, thread-safe\nbuilder.Services.AddTransient<IReceiptFormatter, ReceiptFormatter>(); // Lightweight stateless\n\n// Controller using primary constructor injection\n[ApiController]\n[Route(\"api/orders\")]\npublic class OrdersController(IOrderService orderService) : ControllerBase\n{\n    [HttpGet(\"{id:guid}\")]\n    public async Task<IActionResult> Get(Guid id, CancellationToken ct)\n        => Ok(await orderService.GetByIdAsync(id, ct));\n}",
+              "expectedOutput": "// ASP.NET Core resolves AppDbContext -> OrderService -> OrdersController per request\n// and disposes AppDbContext automatically when the request ends."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "The #1 DI Production Bug: Captive Dependencies",
+              "contentMarkdown": "**Broken**: Registering `OrderCache` as `AddSingleton` while injecting `AppDbContext` (which is `Scoped`) into its constructor. `DbContext` is **not thread-safe** and would be held open forever across concurrent requests, causing crashes and memory leaks! ASP.NET Core throws `InvalidOperationException: Cannot consume scoped service from singleton` in Development.\n\n**Fix**: Either make the consumer `Scoped`, or inject `IServiceScopeFactory` inside a Singleton/BackgroundService to create a short-lived scope per unit of work."
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Dependency injection in ASP.NET Core",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/dependency-injection",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft documentation covering lifetimes, scope validation, and disposal rules.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Diagnose & Fix a Captive Dependency in a Background Service",
+          "category": "DebugExisting",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "A `BackgroundService` (which runs as a Singleton) injects `DevPathDbContext` directly in its constructor and fails on startup. Refactor it to inject `IServiceScopeFactory`, open `using var scope = _scopeFactory.CreateScope();` inside each iteration, and resolve `DevPathDbContext` safely.",
+          "starterCode": "public class ReminderWorker(IServiceScopeFactory scopeFactory) : BackgroundService\n{\n    protected override async Task ExecuteAsync(CancellationToken stoppingToken)\n    {\n        // TODO: Create scope per cycle and resolve scoped service safely\n    }\n}",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "No scoped service injected directly into Singleton constructor",
+            "Creates and disposes a new IServiceScope per execution cycle",
+            "Respects stoppingToken cleanly"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "ASP.NET Core Dependency Injection Assessment",
+        "description": "Verify mastery of DI lifetimes, thread safety, and captive dependencies.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 15,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which DI lifetime is used by default for Entity Framework Core's `DbContext` in ASP.NET Core?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`AddDbContext` registers `DbContext` as `Scoped` so each HTTP request gets its own isolated unit of work that is disposed at the end of the request.",
+            "options": [
+              { "label": "Singleton", "isCorrect": false },
+              { "label": "Scoped", "isCorrect": true },
+              { "label": "Transient", "isCorrect": false }
+            ]
+          },
+          {
+            "questionType": "ScenarioBased",
+            "promptMarkdown": "Your API throws `InvalidOperationException: Cannot consume scoped service 'AppDbContext' from singleton 'MetricsReporter'`. Explain why this error exists and two valid ways to fix it.",
+            "difficulty": "Intermediate",
+            "points": 2,
+            "requiresManualGrading": true,
+            "referenceAnswer": "Because a Singleton outlives an HTTP request, holding a Scoped DbContext would capture it permanently across threads (DbContext is not thread-safe and leaks tracked entities). Fix 1: Change MetricsReporter to Scoped. Fix 2: Inject IServiceScopeFactory into MetricsReporter and create/dispose an explicit scope whenever DB access is needed.",
+            "explanationMarkdown": "ASP.NET Core validates scopes in Development specifically to prevent silent cross-request DbContext corruption."
+          }
+        ]
+      }
+    },
+    {
+      "key": "db-m12-t01",
+      "moduleKey": "db-m12",
+      "title": "Entity Framework Core: DbContext, Tracking & N+1 Prevention",
+      "description": "Learn how EF Core translates LINQ to PostgreSQL SQL, how the Change Tracker works, when to use AsNoTracking(), and how to eliminate N+1 query bugs.",
+      "difficulty": "Intermediate",
+      "estimatedMinutes": 60,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain what the EF Core Change Tracker does and why AsNoTracking() improves read endpoint speed",
+        "Project directly to DTOs with .Select(...) to avoid over-fetching columns",
+        "Identify and fix N+1 database queries using Include or projection"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: EF Core & PostgreSQL\n- **`DbContext`** implements Unit of Work + Identity Map. Never share one across concurrent threads.\n- **Read-only queries**: add `.AsNoTracking()` (or project directly into DTOs via `.Select(...)`) so EF skips snapshot tracking overhead.\n- **N+1 bug**: querying inside a `foreach` loop issues 1 query for parents + N queries for children. Fix with `.Include(...)` or a single `.Select(...)` projection.\n- Always apply schema changes via **EF Core Migrations**, never ad-hoc manual DB edits.",
+      "lessons": [
+        {
+          "title": "How EF Core Talks to PostgreSQL Efficiently",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Write clean, fast EF Core LINQ queries without falling into Change Tracker bloat or N+1 loops.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Change Tracking vs Projections",
+              "contentMarkdown": "By default, every entity loaded by EF Core is registered in the `DbContext.ChangeTracker`. EF keeps a snapshot of its original property values so that when you call `SaveChangesAsync()`, it knows exactly which columns changed and emits a minimal `UPDATE` statement.\n\nThat tracking is essential for **write operations**, but pure overhead for **read-only GET endpoints**! Adding `.AsNoTracking()` (or projecting directly into a DTO with `.Select(...)`) tells EF Core to skip snapshot creation completely—reducing CPU and memory usage significantly."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Clean DTO Projection vs N+1 Anti-Pattern",
+              "codeLanguage": "csharp",
+              "codeSnippet": "// GOOD: Single SQL query, zero tracking overhead, fetches only needed columns\nvar summaries = await db.Courses\n    .AsNoTracking()\n    .Where(c => !c.IsArchived)\n    .OrderBy(c => c.Title)\n    .Select(c => new\n    {\n        c.Id,\n        c.Title,\n        ModuleCount = c.Modules.Count\n    })\n    .ToListAsync(ct);",
+              "expectedOutput": "-- Generates ONE efficient PostgreSQL SELECT with a correlated COUNT subquery\n-- Zero entities stored in ChangeTracker."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common EF Core Mistakes",
+              "contentMarkdown": "1. **Calling `.ToList()` before `.Where()`**: Fetching an entire table into memory and filtering in C# wastes bandwidth and RAM. Filter on `IQueryable<T>` first so PostgreSQL executes the `WHERE` clause using indexes.\n2. **Exposing EF entities directly from Controllers**: Causes JSON reference loops (`Course -> Modules -> Course`) and risks over-posting attacks. Always map to DTOs."
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Tracking vs. No-Tracking Queries in EF Core",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/ef/core/querying/tracking",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official EF Core performance guide explaining how the change tracker works.",
+          "isRequired": true
+        },
+        {
+          "title": "Npgsql Entity Framework Core Provider Docs",
+          "provider": "Npgsql",
+          "url": "https://www.npgsql.org/efcore/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official PostgreSQL EF Core provider docs covering migrations, JSONB, and concurrency.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Eliminate an N+1 Query in a Course Summary Endpoint",
+          "category": "RefactorCode",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Given a controller method that loads all courses and then executes `await db.Modules.CountAsync(m => m.CourseId == c.Id)` inside a `foreach` loop, rewrite it into a single `AsNoTracking().Select(...)` query returning a clean DTO.",
+          "starterCode": "// Rewrite the N+1 loop into a single EF Core projection query",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Issues a single SQL query instead of N+1",
+            "Uses AsNoTracking or DTO projection",
+            "Returns DTO rather than EF Core entity"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "EF Core Querying & Performance Assessment",
+        "description": "Verify understanding of IQueryable execution, AsNoTracking, and N+1 elimination.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 15,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What happens if you call `.ToListAsync()` on `db.Topics` BEFORE calling `.Where(t => t.IsRequired)`?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`ToListAsync()` executes `SELECT * FROM Topics` immediately, pulling every row from PostgreSQL into memory before C# filters it.",
+            "options": [
+              { "label": "EF Core still translates Where into SQL", "isCorrect": false },
+              { "label": "All rows are downloaded from PostgreSQL and filtered in application memory", "isCorrect": true },
+              { "label": "PostgreSQL throws a syntax error", "isCorrect": false }
+            ]
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "True or False: You should call `.AsNoTracking()` when loading an entity that you intend to modify and persist via `SaveChangesAsync()`.",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "False. `AsNoTracking()` detaches entities from the Change Tracker, so property changes won't be detected by `SaveChangesAsync()` unless re-attached.",
+            "options": [
+              { "label": "True", "isCorrect": false },
+              { "label": "False", "isCorrect": true }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

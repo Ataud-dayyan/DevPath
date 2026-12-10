@@ -1,0 +1,255 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using DevPath.Core.DTOs;
+using DevPath.Core.Entities;
+using DevPath.Core.Enums;
+
+namespace DevPath.Tests;
+
+public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
+{
+    private readonly HttpClient _client;
+    private static readonly JsonSerializerOptions JsonOpts = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    public DevPathApiIntegrationTests(DevPathWebFactory factory)
+    {
+        _client = factory.CreateClient();
+    }
+
+    private async Task<AuthResponse> RegisterAndAuthenticateAsync(string prefix)
+    {
+        var unique = $"{prefix}_{Guid.NewGuid():N}"[..18];
+        var res = await _client.PostAsJsonAsync("/api/v1/auth/register", new RegisterRequest(
+            $"{unique}@devpath.local", unique, "SecurePass123!", "Test Engineer"));
+        res.EnsureSuccessStatusCode();
+        var auth = (await res.Content.ReadFromJsonAsync<AuthResponse>(JsonOpts))!;
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
+        return auth;
+    }
+
+    [Fact]
+    public async Task Register_SeedsEditableCSharpCurriculum_WithRealInteractiveLessons()
+    {
+        await RegisterAndAuthenticateAsync("seed");
+
+        var paths = await _client.GetFromJsonAsync<List<LearningPathSummaryDto>>("/api/v1/learning-paths", JsonOpts);
+        Assert.NotNull(paths);
+        Assert.Single(paths);
+        Assert.Equal("C# and .NET Backend Engineering", paths[0].Title);
+        Assert.Equal(8, paths[0].TotalCourses);
+
+        var courses = await _client.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
+        Assert.NotNull(courses);
+        Assert.Equal(8, courses.Count);
+
+        var csharpCourse = courses.First(c => c.Title == "C# Fundamentals");
+        var detail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{csharpCourse.Id}", JsonOpts);
+        Assert.NotNull(detail);
+        Assert.Equal(20, detail.Modules.Count);
+        Assert.Contains(detail.Modules, m => !m.IsRequired); // Distinguishes core vs optional modules
+
+        var firstTopic = detail.Modules.First().Topics.First();
+        var topicDetail = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{firstTopic.Id}", JsonOpts);
+        Assert.NotNull(topicDetail);
+        Assert.NotEmpty(topicDetail.Lessons);
+        Assert.True(topicDetail.Lessons[0].Sections.Count >= 5);
+        Assert.NotEmpty(topicDetail.Resources);
+        Assert.NotEmpty(topicDetail.CodingExercises);
+        Assert.NotEmpty(topicDetail.Assessments);
+    }
+
+    [Fact]
+    public async Task Extensibility_CreateCustomPythonCourse_AndReuseAcrossMultipleLearningPaths()
+    {
+        await RegisterAndAuthenticateAsync("ext");
+
+        // Create a brand new non-C# course dynamically without touching code
+        var createCourseRes = await _client.PostAsJsonAsync("/api/v1/courses", new CreateCourseRequest(
+            "Python Backend with FastAPI", "Build async Python APIs", null, DifficultyLevel.Intermediate,
+            "Python", ["Design async endpoints", "Model schemas with Pydantic"], "Basic Python", 24, "", null));
+        Assert.Equal(HttpStatusCode.Created, createCourseRes.StatusCode);
+        var pyCourse = (await createCourseRes.Content.ReadFromJsonAsync<CourseDetailDto>(JsonOpts))!;
+
+        // Add custom module, topic, lesson, and section
+        var modRes = await _client.PostAsJsonAsync("/api/v1/modules", new CreateModuleRequest(
+            pyCourse.Id, "Async IO & FastAPI Routing", "Event loop basics", ["Understand async def"],
+            DifficultyLevel.Intermediate, 60, 1, true));
+        modRes.EnsureSuccessStatusCode();
+        var mod = (await modRes.Content.ReadFromJsonAsync<ModuleSummaryDto>(JsonOpts))!;
+
+        var topicRes = await _client.PostAsJsonAsync("/api/v1/topics", new CreateTopicRequest(
+            mod.Id, "Path & Query Validation", "Type-safe request parsing", ["Use Pydantic"],
+            DifficultyLevel.Intermediate, 45, 1, true));
+        topicRes.EnsureSuccessStatusCode();
+        var topic = (await topicRes.Content.ReadFromJsonAsync<TopicDetailDto>(JsonOpts))!;
+
+        var lessonRes = await _client.PostAsJsonAsync("/api/v1/lessons", new CreateLessonRequest(
+            topic.Id, "FastAPI Dependency Injection", LessonType.ConceptualExplanation, "How Depends works", 1, 20, null));
+        lessonRes.EnsureSuccessStatusCode();
+        var lesson = (await lessonRes.Content.ReadFromJsonAsync<LessonDto>(JsonOpts))!;
+
+        var secRes = await _client.PostAsJsonAsync("/api/v1/lesson-sections", new UpsertLessonSectionRequest(
+            lesson.Id, 1, LessonSectionType.CodeExample, "Minimal Endpoint", "Declare typed params",
+            "from fastapi import FastAPI\napp = FastAPI()", "python", "200 OK", null, null));
+        secRes.EnsureSuccessStatusCode();
+
+        // Create TWO new learning paths and reuse the exact same Python course in both
+        var p1Res = await _client.PostAsJsonAsync("/api/v1/learning-paths", new CreateLearningPathRequest(
+            "Python Engineering", "Python track", "Backend", 100, "Complete all required"));
+        var p2Res = await _client.PostAsJsonAsync("/api/v1/learning-paths", new CreateLearningPathRequest(
+            "AI Engineering", "Applied AI track", "AI/ML", 140, "Complete all required"));
+        var p1 = (await p1Res.Content.ReadFromJsonAsync<LearningPathDetailDto>(JsonOpts))!;
+        var p2 = (await p2Res.Content.ReadFromJsonAsync<LearningPathDetailDto>(JsonOpts))!;
+
+        (await _client.PostAsJsonAsync($"/api/v1/learning-paths/{p1.Id}/courses", new AttachCourseToPathRequest(pyCourse.Id, 1, true))).EnsureSuccessStatusCode();
+        (await _client.PostAsJsonAsync($"/api/v1/learning-paths/{p2.Id}/courses", new AttachCourseToPathRequest(pyCourse.Id, 1, false))).EnsureSuccessStatusCode();
+
+        var p1Loaded = await _client.GetFromJsonAsync<LearningPathDetailDto>($"/api/v1/learning-paths/{p1.Id}", JsonOpts);
+        var p2Loaded = await _client.GetFromJsonAsync<LearningPathDetailDto>($"/api/v1/learning-paths/{p2.Id}", JsonOpts);
+        Assert.Contains(p1Loaded!.Courses, c => c.CourseId == pyCourse.Id && c.IsRequired);
+        Assert.Contains(p2Loaded!.Courses, c => c.CourseId == pyCourse.Id && !c.IsRequired);
+    }
+
+    [Fact]
+    public async Task AssessmentEngine_HidesAnswersBeforeSubmission_TriggersRevisionOnFail_AndEnforcesMastery()
+    {
+        await RegisterAndAuthenticateAsync("mast");
+
+        var courses = await _client.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
+        var csharp = courses!.First(c => c.Title == "C# Fundamentals");
+        var detail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{csharp.Id}", JsonOpts);
+        // Module 3 has objective-only assessment questions (easy to auto-grade end-to-end)
+        var mod3Topic = detail!.Modules[2].Topics[0];
+        var topic = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{mod3Topic.Id}", JsonOpts);
+        Assert.NotNull(topic);
+
+        // 1. Completing lessons alone must NOT grant Mastered
+        foreach (var l in topic.Lessons)
+        {
+            var compAfterLesson = await (await _client.PostAsync($"/api/v1/lessons/{l.Id}/complete?completed=true", null))
+                .Content.ReadFromJsonAsync<TopicCompetencyDto>(JsonOpts);
+            Assert.NotEqual(CompetencyStage.Mastered, compAfterLesson!.ComputedStage);
+        }
+
+        // 2. Starting assessment MUST NOT leak IsCorrect
+        var assId = topic.Assessments[0].Id;
+        var attemptRes = await _client.PostAsync($"/api/v1/assessments/{assId}/attempts", null);
+        attemptRes.EnsureSuccessStatusCode();
+        var active = (await attemptRes.Content.ReadFromJsonAsync<ActiveAttemptDto>(JsonOpts))!;
+        Assert.All(active.Questions, q => Assert.All(q.Options, o => Assert.Null(o.IsCorrect)));
+
+        // 3. Deliberately submit empty/wrong answers -> fail triggers NeedsRevision!
+        var failRes = await _client.PostAsJsonAsync($"/api/v1/attempts/{active.AttemptId}/submit",
+            new SubmitAttemptRequest(active.Questions.Select(q => new SubmitAnswerInput(q.QuestionId, [], "")).ToList()));
+        failRes.EnsureSuccessStatusCode();
+        var failResult = (await failRes.Content.ReadFromJsonAsync<AssessmentAttemptResultDto>(JsonOpts))!;
+        Assert.False(failResult.Passed);
+        Assert.NotEmpty(failResult.WeakTopics);
+
+        var compAfterFail = await _client.GetFromJsonAsync<TopicCompetencyDto>($"/api/v1/competencies/topic/{topic.Id}", JsonOpts);
+        Assert.Equal(CompetencyStage.NeedsRevision, compAfterFail!.ComputedStage);
+
+        // 4. Pass the revision -> clears NeedsRevision
+        var revisions = await _client.GetFromJsonAsync<List<RevisionItemDto>>("/api/v1/revisions", JsonOpts);
+        var rev = revisions!.First(r => r.TopicId == topic.Id);
+        (await _client.PostAsJsonAsync($"/api/v1/revisions/{rev.ScheduleId}/review",
+            new SubmitRevisionRequest(4, RevisionOutcome.Passed, "Reviewed switch expressions and loop bounds"))).EnsureSuccessStatusCode();
+
+        // 5. Submit passed independent coding exercise
+        var ex = topic.CodingExercises[0];
+        (await _client.PostAsJsonAsync("/api/v1/coding-lab/submissions", new CreateExerciseSubmissionRequest(
+            ex.Id, "Implemented status classifier cleanly", "https://github.com/example/devpath-lab",
+            "static string Classify(int c) => ...", ExerciseOutcome.Passed, "None", true))).EnsureSuccessStatusCode();
+
+        // 6. Pass the assessment with correct options (using post-submission key from attempt 1)
+        var attempt2 = await (await _client.PostAsync($"/api/v1/assessments/{assId}/attempts", null))
+            .Content.ReadFromJsonAsync<ActiveAttemptDto>(JsonOpts);
+        var correctAnswers = attempt2!.Questions.Select(q =>
+        {
+            var key = failResult.Answers.First(a => a.QuestionId == q.QuestionId);
+            var rightIds = key.OptionsWithKey.Where(o => o.IsCorrect == true).Select(o => o.Id).ToList();
+            return new SubmitAnswerInput(q.QuestionId, rightIds, "");
+        }).ToList();
+
+        var passResult = await (await _client.PostAsJsonAsync($"/api/v1/attempts/{attempt2.AttemptId}/submit",
+            new SubmitAttemptRequest(correctAnswers))).Content.ReadFromJsonAsync<AssessmentAttemptResultDto>(JsonOpts);
+        Assert.True(passResult!.Passed);
+
+        // Still not Mastered until teach-back is written!
+        var compBeforeTeachBack = await _client.GetFromJsonAsync<TopicCompetencyDto>($"/api/v1/competencies/topic/{topic.Id}", JsonOpts);
+        Assert.Equal(CompetencyStage.Proficient, compBeforeTeachBack!.ComputedStage);
+
+        // 7. Submit substantive teach-back explanation -> reaches Verified Mastered!
+        var teachBack = "Guard clauses flatten deeply nested conditionals by returning early on invalid inputs. Switch expressions enforce exhaustive mapping with relational patterns, and foreach prevents off-by-one array indexing bugs while disallowing in-place list mutation during enumeration.";
+        var masteredComp = await (await _client.PutAsJsonAsync($"/api/v1/competencies/topic/{topic.Id}/teach-back",
+            new SubmitTeachBackRequest(teachBack, 5))).Content.ReadFromJsonAsync<TopicCompetencyDto>(JsonOpts);
+
+        Assert.Equal(CompetencyStage.Mastered, masteredComp!.ComputedStage);
+        Assert.True(masteredComp.IsVerifiedMastered);
+    }
+
+    [Fact]
+    public async Task ProductivityAndPortfolio_StudySessions_DebuggingJournal_Projects_AndAnalyticsReflectRealRecords()
+    {
+        await RegisterAndAuthenticateAsync("prod");
+
+        var topics = await _client.GetFromJsonAsync<List<TopicSummaryDto>>("/api/v1/topics", JsonOpts);
+        var topic = topics!.First();
+
+        // Study session start & stop
+        var started = await (await _client.PostAsJsonAsync("/api/v1/study-sessions/start",
+            new StartStudySessionRequest(topic.CourseId, topic.Id, StudySessionCategory.Coding, 25, "Practising C#")))
+            .Content.ReadFromJsonAsync<StudySessionDto>(JsonOpts);
+        Assert.True(started!.IsActive);
+
+        var stopped = await (await _client.PostAsJsonAsync($"/api/v1/study-sessions/{started.Id}/stop",
+            new StopStudySessionRequest(false, "", "Completed focus block", 25)))
+            .Content.ReadFromJsonAsync<StudySessionDto>(JsonOpts);
+        Assert.Equal(25, stopped!.DurationMinutes);
+
+        // Debugging journal create + filter
+        (await _client.PostAsJsonAsync("/api/v1/debugging-journal", new UpsertDebuggingRecordRequest(
+            topic.Id, "NullReference in DTO mapping", "C#", "ASP.NET Core", "NullReference", DifficultyLevel.Beginner,
+            "Endpoint crashed on null category", "System.NullReferenceException", "CoursesController.cs:40",
+            "Missing Include(c => c.Category)", "Checked EF query", "Category nav property was null",
+            "Added null-conditional operator", "Always enable nullable warnings", false, true))).EnsureSuccessStatusCode();
+
+        var filteredDebug = await _client.GetFromJsonAsync<List<DebuggingRecordDto>>(
+            "/api/v1/debugging-journal?language=C%23&errorCategory=NullReference", JsonOpts);
+        Assert.Single(filteredDebug!);
+
+        // Portfolio project + milestone + task + skill link
+        var proj = await (await _client.PostAsJsonAsync("/api/v1/projects", new UpsertProjectRequest(
+            "Billing API", "Production invoice service", ["C#", "PostgreSQL"], ["REST", "EF Core"],
+            "https://github.com/example/billing", "", ProjectStatus.Active, null, null, "Concurrency", "Use xmin")))
+            .Content.ReadFromJsonAsync<ProjectDto>(JsonOpts);
+
+        (await _client.PostAsJsonAsync($"/api/v1/projects/{proj!.Id}/tasks",
+            new UpsertProjectTaskRequest(null, "Add JWT Auth", true, 1))).EnsureSuccessStatusCode();
+        var linkedProj = await (await _client.PostAsJsonAsync($"/api/v1/projects/{proj.Id}/skills",
+            new CreateProjectSkillLinkRequest(topic.CourseId, null, topic.Id, "Applied program structure cleanly")))
+            .Content.ReadFromJsonAsync<ProjectDto>(JsonOpts);
+        Assert.Single(linkedProj!.SkillLinks);
+        Assert.Equal(100.0, linkedProj.TaskCompletionPercent);
+
+        // Dashboard & Analytics reflect real stored records
+        var dash = await _client.GetFromJsonAsync<DashboardDto>("/api/v1/dashboard", JsonOpts);
+        Assert.Equal(25, dash!.TotalFocusedStudyMinutes);
+        Assert.Equal(1, dash.CurrentStreakDays);
+
+        var analytics = await _client.GetFromJsonAsync<AnalyticsOverviewDto>("/api/v1/analytics/overview", JsonOpts);
+        Assert.Equal(1, analytics!.IndependentDebuggingCount);
+        Assert.Equal(1, analytics.StudyDaysActiveLast30Days);
+
+        // Invalid lookup returns clean 404 ProblemDetails
+        var notFoundRes = await _client.GetAsync($"/api/v1/courses/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.NotFound, notFoundRes.StatusCode);
+    }
+}

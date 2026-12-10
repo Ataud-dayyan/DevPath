@@ -1,0 +1,32 @@
+# Build outputs
+bin/
+obj/
+out/
+publish/
+
+# IDE and OS files
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.DS_Store
+Thumbs.db
+
+# Secrets and local environment overrides
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.Production.json
+
+# Test results and logs
+TestResults/
+*.trx
+*.log
+*.db
+*.db-shm
+*.db-wal

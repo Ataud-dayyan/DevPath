@@ -1,0 +1,26 @@
+databases:
+  - name: devpath-db
+    plan: free
+    databaseName: devpath
+    user: devpath_user
+
+services:
+  - type: web
+    name: devpath
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: AUTO_MIGRATE
+        value: "true"
+      - key: ENABLE_SWAGGER
+        value: "true"
+      - key: JWT_SIGNING_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: devpath-db
+          property: connectionString
