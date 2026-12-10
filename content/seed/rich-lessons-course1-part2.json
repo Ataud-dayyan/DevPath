@@ -1,0 +1,875 @@
+{
+  "topics": [
+    {
+      "key": "cs-m07-t01",
+      "moduleKey": "cs-m07",
+      "title": "Object-Oriented Modeling, Cohesion & Domain Invariants",
+      "description": "Learn why object-oriented programming bundles state with the operations that protect its invariants, and how high cohesion and low coupling keep backend systems maintainable.",
+      "difficulty": "Beginner",
+      "estimatedMinutes": 55,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["cs-m06-t01"],
+      "learningObjectives": [
+        "Explain how combining data and behavior enforces domain invariants in one place",
+        "Distinguish high cohesion from low cohesion and tight coupling from loose coupling",
+        "Refactor anemic procedural data bags into behavior-rich domain objects"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Object-Oriented Thinking\n- **Invariant**: a business rule that must *always* remain true (e.g., bank account balance cannot go below overdraft limit).\n- **Cohesion**: how closely related a class's responsibilities are (aim for **high cohesion**).\n- **Coupling**: how strongly one class depends on another's internals (aim for **low coupling**).\n- Tell, Don't Ask: ask an object to execute a domain action (`account.Withdraw(50m)`) instead of mutating its fields from outside.",
+      "lessons": [
+        {
+          "title": "Modeling Domains with Objects Instead of Scattered Data",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Move from procedural scripts to domain-focused C# objects that protect their own business rules.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Objects Exist Beyond Grouping Variables",
+              "contentMarkdown": "At a beginner level, people often describe an object as a bundle of fields like `Name`, `Balance`, and `IsFrozen`. In real software engineering, the true value of Object-Oriented Programming (OOP) is **protecting invariants**.\n\nImagine an e-commerce `ShoppingCart` whose `Items` list and `Total` decimal are public fields. Any developer anywhere in the codebase can add an item and forget to update `Total`, or set `Quantity = -5`. Soon your system has impossible states.\n\nWhen you model `ShoppingCart` properly:\n- Internal state (`_items`) is **private**.\n- Mutations happen only through **domain methods** (`AddItem`, `RemoveItem`, `Checkout`) that validate arguments and keep totals consistent automatically.\n- Callers rely on *what* the object does, not *how* it stores fields internally."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Essential OOP Vocabulary",
+              "contentMarkdown": "- **Invariant**: A condition that must hold true throughout an object's lifetime (e.g., `Quantity > 0`).\n- **Cohesion**: The degree to which all members of a class belong together for one clear purpose.\n- **Coupling**: The degree of dependency between two classes; high coupling makes changes ripple unpredictably.\n- **Anemic Domain Model**: An anti-pattern where classes only hold public getters/setters while all rules are scattered across external utility classes."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Protecting Invariants Inside a BankAccount Object",
+              "codeLanguage": "csharp",
+              "codeSnippet": "namespace Banking.Domain;\n\npublic sealed class BankAccount\n{\n    private readonly decimal _overdraftLimit;\n    public string Owner { get; }\n    public decimal Balance { get; private set; }\n\n    public BankAccount(string owner, decimal openingDeposit, decimal overdraftLimit = 0m)\n    {\n        if (string.IsNullOrWhiteSpace(owner)) throw new ArgumentException(\"Owner required.\", nameof(owner));\n        if (openingDeposit < 0m) throw new ArgumentOutOfRangeException(nameof(openingDeposit));\n        Owner = owner.Trim();\n        Balance = openingDeposit;\n        _overdraftLimit = overdraftLimit;\n    }\n\n    public bool TryWithdraw(decimal amount)\n    {\n        if (amount <= 0m) throw new ArgumentOutOfRangeException(nameof(amount));\n        if (Balance - amount < -_overdraftLimit) return false;\n        Balance -= amount;\n        return true;\n    }\n}\n\nvar acc = new BankAccount(\"Dayro Learner\", 200m, overdraftLimit: 50m);\nConsole.WriteLine($\"Withdraw 230: {acc.TryWithdraw(230m)}, Balance: {acc.Balance:0.00}\");\nConsole.WriteLine($\"Withdraw 30: {acc.TryWithdraw(30m)}, Balance: {acc.Balance:0.00}\");",
+              "expectedOutput": "Withdraw 230: True, Balance: -30.00\nWithdraw 30: False, Balance: -30.00"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `Balance { get; private set; }` allows any caller to *read* the balance while blocking external code from writing `acc.Balance = 999999m`.\n2. The constructor validates `owner` and `openingDeposit` immediately so an invalid `BankAccount` can never exist.\n3. `TryWithdraw` enforces both `amount > 0` and the `_overdraftLimit` invariant atomically before subtracting.\n4. The second withdrawal of `30m` would push balance to `-60m` (past `-50m`), so it returns `false` and leaves `-30.00` untouched."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes & Misconceptions",
+              "contentMarkdown": "1. **Exposing mutable lists directly (`public List<Item> Items { get; set; }`)**: External code can call `cart.Items.Clear()` and bypass all business rules. Expose `IReadOnlyList<Item>` backed by a `private readonly List<Item>` instead.\n2. **God classes**: Stuffing authentication, SQL queries, email sending, and pricing into one `User` class destroys cohesion."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Protecting State",
+              "interactivePayload": {
+                "prompt": "Why is `public decimal Balance { get; private set; }` better than `public decimal Balance { get; set; }` on a domain entity like `BankAccount`?",
+                "options": [
+                  "Private setters make decimal arithmetic run twice as fast",
+                  "It prevents external code from bypassing validation rules and mutating Balance arbitrarily",
+                  "C# does not allow public setters on decimal properties",
+                  "It automatically saves changes to PostgreSQL"
+                ],
+                "correctIndex": 1,
+                "explanation": "A `private set` ensures Balance can only change through controlled methods like `Deposit` or `TryWithdraw` that enforce business invariants."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Object-Oriented programming (C#)",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/tutorials/oop",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft walkthrough of designing classes and protecting state.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Design an Invariant-Safe InventoryItem Class",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Create `InventoryItem` with `Sku`, `Name`, and `QuantityOnHand` (`private set`). Provide `Restock(int qty)` and `TryReserve(int qty)` ensuring stock can never become negative and zero/negative inputs throw `ArgumentOutOfRangeException`.",
+          "starterCode": "public sealed class InventoryItem\n{\n    // TODO: Implement invariant-safe stock methods\n}",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "QuantityOnHand cannot be mutated directly from outside",
+            "TryReserve returns false instead of making QuantityOnHand negative",
+            "Invalid constructor or method arguments fail fast"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "OOP & Domain Invariants Check",
+        "description": "Verify your grasp of invariants, cohesion, coupling, and Tell-Don't-Ask.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 12,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which property signature best protects an internal collection `_lines` from being cleared directly by external callers?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`IReadOnlyList<OrderLine>` allows callers to read and enumerate items without exposing `Add`, `Remove`, or `Clear`.",
+            "options": [
+              { "label": "public List<OrderLine> Lines => _lines;", "isCorrect": false },
+              { "label": "public IReadOnlyList<OrderLine> Lines => _lines.AsReadOnly();", "isCorrect": true },
+              { "label": "public OrderLine[] Lines { get; set; }", "isCorrect": false }
+            ]
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "True or False: High cohesion and low coupling make classes easier to unit-test and change safely.",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "True. High cohesion keeps related logic together while low coupling minimizes ripple effects when requirements change.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "cs-m08-t01",
+      "moduleKey": "cs-m08",
+      "title": "Classes, Constructors, Properties & Modern C# Records",
+      "description": "Master reference semantics, auto-properties, init-only setters, required members, primary constructors, and value-equality records in .NET 10.",
+      "difficulty": "Beginner",
+      "estimatedMinutes": 55,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["cs-m07-t01"],
+      "learningObjectives": [
+        "Choose accurately between class, record class, and record struct",
+        "Use init-only and required properties to construct immutable DTOs cleanly",
+        "Explain reference equality (classes) vs structural value equality (records)"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Classes & Records\n- **`class`**: reference equality by default (`a == b` checks if same memory reference). Ideal for mutable domain entities with identity (`Id`).\n- **`record`**: compiler-generated **value equality**, clean `ToString()`, and non-destructive mutation via `with { ... }`. Ideal for DTOs and value objects.\n- **`init`** setter: assignable only during construction / object initialization.\n- **`required`** modifier: compiler enforces the caller initializes that property.",
+      "lessons": [
+        {
+          "title": "Constructors, Immutability & Records in Modern C#",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Write concise, safe C# types using init/required properties, primary constructors, and records.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Classes vs Records: Identity vs Value",
+              "contentMarkdown": "In C#, two `new Customer(\"Ada\")` class instances are **not equal** under `==` because classes default to **reference equality** (two different heap addresses).\n\nFor DTOs, API responses, and value objects like `Money(100m, \"USD\")`, you almost always want **value equality**: two `Money(100m, \"USD\")` objects should be equal! C# **`record`** generates value-based `Equals`, `GetHashCode`, `==`, `!=`, readable `ToString()`, and the **`with`** expression for safe immutable copies."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **Primary Constructor**: Concise syntax `public class Service(ILogger logger)` introduced in C# 12 for cleaner dependency and parameter capture.\n- **`init` Accessor**: Allows setting a property only inside constructors or object initializers (`new User { Email = ... }`), making it read-only afterward.\n- **`required` Property**: Forces callers to supply a value at object creation time (compile-time check).\n- **Non-Destructive Mutation (`with`)**: Creates a shallow copy of a record with specific properties updated."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Records, Required Init Properties & Primary Constructors",
+              "codeLanguage": "csharp",
+              "codeSnippet": "public sealed record Money(decimal Amount, string Currency);\n\npublic sealed class CourseSettings\n{\n    public required string Title { get; init; }\n    public int PassingScore { get; init; } = 75;\n}\n\nvar price1 = new Money(49.99m, \"USD\");\nvar price2 = new Money(49.99m, \"USD\");\nvar discounted = price1 with { Amount = 39.99m };\n\nConsole.WriteLine($\"Value equal? {price1 == price2}\");\nConsole.WriteLine($\"Original: {price1} | Discounted: {discounted}\");\n\nvar settings = new CourseSettings { Title = \"C# Fundamentals\" };\nConsole.WriteLine($\"{settings.Title} (Pass >= {settings.PassingScore}%)\");",
+              "expectedOutput": "Value equal? True\nOriginal: Money { Amount = 49.99, Currency = USD } | Discounted: Money { Amount = 39.99, Currency = USD }\nC# Fundamentals (Pass >= 75%)"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `public sealed record Money(decimal Amount, string Currency);` creates immutable `init`-only properties plus value equality in one line.\n2. `price1 == price2` evaluates to `True` because both fields match.\n3. `price1 with { Amount = 39.99m }` creates a brand-new `Money` instance without modifying `price1`.\n4. `CourseSettings` uses `required` so `new CourseSettings()` without `Title` fails at compile time."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Using `record` directly as mutable EF Core entities**: EF Core relies on reference identity tracking and mutable navigation collections; use regular `class` for EF entities and `record` for DTOs and value objects.\n2. **Putting a mutable `List<T>` inside a `record`**: Value equality compares the list *reference*, not list contents!"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Record Equality",
+              "interactivePayload": {
+                "prompt": "Given `record Point(int X, int Y);`, what does `new Point(3, 4) == new Point(3, 4)` evaluate to?",
+                "options": ["False because they are two separate heap objects", "True because records use value-based equality", "Compiler error because == is not defined on records"],
+                "correctIndex": 1,
+                "explanation": "C# records automatically synthesize value-based `Equals` and `==` comparing every property value."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Records in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official guide to record classes, record structs, positional syntax, and `with` expressions.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Model Immutable API Request & Money Value Object",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Create a `Money` record with an `Add(Money other)` method that throws `InvalidOperationException` if currencies differ, and a `CreateOrderDto` using `required` + `init` properties.",
+          "starterCode": "public sealed record Money(decimal Amount, string Currency)\n{\n    // TODO: Implement Add(Money other) with currency guard\n}",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Rejects adding USD and EUR cleanly",
+            "Leaves original Money instances immutable",
+            "CreateOrderDto enforces required properties at compile time"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Classes, Constructors & Records Check",
+        "description": "Verify understanding of records, init/required properties, and equality semantics.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 12,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does the `init` keyword on a property (`public string Email { get; init; }`) allow?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`init` allows setting the property during object construction/initialization while preventing reassignment afterward.",
+            "options": [
+              { "label": "Setting the property only during construction or object initialization", "isCorrect": true },
+              { "label": "Modifying the property from any method at any time", "isCorrect": false },
+              { "label": "Automatically generating a random initial value", "isCorrect": false }
+            ]
+          },
+          {
+            "questionType": "CodeOutputPrediction",
+            "promptMarkdown": "What does this print?",
+            "codeSnippet": "record Tag(string Name);\nvar a = new Tag(\"dotnet\");\nvar b = a with { Name = \"csharp\" };\nConsole.WriteLine($\"{a.Name}:{b.Name}\");",
+            "codeLanguage": "csharp",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`with` produces a new copy; `a` remains `dotnet` while `b` is `csharp`.",
+            "options": [
+              { "label": "csharp:csharp", "isCorrect": false },
+              { "label": "dotnet:csharp", "isCorrect": true },
+              { "label": "dotnet:dotnet", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "cs-m09-t01",
+      "moduleKey": "cs-m09",
+      "title": "Encapsulation, Inheritance, Polymorphism & Composition",
+      "description": "Understand access modifiers, virtual/override dynamic dispatch, why deep inheritance hierarchies break, and how composition over inheritance keeps systems clean.",
+      "difficulty": "Intermediate",
+      "estimatedMinutes": 60,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["cs-m08-t01"],
+      "learningObjectives": [
+        "Apply public, internal, protected, and private access modifiers intentionally",
+        "Predict runtime dispatch behavior with virtual, override, sealed, and new",
+        "Choose composition over inheritance when sharing behavior across unrelated types"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Inheritance & Polymorphism\n- **`virtual` + `override`** enables **runtime polymorphism**: the runtime type's method runs even when called via a base-class reference.\n- **`new` method hiding** breaks polymorphism and depends on the *compile-time* variable type — avoid it!\n- **`sealed`** prevents fragile unintended subclassing and lets the .NET JIT devirtualize calls for extra speed.\n- Favor **composition** (`has-a`) over deep inheritance (`is-a`).",
+      "lessons": [
+        {
+          "title": "Polymorphism & Why Composition Beats Deep Inheritance",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Learn how runtime method dispatch works in C# and when to compose collaborators instead of subclassing.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Dynamic Dispatch and Access Boundaries",
+              "contentMarkdown": "**Encapsulation** hides implementation details behind clear access boundaries (`private`, `protected`, `internal`, `public`).\n\n**Polymorphism** lets callers invoke one uniform operation (like `notifier.Send(message)`) while different concrete implementations (`EmailNotifier`, `SmsNotifier`) execute their own specialized behavior at runtime.\n\nIn C#, methods are **non-virtual by default** (unlike Java). A base class must explicitly opt in with `virtual` or `abstract`, and subclasses must explicitly write `override`. This prevents accidental fragile overrides."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **Access Modifiers**: `private` (same class), `protected` (class + subclasses), `internal` (same assembly), `public` (anywhere).\n- **Virtual Dispatch**: Selecting the overridden method at runtime based on the actual object type on the heap.\n- **Composition**: Combining small focused objects as fields/dependencies rather than inheriting from a giant base class."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Polymorphic Discount Policies",
+              "codeLanguage": "csharp",
+              "codeSnippet": "public abstract class DiscountPolicy\n{\n    public abstract decimal Apply(decimal subtotal);\n}\n\npublic sealed class PercentageDiscount(decimal rate) : DiscountPolicy\n{\n    public override decimal Apply(decimal subtotal) => subtotal * (1m - rate);\n}\n\npublic sealed class FlatDiscount(decimal amount) : DiscountPolicy\n{\n    public override decimal Apply(decimal subtotal) => Math.Max(0m, subtotal - amount);\n}\n\nDiscountPolicy[] policies = [new PercentageDiscount(0.15m), new FlatDiscount(25m)];\nforeach (var policy in policies)\n    Console.WriteLine($\"{policy.GetType().Name}: ${policy.Apply(100m):0.00}\");",
+              "expectedOutput": "PercentageDiscount: $85.00\nFlatDiscount: $75.00"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `DiscountPolicy` is `abstract`—you cannot instantiate it directly, and subclasses *must* implement `Apply`.\n2. Both `PercentageDiscount` and `FlatDiscount` are marked `sealed` so they cannot be subclassed into fragile chains.\n3. The `policies` array holds base `DiscountPolicy` references, yet `policy.Apply(100m)` dispatches to each object's concrete `override` at runtime."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Inheriting just to reuse utility code**: Making `OrderController : EmailHelper` violates `is-a` semantics. Inject `IEmailSender` (composition) instead.\n2. **Using `new` instead of `override`**: Silently hides the base method instead of overriding it, causing confusing bugs when referenced via the base type."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Polymorphic Dispatch",
+              "interactivePayload": {
+                "prompt": "If `Base` declares `public virtual string Speak() => \"Base\";` and `Derived` declares `public override string Speak() => \"Derived\";`, what does `Base x = new Derived(); Console.WriteLine(x.Speak());` print?",
+                "options": ["Base", "Derived", "Compiler error"],
+                "correctIndex": 1,
+                "explanation": "Because `Speak` is `virtual` and overridden with `override`, C# uses runtime dispatch on the actual object type (`Derived`)."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Polymorphism in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/object-oriented/polymorphism",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official reference on virtual/override dispatch and hiding vs overriding.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Implement Polymorphic Shipping Cost Calculators",
+          "category": "BuildFromScratch",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Create an abstract `ShippingCalculator` with `decimal Calculate(decimal weightKg)` and three sealed implementations (`StandardShipping`, `ExpressShipping`, `FreeOverThresholdShipping`), then run them polymorphically over a list of orders.",
+          "starterCode": "public abstract class ShippingCalculator { public abstract decimal Calculate(decimal weightKg); }",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Caller works strictly against ShippingCalculator without if/switch on concrete types",
+            "Negative weights throw ArgumentOutOfRangeException"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Encapsulation & Polymorphism Assessment",
+        "description": "Assess access modifiers, virtual dispatch, and composition trade-offs.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 12,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which access modifier makes a type or member accessible anywhere inside the same compiled assembly (`.dll`) but hidden from other projects?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`internal` scopes visibility to the current assembly.",
+            "options": [
+              { "label": "private", "isCorrect": false },
+              { "label": "protected", "isCorrect": false },
+              { "label": "internal", "isCorrect": true }
+            ]
+          },
+          {
+            "questionType": "WrittenExplanation",
+            "promptMarkdown": "Explain why backend engineers generally prefer composition over deep class inheritance hierarchies.",
+            "difficulty": "Intermediate",
+            "points": 2,
+            "requiresManualGrading": true,
+            "referenceAnswer": "Deep inheritance tightly couples subclasses to base-class implementation details (fragile base class problem) and limits classes to single inheritance in C#. Composition combines small, focused collaborators via interfaces, making behavior easy to swap, test, and evolve independently.",
+            "explanationMarkdown": "Composition supports dependency injection and keeps coupling low."
+          }
+        ]
+      }
+    },
+    {
+      "key": "cs-m10-t01",
+      "moduleKey": "cs-m10",
+      "title": "Interfaces, Behavioral Contracts & Testable Abstractions",
+      "description": "Design focused interfaces that decouple domain logic from infrastructure (databases, HTTP, clocks) so your code is extensible and trivially unit-testable.",
+      "difficulty": "Intermediate",
+      "estimatedMinutes": 55,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["cs-m09-t01"],
+      "learningObjectives": [
+        "Explain how interfaces decouple high-level business rules from low-level I/O implementations",
+        "Decide between an interface and an abstract class",
+        "Write a focused interface and substitute a fake implementation in unit tests"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Interfaces & Abstraction\n- An **interface** defines *what* a collaborator can do (`IClock`, `IPaymentGateway`), never forcing a shared inheritance tree.\n- A C# class can implement **multiple interfaces** (`IDisposable`, `IComparable<T>`), unlike single class inheritance.\n- Keep interfaces **small and role-focused** (Interface Segregation Principle).\n- Don't create pointless `IFoo` interfaces for pure data classes that will only ever have one implementation.",
+      "lessons": [
+        {
+          "title": "Interfaces as Seams for Architecture & Testing",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Learn how interfaces create clean architectural boundaries in ASP.NET Core services.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Interfaces Power Dependency Injection",
+              "contentMarkdown": "If your `InvoiceService` calls `DateTime.UtcNow` and `SmtpClient` directly, testing overdue-invoice behavior is flaky and sends real emails!\n\nBy depending on small interfaces (`TimeProvider` / `IClock` and `IEmailSender`), `InvoiceService` states *what capability it requires* without knowing whether the implementation sends real SMTP mail in production or records messages in an in-memory `List<string>` during an xUnit test."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **Contract**: The method/property signatures an interface guarantees every implementing type provides.\n- **Dependency Inversion**: High-level business logic depends on abstractions (interfaces), not concrete infrastructure classes.\n- **Test Double / Fake**: A lightweight in-memory implementation of an interface used in fast unit tests."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Decoupling Notification Delivery with an Interface",
+              "codeLanguage": "csharp",
+              "codeSnippet": "public interface INotificationSender\n{\n    Task SendAsync(string recipient, string message, CancellationToken ct = default);\n}\n\npublic sealed class ConsoleNotificationSender : INotificationSender\n{\n    public Task SendAsync(string recipient, string message, CancellationToken ct = default)\n    {\n        Console.WriteLine($\"[TO {recipient}] {message}\");\n        return Task.CompletedTask;\n    }\n}\n\npublic sealed class AlertService(INotificationSender sender)\n{\n    public Task NotifyLowStockAsync(string sku, int remaining)\n        => sender.SendAsync(\"ops@dayro.dev\", $\"Low stock alert: {sku} has only {remaining} left.\");\n}\n\nvar alerts = new AlertService(new ConsoleNotificationSender());\nawait alerts.NotifyLowStockAsync(\"SKU-404\", 2);",
+              "expectedOutput": "[TO ops@dayro.dev] Low stock alert: SKU-404 has only 2 left."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `INotificationSender` defines one narrow async capability.\n2. `AlertService` accepts `INotificationSender` through its primary constructor—it never calls `new ConsoleNotificationSender()`.\n3. In production you register an email/Slack sender in DI; in xUnit you pass an in-memory fake to assert the exact message sent."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Interface-for-everything bloat**: Creating `IOrderDto` or `IMathHelper` for pure static/value types adds indirection with zero benefit.\n2. **Fat interfaces**: Putting 25 unrelated methods on `IAppService` forces implementers to throw `NotImplementedException`."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Interface vs Abstract Class",
+              "interactivePayload": {
+                "prompt": "When should you prefer an interface over an abstract class in C#?",
+                "options": [
+                  "When you need to share private instance fields across subclasses",
+                  "When unrelated types need to implement a shared behavioral contract or a class must implement multiple capabilities",
+                  "When you want to prevent Dependency Injection"
+                ],
+                "correctIndex": 1,
+                "explanation": "C# classes can implement multiple interfaces, making interfaces ideal for behavioral contracts across unrelated types and DI seams."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Interfaces in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/interfaces",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft documentation on defining and implementing C# interfaces.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Create an IClock Seam and FakeClock for Expiry Logic",
+          "category": "ImplementFeature",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Define `IClock { DateTime UtcNow { get; } }`, implement `SystemClock` and `FakeClock`, and build a `CouponValidator(IClock clock)` that checks whether a coupon has expired deterministically without touching the real system clock.",
+          "starterCode": "public interface IClock { DateTime UtcNow { get; } }",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "CouponValidator depends only on IClock",
+            "Advancing FakeClock flips IsValid from true to false deterministically"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Interfaces & Abstraction Assessment",
+        "description": "Verify interface design, multiple implementation, and DI decoupling.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 12,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "True or False: A single C# class can inherit from two base classes and implement one interface.",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "False. C# supports single class inheritance (at most one base class) and multiple interface implementation.",
+            "options": [
+              { "label": "True", "isCorrect": false },
+              { "label": "False", "isCorrect": true }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which problem is solved when `OrderService` accepts `IPaymentGateway` via its constructor instead of instantiating `StripePaymentGateway` directly?",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "explanationMarkdown": "Depending on `IPaymentGateway` decouples business logic from Stripe, allowing fake test doubles in unit tests and swapping providers cleanly.",
+            "options": [
+              { "label": "It eliminates the need for exception handling", "isCorrect": false },
+              { "label": "It enables isolated unit testing with fakes and swapping providers without rewriting OrderService", "isCorrect": true },
+              { "label": "It makes HTTP requests synchronous", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "cs-m11-t01",
+      "moduleKey": "cs-m11",
+      "title": "Generics, Type Safety, Constraints & Avoiding Boxing",
+      "description": "Write reusable, zero-boxing generic types and methods (`Result<T>`, `PagedResponse<T>`) enforced at compile time by `where` constraints.",
+      "difficulty": "Intermediate",
+      "estimatedMinutes": 55,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["cs-m10-t01"],
+      "learningObjectives": [
+        "Build generic classes and methods that preserve full compile-time type safety",
+        "Apply generic constraints (`where T : class`, `notnull`, `IComparable<T>`) appropriately",
+        "Explain why generic collections avoid boxing overhead compared to `ArrayList`/`object`"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Generics\n- Generics parameterize algorithms and containers by type (`List<T>`, `Result<T>`), catching type mismatches at **compile time**.\n- Unlike Java type erasure, the .NET CLR **reifies** generics at runtime—generating specialized native code for value types (`List<int>`) with **zero boxing**!\n- **Constraints** (`where T : IComparable<T>`) let generic code safely call members of `T`.",
+      "lessons": [
+        {
+          "title": "Reified Generics, Constraints & Clean Result<T> Wrappers",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Understand how .NET generics work at runtime and build real backend generic helpers.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Generics Are Faster and Safer Than `object`",
+              "contentMarkdown": "Before generics existed in .NET, collections like `ArrayList` stored everything as `object`. Putting an `int` into an `ArrayList` forced **boxing** (allocating a wrapper object on the heap for every single integer!) and required unsafe runtime casts `(int)list[0]` that could crash with `InvalidCastException`.\n\n**Generics (`List<T>`, `Dictionary<TKey, TValue>`, `PagedResult<T>`)** solve both problems:\n1. The compiler guarantees type safety (`List<int>` rejects `\"hello\"` at compile time).\n2. The CLR creates specialized machine code for value types, completely eliminating boxing allocations."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **Type Parameter (`T`)**: Placeholder replaced with a real type (`int`, `CourseDto`) when constructed.\n- **Boxing / Unboxing**: Wrapping a value type inside a heap `object` (allocates memory and slows GC); generics avoid this.\n- **Generic Constraint (`where T : ...`)**: Restricts which types can substitute for `T` so you can call interfaces or `new()` safely."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Generic Result<T> Pattern & Constrained Max Helper",
+              "codeLanguage": "csharp",
+              "codeSnippet": "public sealed record Result<T>(bool IsSuccess, T? Value, string? Error)\n{\n    public static Result<T> Ok(T value) => new(true, value, null);\n    public static Result<T> Fail(string error) => new(false, default, error);\n}\n\nstatic T FindMax<T>(IEnumerable<T> items) where T : IComparable<T>\n{\n    using var enumerator = items.GetEnumerator();\n    if (!enumerator.MoveNext()) throw new InvalidOperationException(\"Sequence is empty.\");\n    T best = enumerator.Current;\n    while (enumerator.MoveNext())\n        if (enumerator.Current.CompareTo(best) > 0) best = enumerator.Current;\n    return best;\n}\n\nvar parsed = int.TryParse(\"42\", out var n) ? Result<int>.Ok(n) : Result<int>.Fail(\"Not an int\");\nConsole.WriteLine($\"Success={parsed.IsSuccess}, Value={parsed.Value}\");\nConsole.WriteLine($\"Max score: {FindMax([72, 95, 88, 64])}\");",
+              "expectedOutput": "Success=True, Value=42\nMax score: 95"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `Result<T>` works cleanly for any return payload (`Result<int>`, `Result<OrderDto>`) without duplicating wrapper classes.\n2. `where T : IComparable<T>` tells the compiler every `T` has a `.CompareTo(T)` method—so `FindMax` works on `int`, `decimal`, `DateTime`, and `string` with zero boxing.\n3. `[72, 95, 88, 64]` uses modern C# collection expression syntax (C# 12+ / .NET 10)."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Over-constraining generic types**: Adding `where T : class, new()` when you never instantiate `new T()` blocks valid records and structs unnecessarily.\n2. **Comparing `T` with `==`**: C# does not allow `a == b` on unconstrained `T`; use `EqualityComparer<T>.Default.Equals(a, b)`."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Boxing & Constraints",
+              "interactivePayload": {
+                "prompt": "Why is `List<int>` significantly more memory-efficient than `ArrayList` when storing 100,000 integers?",
+                "options": [
+                  "List<int> compresses integers with gzip",
+                  "List<int> stores raw contiguous ints without boxing each int onto the managed heap",
+                  "ArrayList can only store strings"
+                ],
+                "correctIndex": 1,
+                "explanation": "Reified .NET generics store `int` directly inside an `int[]` backing array with zero heap boxing."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Generic classes and methods (C#)",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/generics",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft guide on .NET generics, constraints, and runtime performance.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Build a Generic PagedResponse<T> & In-Memory Cache<TKey, TValue>",
+          "category": "BuildFromScratch",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Implement `PagedResponse<T>(IReadOnlyList<T> Items, int Page, int PageSize, int TotalCount)` with computed `TotalPages` and `HasNextPage`, plus a generic `SimpleCache<TKey, TValue> where TKey : notnull` supporting `GetOrAdd(TKey key, Func<TKey, TValue> factory)`.",
+          "starterCode": "public sealed class SimpleCache<TKey, TValue> where TKey : notnull\n{\n    // TODO: Back with Dictionary<TKey, TValue>\n}",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Generic constraint prevents null keys at compile time",
+            "Factory runs only on cache miss",
+            "PagedResponse calculates TotalPages accurately for edge cases like TotalCount = 0"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Generics & Type Constraints Assessment",
+        "description": "Verify mastery of generic syntax, constraints, and boxing avoidance.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 12,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "How should you safely test equality between two values `a` and `b` of an unconstrained generic type parameter `T`?",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "explanationMarkdown": "`EqualityComparer<T>.Default.Equals(a, b)` handles nulls, `IEquatable<T>`, and value types without boxing.",
+            "options": [
+              { "label": "a == b", "isCorrect": false },
+              { "label": "EqualityComparer<T>.Default.Equals(a, b)", "isCorrect": true },
+              { "label": "a.ToString() == b.ToString()", "isCorrect": false }
+            ]
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "True or False: `where T : notnull` allows both non-nullable value types (`int`, `Guid`) and non-nullable reference types (`string`).",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "explanationMarkdown": "True. `notnull` accepts any non-nullable type (value or reference), which is why `Dictionary<TKey, TValue>` uses `where TKey : notnull`.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "cs-m12-t01",
+      "moduleKey": "cs-m12",
+      "title": "Delegates, Lambda Expressions, Closures & Events",
+      "description": "Pass behavior as data using Func/Action delegates and lambdas, understand closure variable capture, and implement leak-safe events.",
+      "difficulty": "Intermediate",
+      "estimatedMinutes": 55,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["cs-m11-t01"],
+      "learningObjectives": [
+        "Use Action<T>, Func<T, TResult>, and Predicate<T> to parameterize behavior",
+        "Write clean lambda expressions and recognize closure variable-capture pitfalls",
+        "Publish and unsubscribe from C# events without leaking subscriber memory"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Delegates, Lambdas & Events\n- **`Action<T>`**: delegate returning `void`. **`Func<T, TResult>`**: delegate returning `TResult` (last type argument is always the return type).\n- **Lambda** (`x => x * 2`): concise inline function implementing a delegate.\n- **Closure**: a lambda capturing a local variable captures the *variable itself*, not its snapshot value—watch out inside `for` loops!\n- **Events**: encapsulate a delegate so outside callers can only `+=` / `-=`, never overwrite `=` or invoke directly.",
+      "lessons": [
+        {
+          "title": "Passing Behavior as Parameters with Func, Action & Lambdas",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Build the functional foundation required for LINQ, ASP.NET Core middleware, and event-driven code.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Delegates Power Modern .NET",
+              "contentMarkdown": "A **delegate** is a type-safe reference to a method. Whenever you write `courses.Where(c => c.IsActive)` or `app.Use(async (ctx, next) => ...)`, you are passing a **lambda expression** as a delegate!\n\nBuilt-in generic delegates cover 99% of cases:\n- `Action<T1, ...>`: takes 0–16 parameters, returns `void`.\n- `Func<T1, ..., TResult>`: takes 0–16 parameters, returns `TResult`.\n\n**Closures**: When a lambda uses an outer local variable, the C# compiler hoists that variable into a hidden class on the heap so the lambda can access it later. Be careful inside `for` loops: capture a loop-local copy (`int copy = i;`) if lambdas execute after the loop ends."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **Delegate**: A strongly typed function pointer type (`Func<int, bool>`).\n- **Lambda Expression**: Inline anonymous function (`n => n % 2 == 0`).\n- **Closure**: A lambda together with the outer variables it captures.\n- **Event (`event EventHandler<T>`)**: Restricted multicast delegate supporting subscribe (`+=`) and unsubscribe (`-=`)."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Retry Helper Using Func<T> & Event Notification",
+              "codeLanguage": "csharp",
+              "codeSnippet": "static T ExecuteWithRetry<T>(Func<T> operation, int maxAttempts, Action<int, Exception>? onRetry = null)\n{\n    for (int attempt = 1; ; attempt++)\n    {\n        try { return operation(); }\n        catch (Exception ex) when (attempt < maxAttempts)\n        {\n            onRetry?.Invoke(attempt, ex);\n        }\n    }\n}\n\nint calls = 0;\nstring result = ExecuteWithRetry(\n    operation: () => ++calls < 3 ? throw new TimeoutException(\"Temporary timeout\") : \"Connected!\",\n    maxAttempts: 3,\n    onRetry: (attempt, ex) => Console.WriteLine($\"Attempt {attempt} failed: {ex.Message}\"));\n\nConsole.WriteLine($\"Final result: {result}\");",
+              "expectedOutput": "Attempt 1 failed: Temporary timeout\nAttempt 2 failed: Temporary timeout\nFinal result: Connected!"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `ExecuteWithRetry<T>` accepts any zero-argument function returning `T` (`Func<T>`) plus an optional retry callback (`Action<int, Exception>?`).\n2. `onRetry?.Invoke(attempt, ex)` safely invokes the delegate only if the caller supplied one.\n3. The lambda `() => ++calls < 3 ...` closes over `calls`, incrementing it across retries until attempt 3 returns `\"Connected!\"`."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Event memory leaks**: If a short-lived object subscribes (`longLived.Changed += shortLived.OnChanged`) and never unsubscribes (`-=`), the publisher keeps `shortLived` alive forever in GC!\n2. **Capturing a `for` loop counter**: `for (int i = 0; i < 3; i++) actions.Add(() => Console.Write(i));` prints `333`, not `012`, because all 3 lambdas share the same variable `i`!"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Func Signature",
+              "interactivePayload": {
+                "prompt": "In `Func<string, int, bool>`, what is the return type of the delegate?",
+                "options": ["string", "int", "bool", "void"],
+                "correctIndex": 2,
+                "explanation": "In `Func<...>`, the **last** type parameter is always the return type (`bool`); the earlier ones (`string`, `int`) are the input parameters."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Delegates & Lambda Expressions in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/lambda-expressions",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft documentation on lambdas, closures, and Func/Action types.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Build a Generic Filter Pipeline with Func<T, bool>",
+          "category": "ImplementFeature",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Write `FilterAll<T>(IEnumerable<T> source, params Func<T, bool>[] predicates)` returning only items matching ALL predicates, and demonstrate it with lambdas filtering a list of courses.",
+          "starterCode": "static IEnumerable<T> FilterAll<T>(IEnumerable<T> source, params Func<T, bool>[] predicates)\n{\n    // TODO: Apply every predicate cleanly\n}",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Works for any type T with zero hardcoded domain assumptions",
+            "Returns all items when zero predicates are passed"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Delegates & Lambdas Assessment",
+        "description": "Test your mastery of Func/Action, closures, and events.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 12,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "CodeOutputPrediction",
+            "promptMarkdown": "What does this loop print?",
+            "codeSnippet": "var actions = new List<Action>();\nfor (int i = 0; i < 3; i++)\n    actions.Add(() => Console.Write(i));\nforeach (var a in actions) a();",
+            "codeLanguage": "csharp",
+            "difficulty": "Intermediate",
+            "points": 2,
+            "explanationMarkdown": "All three lambdas capture the single `for` loop variable `i`, whose value is `3` once the loop finishes—printing `333`.",
+            "options": [
+              { "label": "012", "isCorrect": false },
+              { "label": "333", "isCorrect": true },
+              { "label": "123", "isCorrect": false }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What extra safety does the `event` keyword add to a delegate field inside a class?",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "explanationMarkdown": "`event` restricts external code to subscribing (`+=`) and unsubscribing (`-=`), preventing outsiders from invoking the event or wiping out other subscribers with `= null`.",
+            "options": [
+              { "label": "External classes can only subscribe (+=) or unsubscribe (-=), not overwrite or invoke it", "isCorrect": true },
+              { "label": "It runs every handler on a background thread automatically", "isCorrect": false },
+              { "label": "It prevents garbage collection of the publisher", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "cs-m13-t01",
+      "moduleKey": "cs-m13",
+      "title": "LINQ, Deferred Execution & IEnumerable vs IQueryable",
+      "description": "Master expressive data pipelines with Where, Select, GroupBy, OrderBy, and Count, understand lazy deferred execution, and prevent multiple-enumeration bugs.",
+      "difficulty": "Intermediate",
+      "estimatedMinutes": 65,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["cs-m12-t01"],
+      "learningObjectives": [
+        "Explain deferred execution vs immediate materialization (ToList, Count, FirstOrDefault)",
+        "Write clear LINQ pipelines using Where, Select, SelectMany, GroupBy, and Any",
+        "Distinguish in-memory IEnumerable<T> from expression-tree IQueryable<T> (EF Core SQL translation)"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: LINQ\n- **Deferred operators** (`Where`, `Select`, `OrderBy`, `Skip`, `Take`) build a query recipe—they do **not** run until enumerated!\n- **Materializing operators** (`ToList`, `ToArray`, `Count`, `Any`, `FirstOrDefault`, `Sum`) execute the query immediately.\n- **Prefer `.Any()` over `.Count() > 0`** to check existence (stops at item #1!).\n- **`IEnumerable<T>`** executes C# delegates in memory; **`IQueryable<T>`** stores an Expression Tree so EF Core translates it into PostgreSQL SQL.",
+      "lessons": [
+        {
+          "title": "Mastering LINQ Pipelines Without Hidden Performance Traps",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Write clean declarative transformations while avoiding multiple enumeration and accidental client-side filtering.",
+          "estimatedMinutes": 40,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Deferred Execution: Recipe vs Meal",
+              "contentMarkdown": "A LINQ query like `var active = users.Where(u => u.IsActive).Select(u => u.Email);` does **zero work** on that line! It creates a lazy iterator pipeline.\n\nOnly when you iterate `foreach (var e in active)` or call `.ToList()` does the pipeline pull items one by one. That means:\n- Chaining `Where().Select().Take(5)` stops as soon as 5 matches are found (streaming!).\n- **Trap**: If you enumerate `active` twice (e.g., `if (active.Any()) foreach (var x in active)`), the `Where` filter runs **twice**! Call `.ToList()` once when you need to reuse results."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **Deferred Execution**: Query evaluation is delayed until results are actually iterated.\n- **Projection (`Select`)**: Transforming each element into a new shape (e.g., entity -> DTO).\n- **Flattening (`SelectMany`)**: Turning a sequence of collections (`Course -> Modules -> Topics`) into one flat sequence.\n- **`IQueryable<T>`**: Represents a query as an Expression Tree translated by providers like EF Core into SQL."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Grouping, Aggregating & Projecting Study Sessions with LINQ",
+              "codeLanguage": "csharp",
+              "codeSnippet": "record Session(string Course, int Minutes, bool Interrupted);\n\nList<Session> sessions = [\n    new(\"C#\", 45, false),\n    new(\"SQL\", 30, true),\n    new(\"C#\", 50, false),\n    new(\"ASP.NET\", 40, false)\n];\n\nvar byCourse = sessions\n    .Where(s => !s.Interrupted)\n    .GroupBy(s => s.Course)\n    .Select(g => new { Course = g.Key, TotalMinutes = g.Sum(x => x.Minutes), Count = g.Count() })\n    .OrderByDescending(x => x.TotalMinutes)\n    .ToList();\n\nforeach (var row in byCourse)\n    Console.WriteLine($\"{row.Course}: {row.TotalMinutes} min ({row.Count} focused sessions)\");",
+              "expectedOutput": "C#: 95 min (2 focused sessions)\nASP.NET: 40 min (1 focused sessions)"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `.Where(s => !s.Interrupted)` filters out interrupted sessions first so later stages process less data.\n2. `.GroupBy(s => s.Course)` groups matching sessions by course name.\n3. `.Select(...)` projects each group into a summary with `Sum` and `Count`.\n4. `.OrderByDescending(...)` sorts highest study time first.\n5. `.ToList()` materializes the query exactly once."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common LINQ Pitfalls",
+              "contentMarkdown": "1. **Using `.Count() > 0` instead of `.Any()`**: On an `IEnumerable`, `.Count()` may iterate the entire sequence just to check if 1 element exists; `.Any()` stops immediately.\n2. **Using `.First()` on potentially empty sequences**: Throws `InvalidOperationException`. Use `.FirstOrDefault()` and handle `null`.\n3. **Multiple enumeration**: Passing an unmaterialized `IEnumerable<T>` to multiple methods re-executes expensive filters repeatedly."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Deferred Execution",
+              "interactivePayload": {
+                "prompt": "You write `var list = new List<int> { 1, 2, 3 }; var evens = list.Where(x => x % 2 == 0); list.Add(4); Console.WriteLine(evens.Count());`. What is printed?",
+                "options": ["1", "2", "0", "Throws InvalidOperationException"],
+                "correctIndex": 1,
+                "explanation": "Because `Where` uses deferred execution, it does not run until `evens.Count()` is called—by which time `4` is already in `list`, so both `2` and `4` match (2)."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Language Integrated Query (LINQ) in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/linq/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft guide covering standard query operators and deferred execution.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Build a Topic Analytics Summary with LINQ",
+          "category": "ImplementFeature",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Given a list of `Attempt(string Topic, double Score, bool Passed)`, compute per-topic average score, pass rate, and return the top 3 weakest topics sorted ascending by average score using a clean LINQ pipeline.",
+          "starterCode": "record Attempt(string Topic, double Score, bool Passed);\n// TODO: Group by Topic, calculate avg score & pass rate, take 3 weakest",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Uses GroupBy, Select, OrderBy, and Take cleanly",
+            "Materializes once with ToList()",
+            "Handles empty input gracefully without throwing"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "LINQ & Deferred Execution Assessment",
+        "description": "Verify mastery of deferred execution, materialization, and IEnumerable vs IQueryable.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 15,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleAnswer",
+            "promptMarkdown": "Select ALL LINQ methods that use **deferred execution** (do not execute immediately):",
+            "difficulty": "Intermediate",
+            "points": 2,
+            "explanationMarkdown": "`Where`, `Select`, and `OrderBy` are deferred. `ToList` and `Any` execute immediately.",
+            "options": [
+              { "label": "Where", "isCorrect": true },
+              { "label": "ToList", "isCorrect": false },
+              { "label": "Select", "isCorrect": true },
+              { "label": "Any", "isCorrect": false },
+              { "label": "OrderBy", "isCorrect": true }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the key difference between `IEnumerable<T>.Where` and `IQueryable<T>.Where`?",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "explanationMarkdown": "`IQueryable<T>.Where` accepts an `Expression<Func<T, bool>>` tree that database providers (EF Core) translate into SQL, while `IEnumerable<T>.Where` runs compiled C# delegates in memory.",
+            "options": [
+              { "label": "IQueryable builds an expression tree translatable to SQL; IEnumerable runs delegates in memory", "isCorrect": true },
+              { "label": "IQueryable only works with arrays", "isCorrect": false },
+              { "label": "IEnumerable is always faster on database tables", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

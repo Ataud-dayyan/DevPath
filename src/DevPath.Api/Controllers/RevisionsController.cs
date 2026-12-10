@@ -51,8 +51,8 @@ public class RevisionsController(DevPathDbContext db, CompetencyService competen
                 .Select(q => new QuestionDto(
                     q.Id, q.AssessmentId, q.TopicId, r.Topic.Title, q.QuestionType,
                     q.PromptMarkdown, q.CodeSnippet, q.CodeLanguage, q.Difficulty, q.Points, q.RequiresManualGrading,
-                    q.Options.OrderBy(o => o.SortOrder).Select(o => new QuestionOptionDto(o.Id, o.Label, o.SortOrder, o.IsCorrect)).ToList(),
-                    q.ReferenceAnswer, q.ExplanationMarkdown))
+                    q.Options.OrderBy(o => o.SortOrder).Select(o => new QuestionOptionDto(o.Id, o.Label, o.SortOrder, null)).ToList(),
+                    null, null))
                 .ToList();
 
             return new RevisionItemDto(

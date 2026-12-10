@@ -54,6 +54,8 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         Assert.NotNull(detail);
         Assert.Equal(20, detail.Modules.Count);
         Assert.Contains(detail.Modules, m => !m.IsRequired); // Distinguishes core vs optional modules
+        // All 20/20 modules in C# Fundamentals must have real authored topics (no empty modules)
+        Assert.All(detail.Modules, m => Assert.NotEmpty(m.Topics));
 
         var firstTopic = detail.Modules.First().Topics.First();
         var topicDetail = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{firstTopic.Id}", JsonOpts);
@@ -63,6 +65,78 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         Assert.NotEmpty(topicDetail.Resources);
         Assert.NotEmpty(topicDetail.CodingExercises);
         Assert.NotEmpty(topicDetail.Assessments);
+
+        // Verify login works with the registered credentials
+        var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest(
+            $"{(await _client.GetFromJsonAsync<UserProfileDto>("/api/v1/auth/me", JsonOpts))!.Email}", "SecurePass123!"));
+        loginRes.EnsureSuccessStatusCode();
+
+        // Sync starter content must be idempotent when already seeded
+        var syncRes = await _client.PostAsync("/api/v1/curriculum/sync-starter-content", null);
+        syncRes.EnsureSuccessStatusCode();
+        var syncBody = await syncRes.Content.ReadAsStringAsync();
+        Assert.Contains("\"addedTopics\":0", syncBody);
+    }
+
+    [Fact]
+    public async Task AssessmentAndLessonIntegrity_NeverLeaksAnswersBeforeSubmission_AndEvaluatesKnowledgeChecksServerSide()
+    {
+        await RegisterAndAuthenticateAsync("sec");
+
+        var courses = await _client.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
+        var csharp = courses!.First(c => c.Title == "C# Fundamentals");
+        var detail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{csharp.Id}", JsonOpts);
+        var firstTopic = detail!.Modules[0].Topics[0];
+
+        // 1. Lesson API must strip correctIndex and explanation from KnowledgeCheck sections
+        var topicDetail = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{firstTopic.Id}", JsonOpts);
+        var kcSection = topicDetail!.Lessons.SelectMany(l => l.Sections).First(s => s.SectionType == LessonSectionType.KnowledgeCheck);
+        Assert.DoesNotContain("correctIndex", kcSection.InteractivePayloadJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("explanation", kcSection.InteractivePayloadJson, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("prompt", kcSection.InteractivePayloadJson, StringComparison.OrdinalIgnoreCase);
+
+        // 2. Backend evaluates knowledge check and returns feedback only upon POST /check
+        var wrongCheckRes = await _client.PostAsJsonAsync($"/api/v1/lesson-sections/{kcSection.Id}/check", new CheckKnowledgeRequest(0));
+        wrongCheckRes.EnsureSuccessStatusCode();
+        var wrongCheck = (await wrongCheckRes.Content.ReadFromJsonAsync<KnowledgeCheckResultDto>(JsonOpts))!;
+        Assert.False(wrongCheck.IsCorrect);
+        Assert.False(string.IsNullOrWhiteSpace(wrongCheck.Explanation));
+
+        var rightCheckRes = await _client.PostAsJsonAsync($"/api/v1/lesson-sections/{kcSection.Id}/check", new CheckKnowledgeRequest(wrongCheck.CorrectIndex));
+        rightCheckRes.EnsureSuccessStatusCode();
+        var rightCheck = (await rightCheckRes.Content.ReadFromJsonAsync<KnowledgeCheckResultDto>(JsonOpts))!;
+        Assert.True(rightCheck.IsCorrect);
+
+        // 3. Learner GET /assessments/{id}/questions must NOT expose keys even if ?includeKey=true is supplied
+        var assId = topicDetail.Assessments[0].Id;
+        var qWithParam = await _client.GetFromJsonAsync<List<QuestionDto>>($"/api/v1/assessments/{assId}/questions?includeKey=true", JsonOpts);
+        Assert.NotNull(qWithParam);
+        Assert.NotEmpty(qWithParam);
+        Assert.All(qWithParam, q =>
+        {
+            Assert.Null(q.ReferenceAnswer);
+            Assert.Null(q.ExplanationMarkdown);
+            Assert.All(q.Options, o => Assert.Null(o.IsCorrect));
+        });
+
+        // 4. Starting an attempt must NOT leak keys, and GET /attempts/{id} before submit must return 400
+        var active = await (await _client.PostAsync($"/api/v1/assessments/{assId}/attempts", null))
+            .Content.ReadFromJsonAsync<ActiveAttemptDto>(JsonOpts);
+        Assert.All(active!.Questions, q => Assert.All(q.Options, o => Assert.Null(o.IsCorrect)));
+        var preSubmitGet = await _client.GetAsync($"/api/v1/attempts/{active.AttemptId}");
+        Assert.Equal(HttpStatusCode.BadRequest, preSubmitGet.StatusCode);
+
+        // 5. Revisions quickReviewQuestions must NOT leak answer keys
+        (await _client.PostAsync($"/api/v1/revisions/topic/{firstTopic.Id}/schedule?dueNow=true", null)).EnsureSuccessStatusCode();
+        var revisions = await _client.GetFromJsonAsync<List<RevisionItemDto>>("/api/v1/revisions", JsonOpts);
+        var rev = revisions!.First(r => r.TopicId == firstTopic.Id);
+        Assert.NotEmpty(rev.QuickReviewQuestions);
+        Assert.All(rev.QuickReviewQuestions, q =>
+        {
+            Assert.Null(q.ReferenceAnswer);
+            Assert.Null(q.ExplanationMarkdown);
+            Assert.All(q.Options, o => Assert.Null(o.IsCorrect));
+        });
     }
 
     [Fact]

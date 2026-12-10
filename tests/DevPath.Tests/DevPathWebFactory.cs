@@ -1,3 +1,4 @@
+using DevPath.Core.Domain;
 using DevPath.Infrastructure.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -12,11 +13,17 @@ public class DevPathWebFactory : WebApplicationFactory<Program>, IDisposable
     private readonly SqliteConnection _sqliteConnection;
     private readonly string? _postgresTestConn;
 
+    public bool IsUsingPostgres => !string.IsNullOrWhiteSpace(_postgresTestConn);
+
     public DevPathWebFactory()
     {
-        _postgresTestConn = Environment.GetEnvironmentVariable("DEVPATH_TEST_CONNECTION");
+        var raw = Environment.GetEnvironmentVariable("DEVPATH_TEST_CONNECTION");
+        _postgresTestConn = string.IsNullOrWhiteSpace(raw)
+            ? null
+            : ConnectionStringHelper.NormalizePostgresConnectionString(raw);
+
         _sqliteConnection = new SqliteConnection("DataSource=:memory:");
-        if (string.IsNullOrWhiteSpace(_postgresTestConn))
+        if (!IsUsingPostgres)
         {
             _sqliteConnection.Open();
         }
@@ -31,9 +38,9 @@ public class DevPathWebFactory : WebApplicationFactory<Program>, IDisposable
             var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(DbContextOptions<DevPathDbContext>));
             if (descriptor is not null) services.Remove(descriptor);
 
-            if (!string.IsNullOrWhiteSpace(_postgresTestConn))
+            if (IsUsingPostgres)
             {
-                services.AddDbContext<DevPathDbContext>(opt => opt.UseNpgsql(_postgresTestConn));
+                services.AddDbContext<DevPathDbContext>(opt => opt.UseNpgsql(_postgresTestConn!));
             }
             else
             {
@@ -43,7 +50,14 @@ public class DevPathWebFactory : WebApplicationFactory<Program>, IDisposable
             using var sp = services.BuildServiceProvider();
             using var scope = sp.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<DevPathDbContext>();
-            db.Database.EnsureCreated();
+            if (IsUsingPostgres)
+            {
+                db.Database.Migrate();
+            }
+            else
+            {
+                db.Database.EnsureCreated();
+            }
         });
     }
 

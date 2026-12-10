@@ -125,4 +125,32 @@ public class MasteryAndRevisionUnitTests
         var kv = "Host=localhost;Port=5432;Database=devpath_dev;Username=postgres;Password=secret";
         Assert.Equal(kv, ConnectionStringHelper.NormalizePostgresConnectionString(kv));
     }
+
+    [Fact]
+    public void InteractivePayloadSanitizer_StripsSecrets_AndEvaluatesServerSide()
+    {
+        var raw = """{"prompt":"What is 2+2?","options":["3","4","5"],"correctIndex":1,"explanation":"2+2 equals 4."}""";
+
+        var sanitized = InteractivePayloadSanitizer.StripSecrets(raw);
+        using (var doc = System.Text.Json.JsonDocument.Parse(sanitized))
+        {
+            Assert.Equal("What is 2+2?", doc.RootElement.GetProperty("prompt").GetString());
+            Assert.Equal(3, doc.RootElement.GetProperty("options").GetArrayLength());
+            Assert.False(doc.RootElement.TryGetProperty("correctIndex", out _));
+            Assert.False(doc.RootElement.TryGetProperty("explanation", out _));
+        }
+        Assert.DoesNotContain("correctIndex", sanitized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("explanation", sanitized, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("equals 4", sanitized, StringComparison.OrdinalIgnoreCase);
+
+        var wrong = InteractivePayloadSanitizer.EvaluateKnowledgeCheck(raw, 0);
+        Assert.False(wrong.IsCorrect);
+        Assert.Equal(1, wrong.CorrectIndex);
+        Assert.Equal("2+2 equals 4.", wrong.Explanation);
+
+        var right = InteractivePayloadSanitizer.EvaluateKnowledgeCheck(raw, 1);
+        Assert.True(right.IsCorrect);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => InteractivePayloadSanitizer.EvaluateKnowledgeCheck(raw, 9));
+    }
 }

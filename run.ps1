@@ -14,7 +14,7 @@ Set-Location $PSScriptRoot
 
 if ($Migrate) {
     Write-Host "Applying EF Core PostgreSQL migrations..." -ForegroundColor Cyan
-    dotnet dotnet-ef database update --project src/DevPath.Infrastructure --startup-project src/DevPath.Infrastructure
+    dotnet tool run dotnet-ef database update --project src/DevPath.Infrastructure --startup-project src/DevPath.Infrastructure
 }
 
 Write-Host "Starting DevPath..." -ForegroundColor Green

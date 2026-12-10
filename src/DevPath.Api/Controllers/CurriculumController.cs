@@ -15,8 +15,29 @@ namespace DevPath.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/v1")]
-public class CurriculumController(DevPathDbContext db, CompetencyService competencyService) : ControllerBase
+public class CurriculumController(
+    DevPathDbContext db,
+    CompetencyService competencyService,
+    CurriculumSeedService seeder,
+    IWebHostEnvironment env) : ControllerBase
 {
+    [HttpPost("curriculum/sync-starter-content")]
+    public async Task<ActionResult<object>> SyncStarterContent(CancellationToken ct)
+    {
+        var userId = User.GetUserId();
+        var candidates = new[]
+        {
+            Path.Combine(env.ContentRootPath, "content", "seed"),
+            Path.Combine(env.ContentRootPath, "..", "..", "content", "seed"),
+            Path.Combine(AppContext.BaseDirectory, "content", "seed")
+        };
+        var seedDir = candidates.Select(Path.GetFullPath).FirstOrDefault(Directory.Exists);
+        if (seedDir is null)
+            return Ok(new { addedTopics = 0 });
+
+        var added = await seeder.SyncMissingStarterTopicsForUserAsync(userId, seedDir, ct);
+        return Ok(new { addedTopics = added });
+    }
     // --- MODULES ---
     [HttpPost("modules")]
     public async Task<ActionResult<ModuleSummaryDto>> CreateModule([FromBody] CreateModuleRequest req, CancellationToken ct)
@@ -200,7 +221,8 @@ public class CurriculumController(DevPathDbContext db, CompetencyService compete
             completions.ContainsKey(l.Id), completions.TryGetValue(l.Id, out var dt) ? dt : null,
             l.Sections.OrderBy(s => s.SortOrder).Select(s => new LessonSectionDto(
                 s.Id, s.LessonId, s.SortOrder, s.SectionType, s.Title, s.ContentMarkdown,
-                s.CodeSnippet, s.CodeLanguage, s.ExpectedOutput, s.DiagramMermaid, s.InteractivePayloadJson)).ToList(),
+                s.CodeSnippet, s.CodeLanguage, s.ExpectedOutput, s.DiagramMermaid,
+                InteractivePayloadSanitizer.StripSecrets(s.InteractivePayloadJson))).ToList(),
             l.Resources.Select(r => new LearningResourceDto(
                 r.Id, r.CourseId, r.TopicId, r.LessonId, r.Title, r.Provider, r.Url, r.ResourceType, r.RecommendationReason, r.IsRequired)).ToList()
         )).ToList();
@@ -404,7 +426,8 @@ public class CurriculumController(DevPathDbContext db, CompetencyService compete
             lesson.SortOrder, lesson.EstimatedMinutes, lesson.ExternalUrl, comp is not null, comp?.CompletedAtUtc,
             lesson.Sections.OrderBy(s => s.SortOrder).Select(s => new LessonSectionDto(
                 s.Id, s.LessonId, s.SortOrder, s.SectionType, s.Title, s.ContentMarkdown,
-                s.CodeSnippet, s.CodeLanguage, s.ExpectedOutput, s.DiagramMermaid, s.InteractivePayloadJson)).ToList(),
+                s.CodeSnippet, s.CodeLanguage, s.ExpectedOutput, s.DiagramMermaid,
+                InteractivePayloadSanitizer.StripSecrets(s.InteractivePayloadJson))).ToList(),
             lesson.Resources.Select(r => new LearningResourceDto(
                 r.Id, r.CourseId, r.TopicId, r.LessonId, r.Title, r.Provider, r.Url, r.ResourceType, r.RecommendationReason, r.IsRequired)).ToList()));
     }
@@ -480,7 +503,39 @@ public class CurriculumController(DevPathDbContext db, CompetencyService compete
 
         return Created($"/api/v1/lesson-sections/{sec.Id}", new LessonSectionDto(
             sec.Id, sec.LessonId, sec.SortOrder, sec.SectionType, sec.Title, sec.ContentMarkdown,
-            sec.CodeSnippet, sec.CodeLanguage, sec.ExpectedOutput, sec.DiagramMermaid, sec.InteractivePayloadJson));
+            sec.CodeSnippet, sec.CodeLanguage, sec.ExpectedOutput, sec.DiagramMermaid,
+            InteractivePayloadSanitizer.StripSecrets(sec.InteractivePayloadJson)));
+    }
+
+    [HttpPost("lesson-sections/{id:guid}/check")]
+    public async Task<ActionResult<KnowledgeCheckResultDto>> CheckKnowledgeSection(
+        Guid id,
+        [FromBody] CheckKnowledgeRequest req,
+        CancellationToken ct)
+    {
+        var userId = User.GetUserId();
+        var sec = await db.LessonSections
+            .AsNoTracking()
+            .Include(s => s.Lesson).ThenInclude(l => l.Topic).ThenInclude(t => t.Module).ThenInclude(m => m.Course)
+            .FirstOrDefaultAsync(s => s.Id == id && s.Lesson.Topic.Module.Course.UserId == userId, ct)
+            ?? throw new KeyNotFoundException("Lesson section not found.");
+
+        if (sec.SectionType != LessonSectionType.KnowledgeCheck)
+            throw new DomainException("This lesson section is not a knowledge check.");
+
+        try
+        {
+            var eval = InteractivePayloadSanitizer.EvaluateKnowledgeCheck(sec.InteractivePayloadJson, req.SelectedIndex);
+            return Ok(new KnowledgeCheckResultDto(sec.Id, eval.IsCorrect, req.SelectedIndex, eval.CorrectIndex, eval.Explanation));
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            throw new DomainException(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new DomainException(ex.Message);
+        }
     }
 
     [HttpPut("lesson-sections/{id:guid}")]
@@ -505,7 +560,8 @@ public class CurriculumController(DevPathDbContext db, CompetencyService compete
         await db.SaveChangesAsync(ct);
         return Ok(new LessonSectionDto(
             sec.Id, sec.LessonId, sec.SortOrder, sec.SectionType, sec.Title, sec.ContentMarkdown,
-            sec.CodeSnippet, sec.CodeLanguage, sec.ExpectedOutput, sec.DiagramMermaid, sec.InteractivePayloadJson));
+            sec.CodeSnippet, sec.CodeLanguage, sec.ExpectedOutput, sec.DiagramMermaid,
+            InteractivePayloadSanitizer.StripSecrets(sec.InteractivePayloadJson)));
     }
 
     [HttpDelete("lesson-sections/{id:guid}")]

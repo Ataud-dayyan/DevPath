@@ -1,77 +1,88 @@
-# DevPath — Personal Software Engineering Learning & Competency Platform
+# DAYRO Academy — Powered by DevPath
 
-DevPath is a lightweight, data-driven learning, teaching, and competency-tracking platform built with **C# / ASP.NET Core (.NET 10)**, **Entity Framework Core + PostgreSQL**, and **Vanilla HTML/CSS/JavaScript**.
+**DAYRO Academy** (part of the **DAYRO** ecosystem, powered by **DevPath**) is a lightweight, data-driven software engineering learning, teaching, and competency-tracking platform built with **C# / ASP.NET Core (.NET 10)**, **Entity Framework Core + PostgreSQL**, and **Vanilla HTML/CSS/JavaScript**.
 
 Its core principle: **demonstrated competency — not watched lessons or checkboxes — is the measure of mastery.**
 
 ## Architecture Overview
 
-- `src/DevPath.Core`: Domain entities, enums, DTOs, and pure domain logic (`MasteryEvaluator`, `RevisionScheduler`).
+- `src/DevPath.Core`: Domain entities, enums, DTOs, and pure domain logic (`MasteryEvaluator`, `RevisionScheduler`, `InteractivePayloadSanitizer`, `ConnectionStringHelper`).
 - `src/DevPath.Infrastructure`: EF Core `DevPathDbContext`, PostgreSQL migrations (`Migrations/`), PBKDF2 password hashing, `CompetencyService`, `AdaptiveRecommendationService`, and JSON-driven `CurriculumSeedService`.
-- `src/DevPath.Api`: RESTful ASP.NET Core Web API (`/api/v1/*`), JWT Bearer authentication, RFC 7807 `ProblemDetails` error handling, Swagger/OpenAPI (`/swagger`), and the responsive Vanilla HTML/CSS/JS SPA (`wwwroot/`).
-- `content/seed/`: Editable, external JSON curriculum and teaching packs (`learning-path-csharp-backend.json`, `rich-lessons-course1.json`, `rich-lessons-backend.json`) — completely decoupled from business logic.
-- `tests/DevPath.Tests`: xUnit unit tests and full HTTP integration tests (`WebApplicationFactory<Program>`).
+- `src/DevPath.Api`: RESTful ASP.NET Core Web API (`/api/v1/*`), JWT Bearer authentication, RFC 7807 `ProblemDetails` error handling, Swagger/OpenAPI (`/swagger`), and the responsive Vanilla HTML/CSS/JS SPA (`wwwroot/`) with 5 themes.
+- `content/seed/`: Editable, external JSON curriculum and teaching packs decoupled from application logic.
+- `tests/DevPath.Tests`: xUnit unit tests and full HTTP integration tests (`WebApplicationFactory<Program>`), supporting both in-memory SQLite and real PostgreSQL.
 
 ## Prerequisites
 
-- .NET 10 SDK (verified with `10.0.204`)
-- PostgreSQL 17 (running locally on port `5432`)
+- **.NET 10 SDK** (verified with `10.0.204`)
+- **PostgreSQL 17** (local or managed cloud PostgreSQL such as Neon / Render)
 
-## First-Time Local Setup (No Secrets in Git)
+## Local Development Setup (No Secrets in Git)
 
-1. **Create the PostgreSQL database** (using `psql` or pgAdmin):
-   ```sql
-   CREATE DATABASE devpath_dev;
+1. **Restore local .NET CLI tools** (installs the exact `dotnet-ef` version pinned in `dotnet-tools.json`):
+   ```powershell
+   dotnet tool restore
    ```
 
-2. **Configure secrets safely via `dotnet user-secrets`**:
+2. **Create a local PostgreSQL database** (using `psql` or pgAdmin):
+   ```powershell
+   & "C:\Program Files\PostgreSQL\17\bin\psql.exe" -h localhost -U postgres -c "CREATE DATABASE devpath_dev;"
+   ```
+
+3. **Store your connection string and JWT signing key safely via `dotnet user-secrets`**:
    ```powershell
    dotnet user-secrets set --project src/DevPath.Api "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=devpath_dev;Username=postgres;Password=YOUR_PG_PASSWORD"
    dotnet user-secrets set --project src/DevPath.Api "Jwt:SigningKey" "REPLACE_WITH_A_STRONG_RANDOM_SECRET_AT_LEAST_32_CHARS"
    ```
 
-3. **Apply EF Core PostgreSQL migrations**:
+4. **Apply EF Core PostgreSQL migrations**:
    ```powershell
    $env:DEVPATH_DB_CONNECTION="Host=localhost;Port=5432;Database=devpath_dev;Username=postgres;Password=YOUR_PG_PASSWORD"
-   dotnet dotnet-ef database update --project src/DevPath.Infrastructure --startup-project src/DevPath.Infrastructure
+   dotnet tool run dotnet-ef database update --project src/DevPath.Infrastructure --startup-project src/DevPath.Infrastructure
    ```
 
-4. **Run the application**:
+   To add a new migration after changing entities:
+   ```powershell
+   dotnet tool run dotnet-ef migrations add <MigrationName> --project src/DevPath.Infrastructure --startup-project src/DevPath.Infrastructure --output-dir Migrations
+   ```
+
+5. **Run the application**:
    ```powershell
    dotnet run --project src/DevPath.Api
    ```
-   Open the URL shown in the console (e.g., `http://localhost:5000` or `https://localhost:5001`), register your personal account, and your editable **C# and .NET Backend Engineering** starter curriculum will initialize automatically. Swagger UI is available at `/swagger`.
+   Open `http://localhost:5016` (or `https://localhost:7182`), register your personal account, and your editable **C# and .NET Backend Engineering** curriculum will initialize automatically. Swagger UI is available at `/swagger`.
 
-## Deploying to Render (Access from Any Device)
+## Deploying to Render (with Render Postgres or Neon)
 
-DevPath ships with a production multi-stage [Dockerfile](Dockerfile) and a [render.yaml](render.yaml) Blueprint that automatically provisions both the ASP.NET Core Docker Web Service and a managed PostgreSQL database:
+DAYRO Academy ships with a multi-stage [Dockerfile](Dockerfile) and [render.yaml](render.yaml):
 
-1. Push this repository to GitHub (public or private).
-2. In the [Render Dashboard](https://dashboard.render.com/), click **New + -> Blueprint** and select your GitHub repository.
-3. Render reads `render.yaml` and automatically:
-   - Creates the `devpath-db` PostgreSQL database and links `DATABASE_URL`
-   - Generates a secure random `JWT_SIGNING_KEY`
-   - Builds the `.NET 10` multi-stage Docker image
-   - Runs EF Core migrations automatically on boot (`AUTO_MIGRATE=true`)
-   - Verifies readiness via `/api/v1/health`
-4. Open your `https://<your-service>.onrender.com` URL on desktop, tablet, or phone and create your account.
+1. Push this repository to GitHub (`main` branch).
+2. Connect the repository on Render (Docker runtime).
+3. Configure environment variables:
+   - `ASPNETCORE_ENVIRONMENT=Production`
+   - `AUTO_MIGRATE=true` (automatically applies EF Core migrations on startup)
+   - `JWT_SIGNING_KEY` (32+ random characters)
+   - `DATABASE_URL` (standard `postgresql://...` URI from Render Postgres or Neon — automatically normalized by `ConnectionStringHelper`)
+4. **Updating existing accounts with newly authored starter lessons**: After deploying content updates, sign in, open **Settings**, and click **Sync New Starter Lessons**. This safely adds newly authored starter topics into empty seeded modules without modifying or deleting your existing progress.
 
-## Running Tests
+## Running Unit & Integration Tests
 
+Run the full test suite (default SQLite in-memory backend):
 ```powershell
 dotnet test
 ```
 
-To run integration tests directly against a dedicated PostgreSQL test database:
+Run the full test suite directly against a **dedicated local PostgreSQL test database** (never point tests at your production Neon database):
 ```powershell
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -h localhost -U postgres -c "CREATE DATABASE devpath_test;"
 $env:DEVPATH_TEST_CONNECTION="Host=localhost;Port=5432;Database=devpath_test;Username=postgres;Password=YOUR_PG_PASSWORD"
 dotnet test
 ```
 
 ## Key Architectural Decisions
 
-1. **Modular Monolith over Microservices**: Clean 3-project separation keeps development, debugging, migrations, and deployment straightforward for a long-term personal platform.
+1. **Modular Monolith over Microservices**: Clean 3-project separation keeps development, debugging, migrations, and deployment straightforward.
 2. **100% Data-Driven Extensibility**: Zero language- or course-specific database tables. Adding Python, Go, Rust, Docker, Kubernetes, or AI/ML requires zero code or schema changes.
-3. **Evidence-Based Mastery**: Completing lessons never awards `Mastered`. Topics require configured evidence (learning completion, practical exercise, passing assessment, independent implementation, and teach-back explanation). Manual overrides are audited separately from verified mastery.
-4. **Honest Assessment Grading**: Objective questions auto-grade; subjective and code responses stay `PendingReview` until manually evaluated against revealed reference answers. Answer keys are never returned before submission.
-5. **No Server-Side RCE**: Arbitrary user code is never executed on the server; hands-on mastery uses interactive code-output prediction, code-correction/debugging tasks, local IDE builds with acceptance criteria, and GitHub commit tracking.
+3. **Assessment & Knowledge-Check Integrity**: Correct answers and explanations are stripped from student-facing lesson and question-bank endpoints. Knowledge checks evaluate server-side (`POST /api/v1/lesson-sections/{id}/check`), and assessment keys are revealed only after attempt submission.
+4. **Evidence-Based Mastery**: Completing lessons never awards `Mastered`. Topics require configured evidence (learning completion, practical exercise, passing assessment, independent implementation, and teach-back explanation). Manual overrides are audited separately.
+5. **No Server-Side Arbitrary Code Execution**: Practical competency is verified through interactive code-output prediction, debugging/code-correction assessments, local IDE coding challenges with acceptance criteria, GitHub commit tracking, and manual evaluation.

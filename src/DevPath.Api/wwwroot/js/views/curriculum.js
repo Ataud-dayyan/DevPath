@@ -567,20 +567,27 @@ export async function renderCurriculum(container, navigate, params = {}) {
       });
     });
 
-    // Inline Knowledge Check interaction
+    // Inline Knowledge Check interaction (evaluated strictly on the backend!)
     container.querySelectorAll('[data-kc-check]').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const secId = btn.dataset.kcCheck;
         const card = container.querySelector(`[data-kc-box="${secId}"]`);
         const chosen = card.querySelector(`input[name="kc-${secId}"]:checked`);
         const feedback = card.querySelector('.kc-feedback');
         if (!chosen) { toast('Select an option first', 'error'); return; }
-        const correctIdx = Number(card.dataset.correctIndex);
-        const explanation = card.dataset.explanation;
-        const isOk = Number(chosen.value) === correctIdx;
-        feedback.className = `kc-feedback alert ${isOk ? 'alert-success' : 'alert-danger'}`;
-        feedback.innerHTML = `<strong>${isOk ? 'Correct!' : 'Not quite.'}</strong> ${esc(explanation)}`;
-        feedback.classList.remove('hidden');
+        btn.disabled = true;
+        try {
+          const result = await api.post(`/lesson-sections/${secId}/check`, {
+            selectedIndex: Number(chosen.value)
+          });
+          feedback.className = `kc-feedback alert ${result.isCorrect ? 'alert-success' : 'alert-danger'}`;
+          feedback.innerHTML = `<strong>${result.isCorrect ? 'Correct!' : 'Not quite.'}</strong> ${esc(result.explanation)}`;
+          feedback.classList.remove('hidden');
+        } catch (err) {
+          toast(err.message, 'error');
+        } finally {
+          btn.disabled = false;
+        }
       });
     });
 
@@ -854,7 +861,7 @@ function renderLessonSection(s) {
     try {
       const payload = JSON.parse(s.interactivePayloadJson);
       kcHtml = `
-        <div data-kc-box="${s.id}" data-correct-index="${payload.correctIndex}" data-explanation="${esc(payload.explanation || '')}">
+        <div data-kc-box="${s.id}">
           <p><strong>${esc(payload.prompt)}</strong></p>
           <div class="form-stack" style="margin-bottom:0.75rem">
             ${(payload.options || []).map((opt, idx) => `

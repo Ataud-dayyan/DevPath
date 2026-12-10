@@ -139,6 +139,16 @@ public record UpsertLessonSectionRequest(
     string? DiagramMermaid,
     string? InteractivePayloadJson);
 
+public record CheckKnowledgeRequest(
+    [Range(0, 50)] int SelectedIndex);
+
+public record KnowledgeCheckResultDto(
+    Guid LessonSectionId,
+    bool IsCorrect,
+    int SelectedIndex,
+    int CorrectIndex,
+    string Explanation);
+
 public record LessonDto(
     Guid Id,
     Guid TopicId,

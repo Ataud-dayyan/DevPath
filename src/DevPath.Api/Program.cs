@@ -104,9 +104,9 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
     {
-        Title = "DevPath API",
+        Title = "DAYRO Academy API (Powered by DevPath)",
         Version = "v1",
-        Description = "Personal Software Engineering Learning & Competency Platform REST API"
+        Description = "DAYRO Academy — Personal Software Engineering Learning & Competency Platform REST API, powered by DevPath."
     });
 
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme

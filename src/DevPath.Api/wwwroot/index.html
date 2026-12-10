@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#0d1117" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>DevPath — Software Engineering Learning &amp; Competency Platform</title>
-  <link rel="stylesheet" href="/css/styles.css?v=2" />
+  <title>DAYRO Academy — Powered by DevPath</title>
+  <link rel="stylesheet" href="/css/styles.css?v=3" />
 </head>
 <body>
   <div id="auth-screen" class="auth-screen hidden">
@@ -17,10 +17,11 @@
       </div>
 
       <div class="brand-lockup">
-        <span class="brand-mark">DP</span>
+        <span class="brand-mark">DA</span>
         <div>
-          <h1>DevPath</h1>
-          <p class="muted">Personal Software Engineering Learning &amp; Competency Platform</p>
+          <div class="brand-eyebrow">DAYRO ECOSYSTEM</div>
+          <h1>DAYRO Academy</h1>
+          <p class="muted" style="margin:0">Powered by <strong>DevPath</strong> &middot; Software Engineering Competency Platform</p>
         </div>
       </div>
 
@@ -61,8 +62,9 @@
         </label>
         <p class="help-text">Your account starts with the editable <strong>C# and .NET Backend Engineering</strong> curriculum (interactive lessons, exercises &amp; assessments). Add any language or path anytime.</p>
         <div id="register-error" class="alert alert-danger hidden"></div>
-        <button type="submit" class="btn btn-primary btn-full">Create Account &amp; Launch DevPath</button>
+        <button type="submit" class="btn btn-primary btn-full">Create Account &amp; Launch DAYRO Academy</button>
       </form>
+      <div class="auth-footer muted small">DAYRO &middot; DAYRO Academy, powered by DevPath</div>
     </div>
   </div>
 
@@ -70,10 +72,11 @@
     <aside id="sidebar" class="sidebar" aria-label="Main navigation">
       <div class="sidebar-header">
         <div class="brand-lockup compact">
-          <span class="brand-mark">DP</span>
+          <span class="brand-mark">DA</span>
           <div>
-            <strong>DevPath</strong>
-            <small class="muted">Competency Engine</small>
+            <div class="brand-eyebrow">DAYRO</div>
+            <strong>DAYRO Academy</strong>
+            <small class="muted" style="display:block;font-size:11px">Powered by DevPath</small>
           </div>
         </div>
         <button id="mobile-close-btn" class="icon-btn mobile-only" aria-label="Close navigation">&times;</button>
@@ -124,7 +127,10 @@
       <header class="topbar">
         <div class="topbar-left">
           <button id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="Open navigation">&#9776;</button>
-          <h2 id="page-title" class="page-title">Dashboard</h2>
+          <div class="topbar-title-group">
+            <h2 id="page-title" class="page-title">Dashboard</h2>
+            <span class="topbar-brand-pill desktop-only">DAYRO Academy &middot; DevPath</span>
+          </div>
         </div>
 
         <div class="topbar-right">
@@ -150,6 +156,11 @@
           <div class="skeleton-card"></div>
         </div>
       </main>
+
+      <footer class="app-footer">
+        <span><strong>DAYRO Academy</strong> &middot; Powered by <strong>DevPath</strong></span>
+        <span class="muted">DAYRO Engineering Ecosystem</span>
+      </footer>
     </div>
 
     <!-- Mobile Thumb-Friendly Bottom Navigation -->
@@ -186,6 +197,6 @@
   <!-- Toast Stack -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script type="module" src="/js/app.js?v=2"></script>
+  <script type="module" src="/js/app.js?v=3"></script>
 </body>
 </html>

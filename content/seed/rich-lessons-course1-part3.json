@@ -1,0 +1,831 @@
+{
+  "topics": [
+    {
+      "key": "cs-m14-t01",
+      "moduleKey": "cs-m14",
+      "title": "Exception Handling, Stack Preservation & Domain Errors",
+      "description": "Handle runtime failures cleanly with try/catch/finally, exception filters, custom domain exceptions, and preserving original stack traces with `throw;`.",
+      "difficulty": "Beginner",
+      "estimatedMinutes": 50,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["cs-m13-t01"],
+      "learningObjectives": [
+        "Explain why `throw;` preserves the original stack trace whereas `throw ex;` destroys it",
+        "Use specific catch blocks, `when` filters, and `finally` for guaranteed cleanup",
+        "Distinguish expected validation errors from unexpected exceptional failures"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Exception Handling\n- **Never swallow exceptions** with an empty `catch { }` — silent failure hides production bugs.\n- **Rethrow with `throw;`** (preserves stack trace), NOT `throw ex;` (resets stack trace to the catch line).\n- Catch **specific exceptions** (`FormatException`, `IOException`), and let global middleware handle unexpected exceptions in ASP.NET Core.\n- Don't use exceptions for normal control flow (use `TryParse` / `TryGetValue` instead).",
+      "lessons": [
+        {
+          "title": "Designing Reliable Error Handling in C#",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Stop losing stack traces and learn how professional .NET backends handle domain vs infrastructure exceptions.",
+          "estimatedMinutes": 30,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "When to Throw, When to Catch, and When to Let It Bubble",
+              "contentMarkdown": "Exceptions exist for **exceptional conditions**—a broken contract, a missing required resource, or a database outage—not for ordinary user typos like an invalid email.\n\nGolden rules for C# exception handling:\n1. **Fail fast at boundaries**: Validate null/range inputs with `ArgumentNullException.ThrowIfNull(x)` and `ArgumentOutOfRangeException.ThrowIfNegative(n)`.\n2. **Catch only when you can meaningfully handle, translate, or log+rethrow**: In ASP.NET Core, let unhandled exceptions bubble up to global `ExceptionHandlingMiddleware` which logs the full trace and returns clean RFC 7807 `ProblemDetails`.\n3. **Always preserve the stack trace**: Write `throw;` when rethrowing inside a `catch` block, never `throw ex;`."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **Stack Unwinding**: Runtime walking up the call stack looking for a matching `catch` while executing every `finally` block along the way.\n- **InnerException**: The original lower-level exception wrapped inside a higher-level contextual exception.\n- **Exception Filter (`when`)**: Condition checked *before* unwinding the stack (`catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)`)."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Custom Domain Exception & Exception Filter",
+              "codeLanguage": "csharp",
+              "codeSnippet": "public sealed class InsufficientFundsException(decimal balance, decimal requested)\n    : Exception($\"Requested {requested:C}, but available balance is {balance:C}.\")\n{\n    public decimal Balance { get; } = balance;\n    public decimal Requested { get; } = requested;\n}\n\nstatic void Charge(decimal balance, decimal amount)\n{\n    ArgumentOutOfRangeException.ThrowIfNegativeOrZero(amount);\n    if (amount > balance) throw new InsufficientFundsException(balance, amount);\n}\n\ntry\n{\n    Charge(40m, 75m);\n}\ncatch (InsufficientFundsException ex) when (ex.Balance > 0)\n{\n    Console.WriteLine($\"Partial balance available ({ex.Balance:C}). Error: {ex.Message}\");\n}",
+              "expectedOutput": "Partial balance available ($40.00). Error: Requested $75.00, but available balance is $40.00."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `InsufficientFundsException` carries structured properties (`Balance`, `Requested`) instead of forcing callers to parse strings.\n2. `ArgumentOutOfRangeException.ThrowIfNegativeOrZero` (modern .NET helper) guards invalid amounts cleanly.\n3. The `when (ex.Balance > 0)` filter matches selectively without catching zero-balance cases."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Writing `catch (Exception ex) { Log(ex); throw ex; }`**: Resets the stack trace, hiding the actual failing line! Always write `throw;`.\n2. **Swallowing exceptions (`catch { return null; }`)**: Masks database outages and turns simple bugs into hours of mystery debugging."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Preserving Stack Traces",
+              "interactivePayload": {
+                "prompt": "Inside a `catch (Exception ex)` block, you want to log the error and rethrow it without losing the original failing line number. What should you write?",
+                "options": ["throw ex;", "throw;", "throw new Exception(ex.Message);", "return ex;"],
+                "correctIndex": 1,
+                "explanation": "Bare `throw;` rethrows the original exception preserving its complete stack trace, whereas `throw ex;` overwrites the stack trace origin."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Best practices for exceptions in .NET",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/standard/exceptions/best-practices-for-exceptions",
+          "resourceType": "Documentation",
+          "recommendationReason": "Authoritative Microsoft rules for designing and handling exceptions properly.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Fix Broken Exception Handling & Add Context Preservation",
+          "category": "DebugExisting",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Audit a helper that swallows `FormatException` and uses `throw ex;` on `IOException`. Refactor it to use `TryParse` for input validation, preserve inner exceptions when wrapping, and use `throw;` when rethrowing.",
+          "starterCode": "// Refactor swallowed exceptions and `throw ex;` into clean, stack-preserving handling",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "No empty catch blocks",
+            "Original stack trace preserved via `throw;` or `InnerException`",
+            "Normal invalid text handled with TryParse rather than exceptions"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Exception Handling Assessment",
+        "description": "Verify stack trace preservation, exception filters, and fail-fast validation.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which statement accurately describes `finally` blocks in C#?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`finally` runs whether `try` succeeds, returns early, or throws an exception—making it ideal for deterministic cleanup (often simplified with `using`).",
+            "options": [
+              { "label": "Runs only when an exception is thrown", "isCorrect": false },
+              { "label": "Runs whether the try block succeeds or throws an exception", "isCorrect": true },
+              { "label": "Runs only when no catch block matches", "isCorrect": false }
+            ]
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "True or False: Using `throw ex;` inside a catch block preserves the exact original stack trace.",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "False. `throw ex;` resets the stack trace to the rethrow line; use `throw;` instead.",
+            "options": [
+              { "label": "True", "isCorrect": false },
+              { "label": "False", "isCorrect": true }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "cs-m15-t01",
+      "moduleKey": "cs-m15",
+      "title": "File Handling, Streams & Deterministic Disposal (`using`)",
+      "description": "Work safely with files, cross-platform paths, streams, async I/O, and IDisposable resource cleanup on both Windows and Linux.",
+      "difficulty": "Beginner",
+      "estimatedMinutes": 45,
+      "sortOrder": 1,
+      "isRequired": false,
+      "prerequisiteTopicKeys": ["cs-m14-t01"],
+      "learningObjectives": [
+        "Construct cross-platform paths with Path.Combine instead of hardcoded backslashes",
+        "Stream large files line-by-line with StreamReader instead of loading gigabytes into RAM",
+        "Guarantee file handles close immediately with `using` / `await using` declarations"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: File I/O\n- Always use **`Path.Combine(...)`** so code works identically on Windows (`\\`) and Linux/Docker (`/`).\n- Use **`File.ReadAllTextAsync`** for small files, **`StreamReader` / `File.ReadLinesAsync`** for large files.\n- Always wrap streams in **`using var`** or **`await using var`** so OS file handles are released even on exceptions.",
+      "lessons": [
+        {
+          "title": "Cross-Platform File I/O & Streaming in .NET 10",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Avoid Windows-only path bugs and locked file handle leaks when deploying .NET apps to Linux containers.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Paths, Streams & Why `using` Is Mandatory",
+              "contentMarkdown": "Your local laptop may run Windows (`C:\\app\\data\\seed.json`), while production on Render/Docker runs Linux (`/app/data/seed.json`). Hardcoding `\"data\\\\seed.json\"` breaks immediately on Linux! **`Path.Combine(\"data\", \"seed.json\")`** uses the OS separator automatically.\n\nEvery open `FileStream` holds an unmanaged OS file handle. Wrapping it in **`await using var stream = ...`** tells the C# compiler to emit a `try/finally` that calls `DisposeAsync()` automatically when the scope exits—even if an exception occurs."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **Stream**: Sequential byte pipeline (`FileStream`, `MemoryStream`) for reading/writing without loading everything into RAM.\n- **`IDisposable` / `IAsyncDisposable`**: Interfaces signaling a type owns unmanaged resources that must be released deterministically.\n- **`using` Declaration**: `using var reader = new StreamReader(path);` disposes automatically at the end of the enclosing block."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Cross-Platform Async Line Streaming",
+              "codeLanguage": "csharp",
+              "codeSnippet": "string tempDir = Path.GetTempPath();\nstring logPath = Path.Combine(tempDir, \"devpath-demo.log\");\n\nawait File.WriteAllLinesAsync(logPath, [\"INFO Booted\", \"ERROR Timeout\", \"INFO Healthy\"]);\n\nint errorCount = 0;\nawait foreach (string line in File.ReadLinesAsync(logPath))\n{\n    if (line.StartsWith(\"ERROR\", StringComparison.Ordinal))\n        errorCount++;\n}\nConsole.WriteLine($\"Errors found: {errorCount}\");\nFile.Delete(logPath);",
+              "expectedOutput": "Errors found: 1"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `Path.Combine(tempDir, ...)` builds a valid Windows or Linux path.\n2. `File.ReadLinesAsync(logPath)` streams one line at a time asynchronously (O(1) memory regardless of file size) and disposes its internal reader automatically."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Hardcoding `\\` in relative paths**: Works on Windows, fails with `FileNotFoundException` in Linux Docker containers.\n2. **Reading a 2GB log file with `File.ReadAllText`**: Causes `OutOfMemoryException`; stream line-by-line instead."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Cross-Platform Paths",
+              "interactivePayload": {
+                "prompt": "Why does `File.ReadAllText(\"content\\\\seed\\\\data.json\")` fail when deployed to a Linux Docker container?",
+                "options": [
+                  "Linux does not support JSON files",
+                  "Linux uses forward slash `/` as path separator, so literal `\\` becomes part of a filename that does not exist",
+                  "File.ReadAllText only works on Windows"
+                ],
+                "correctIndex": 1,
+                "explanation": "Always use `Path.Combine(\"content\", \"seed\", \"data.json\")` so .NET emits `/` on Linux/macOS and `\\` on Windows."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "File and Stream I/O in .NET",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/standard/io/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft guide on Path, File, streams, and async I/O.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Build a Streaming Log Error Extractor",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Read a log file asynchronously using `File.ReadLinesAsync` and write all lines containing `ERROR` to an output file via `await using var writer = new StreamWriter(...)` using `Path.Combine`.",
+          "starterCode": "// Stream lines from input path to output path without loading whole file into memory",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Uses Path.Combine for cross-platform paths",
+            "Uses await using / using for deterministic disposal",
+            "Streams line-by-line"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "File Handling & Disposal Check",
+        "description": "Verify safe paths, streaming, and IDisposable cleanup.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which API should you use to inspect a 500MB text log file without spiking RAM?",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`File.ReadLinesAsync` streams one line at a time lazily, whereas `ReadAllText` / `ReadAllLines` loads the entire file into memory.",
+            "options": [
+              { "label": "File.ReadAllTextAsync", "isCorrect": false },
+              { "label": "File.ReadAllLinesAsync", "isCorrect": false },
+              { "label": "File.ReadLinesAsync", "isCorrect": true }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "cs-m16-t01",
+      "moduleKey": "cs-m16",
+      "title": "Asynchronous Programming & I/O Scalability in .NET",
+      "description": "Understand the critical difference between I/O-bound and CPU-bound work, how the .NET ThreadPool scales ASP.NET Core servers, and why blocking calls starve requests.",
+      "difficulty": "Intermediate",
+      "estimatedMinutes": 55,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["cs-m14-t01"],
+      "learningObjectives": [
+        "Explain why asynchronous I/O increases server throughput without creating thousands of threads",
+        "Distinguish I/O-bound work (PostgreSQL, HTTP, disk) from CPU-bound work (compression, encryption)",
+        "Recognize thread-pool starvation caused by blocking sync-over-async calls"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Async Foundations\n- **Async is NOT multi-threading**: awaiting a PostgreSQL query releases the request thread back to the ThreadPool while the network socket waits.\n- **I/O-bound**: await native async APIs (`ToListAsync`, `GetAsync`) — do **not** wrap them in `Task.Run`.\n- **CPU-bound**: use `Task.Run` only for heavy computation in UI/background apps (rarely in ASP.NET Core request handlers).\n- Blocking threads (`.Result`, `.Wait()`, `Thread.Sleep`) causes **ThreadPool starvation** under load.",
+      "lessons": [
+        {
+          "title": "Why Asynchronous I/O Matters for Backend APIs",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Build an accurate mental model of threads, the ThreadPool, and non-blocking I/O in ASP.NET Core.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "One Waiter Serving 100 Tables vs 100 Frozen Waiters",
+              "contentMarkdown": "Every OS thread consumes ~1MB of stack memory and context-switching overhead. An ASP.NET Core web server handles concurrent HTTP requests using a managed **ThreadPool**.\n\nWhen a request queries PostgreSQL (taking 20ms over the network):\n- **Synchronous call**: The ThreadPool thread sits completely frozen doing nothing for 20ms. Under 500 concurrent requests, the ThreadPool runs out of threads and new users time out (**ThreadPool starvation**).\n- **Asynchronous call (`await db.Courses.ToListAsync(ct)`)**: The request registers an OS I/O completion callback and **immediately returns the thread to the ThreadPool** to serve other users. When PostgreSQL replies 20ms later, an available thread resumes right after `await`."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **I/O-Bound Operation**: Time spent waiting on external hardware/network (PostgreSQL, HTTP APIs, files).\n- **CPU-Bound Operation**: Time spent actively executing CPU instructions (image resizing, password hashing, sorting millions of items).\n- **ThreadPool Starvation**: When blocked threads exhaust the pool, causing healthy requests to queue and time out."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Non-Blocking Async Request Execution",
+              "diagramMermaid": "sequenceDiagram\n    participant Client\n    participant ThreadPool as ASP.NET ThreadPool\n    participant Postgres as PostgreSQL\n    Client->>ThreadPool: HTTP GET /courses\n    ThreadPool->>Postgres: Send SQL (async)\n    Note over ThreadPool: Thread released to serve other requests!\n    Postgres-->>ThreadPool: Query rows returned\n    ThreadPool-->>Client: 200 OK JSON"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Non-Blocking Async Delay vs Blocking Thread.Sleep",
+              "codeLanguage": "csharp",
+              "codeSnippet": "using System.Diagnostics;\n\nstatic async Task<string> FetchRemoteAsync(string name, int delayMs)\n{\n    await Task.Delay(delayMs); // Releases thread while waiting (simulates network I/O)\n    return $\"{name} ready\";\n}\n\nvar sw = Stopwatch.StartNew();\nstring a = await FetchRemoteAsync(\"Profile\", 100);\nstring b = await FetchRemoteAsync(\"Courses\", 100);\nConsole.WriteLine($\"Sequential: {a}, {b} in ~{sw.ElapsedMilliseconds}ms\");",
+              "expectedOutput": "Sequential: Profile ready, Courses ready in ~200ms"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `await Task.Delay(100)` yields control without holding a thread.\n2. Awaiting `a` then `b` sequentially takes ~200ms; in the next module you'll combine independent I/O calls with `Task.WhenAll` to cut that in half (~100ms)."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Wrapping sync DB calls in `Task.Run(() => db.Get())` inside ASP.NET Core**: This just steals a second ThreadPool thread instead of freeing any thread—worsening scalability!\n2. **Calling `Thread.Sleep` in async methods**: Blocks the thread. Always use `await Task.Delay(ms, ct)`."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: ThreadPool Scalability",
+              "interactivePayload": {
+                "prompt": "What happens to the ASP.NET Core ThreadPool thread during `await db.Users.FirstOrDefaultAsync(ct)` while waiting for PostgreSQL?",
+                "options": [
+                  "It stays blocked until PostgreSQL sends all bytes back",
+                  "It is released back to the ThreadPool to handle other HTTP requests",
+                  "A brand-new OS thread is spawned for every SQL query"
+                ],
+                "correctIndex": 1,
+                "explanation": "True async I/O releases the thread back to the ThreadPool while the OS waits for the network socket."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Asynchronous programming with async and await",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft guide covering I/O-bound vs CPU-bound async models.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Convert a Blocking Sync HTTP Aggregator to True Async",
+          "category": "RefactorCode",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Refactor a method using `Thread.Sleep` and `.Result` into a clean `async Task<Summary>` method using `await` end-to-end with zero blocking calls.",
+          "starterCode": "// Replace Thread.Sleep and .Result with true async/await",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Zero .Result, .Wait(), or Thread.Sleep calls",
+            "Propagates async all the way up the call chain"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Asynchronous Programming Fundamentals Check",
+        "description": "Verify I/O-bound vs CPU-bound reasoning and ThreadPool behavior.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 12,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why is `Task.Run(() => SynchronousDbQuery())` an anti-pattern inside an ASP.NET Core controller?",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "explanationMarkdown": "It still blocks a ThreadPool thread (plus adds scheduling overhead) instead of using true non-blocking async I/O.",
+            "options": [
+              { "label": "It still consumes a ThreadPool thread while blocked and adds overhead without improving throughput", "isCorrect": true },
+              { "label": "ASP.NET Core forbids calling Task.Run", "isCorrect": false },
+              { "label": "It runs the query twice", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "cs-m17-t01",
+      "moduleKey": "cs-m17",
+      "title": "Tasks, async/await, Task.WhenAll & CancellationToken",
+      "description": "Master real-world async C#: concurrent fan-out with Task.WhenAll, cooperative cancellation with CancellationToken, and avoiding async void and deadlock traps.",
+      "difficulty": "Intermediate",
+      "estimatedMinutes": 60,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["cs-m16-t01"],
+      "learningObjectives": [
+        "Run independent I/O operations concurrently using Task.WhenAll",
+        "Propagate CancellationToken through controllers, services, and EF Core queries",
+        "Explain why `async void` crashes processes and `.Result`/`.Wait()` causes deadlocks"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Tasks & async/await\n- **Always return `Task` or `Task<T>`** (never `async void`, except top-level UI event handlers) so exceptions are observable and awaitable.\n- **Concurrent I/O**: start independent tasks first, then `await Task.WhenAll(t1, t2)` — never `await` one by one if they are independent (note: **never** run parallel queries on the *same* EF Core `DbContext`!).\n- **Always forward `CancellationToken ct`** to EF Core and `HttpClient` so aborted HTTP requests stop burning DB CPU immediately.",
+      "lessons": [
+        {
+          "title": "Production async/await Patterns & Concurrency Pitfalls",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Write resilient, cancellable async C# code and steer clear of the deadliest async bugs.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Concurrency with `Task.WhenAll` & Cooperative Cancellation",
+              "contentMarkdown": "When you need to fetch data from two *independent* external HTTP APIs, awaiting them sequentially doubles latency. Starting both tasks and awaiting **`Task.WhenAll(taskA, taskB)`** runs both network waits concurrently.\n\n**Critical EF Core Warning**: A single `DbContext` instance is **NOT thread-safe**. Never pass the same `DbContext` into `Task.WhenAll(db.Courses.ToListAsync(), db.Topics.ToListAsync())` — EF Core throws `InvalidOperationException: A second operation was started on this context instance`! Sequential `await` on one `DbContext` is correct.\n\n**CancellationToken**: In ASP.NET Core, simply add `CancellationToken ct` to your controller action and pass it down to `ToListAsync(ct)` and `HttpClient.GetAsync(url, ct)`. If the user closes the browser tab, PostgreSQL cancels the query automatically."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **`Task` / `Task<T>`**: Represents an ongoing asynchronous operation and its eventual result or exception.\n- **`ValueTask<T>`**: Allocation-free alternative when a method frequently finishes synchronously (e.g., cache hit).\n- **`CancellationToken`**: Struct carrying a cooperative cancellation signal.\n- **`async void`**: Fire-and-forget method whose unhandled exceptions cannot be caught by callers and crash the process."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Concurrent Fan-Out with Task.WhenAll & Timeout Cancellation",
+              "codeLanguage": "csharp",
+              "codeSnippet": "static async Task<string> FetchServiceAsync(string service, int ms, CancellationToken ct)\n{\n    await Task.Delay(ms, ct);\n    return $\"{service}:OK\";\n}\n\nusing var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));\nvar t1 = FetchServiceAsync(\"Auth\", 120, cts.Token);\nvar t2 = FetchServiceAsync(\"Catalog\", 150, cts.Token);\n\nstring[] statuses = await Task.WhenAll(t1, t2);\nConsole.WriteLine(string.Join(\" | \", statuses));",
+              "expectedOutput": "Auth:OK | Catalog:OK"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `CancellationTokenSource(TimeSpan.FromSeconds(2))` enforces an upper timeout bound automatically.\n2. `t1` and `t2` start immediately without blocking; `await Task.WhenAll(t1, t2)` completes in ~150ms (the slower of the two), not 270ms.\n3. Both `using var cts` ensures timer resources are disposed cleanly."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Async Bugs",
+              "contentMarkdown": "1. **Writing `async void SaveData()`**: Callers cannot await completion and exceptions crash the app.\n2. **Running `Task.WhenAll` against a single `DbContext`**: Causes `InvalidOperationException` concurrent DbContext failure.\n3. **Calling `.Result` or `.GetAwaiter().GetResult()`**: Blocks threads and causes deadlocks in synchronization contexts."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: EF Core & Task.WhenAll",
+              "interactivePayload": {
+                "prompt": "Why does `await Task.WhenAll(db.Courses.ToListAsync(), db.Modules.ToListAsync())` fail at runtime when `db` is a single EF Core `DbContext`?",
+                "options": [
+                  "Task.WhenAll cannot accept EF Core tasks",
+                  "DbContext is not thread-safe and does not allow multiple concurrent operations on the same instance",
+                  "PostgreSQL only allows one query per day"
+                ],
+                "correctIndex": 1,
+                "explanation": "A single `DbContext` instance cannot run parallel queries concurrently; await them sequentially or use separate scopes/contexts."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Task asynchronous programming model (TAP)",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/task-asynchronous-programming-model",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft guide on Task, Task.WhenAll, cancellation, and exception semantics.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Build a Cancellable Multi-Endpoint Health Checker",
+          "category": "BuildFromScratch",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Implement `CheckAllAsync(IEnumerable<string> urls, TimeSpan timeout, CancellationToken ct)` using a linked `CancellationTokenSource` and `Task.WhenAll`, returning per-URL status without letting one failure cancel the report.",
+          "starterCode": "// Combine caller CancellationToken with timeout CTS and await Task.WhenAll safely",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Creates linked CancellationTokenSource with timeout",
+            "Handles individual OperationCanceledException / HttpRequestException gracefully",
+            "Zero async void methods"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Tasks & async/await Assessment",
+        "description": "Validate mastery of Task.WhenAll, CancellationToken, and async safety.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 15,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the primary danger of declaring an asynchronous method as `async void`?",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "explanationMarkdown": "Callers cannot await an `async void` method and cannot catch exceptions thrown inside it, risking unhandled process crashes.",
+            "options": [
+              { "label": "Exceptions cannot be caught by the caller and the caller cannot await completion", "isCorrect": true },
+              { "label": "It cannot use the await keyword", "isCorrect": false },
+              { "label": "It forces synchronous execution", "isCorrect": false }
+            ]
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "True or False: Passing ASP.NET Core's `CancellationToken` to EF Core `ToListAsync(ct)` allows aborted HTTP requests to stop executing database work early.",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "True. Cooperative cancellation frees database and server resources when a client disconnects.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "cs-m18-t01",
+      "moduleKey": "cs-m18",
+      "title": "Memory Management, Generational GC & Preventing Leaks",
+      "description": "Understand how the .NET Garbage Collector manages Gen 0/1/2 and the Large Object Heap, why managed apps can still leak memory, and how IDisposable protects unmanaged resources.",
+      "difficulty": "Advanced",
+      "estimatedMinutes": 55,
+      "sortOrder": 1,
+      "isRequired": false,
+      "prerequisiteTopicKeys": ["cs-m17-t01"],
+      "learningObjectives": [
+        "Explain generational GC (Gen 0, Gen 1, Gen 2, LOH) and why short-lived allocations are cheap",
+        "Identify the top causes of managed memory leaks (static collections, unsubscribed events, undisposed streams)",
+        "Apply IDisposable and Span<T>/ArrayPool where allocation pressure matters"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Memory & GC\n- **Generational hypothesis**: most objects die young. **Gen 0** collections are ultra-fast; **Gen 2** full collections pause longer.\n- **LOH (Large Object Heap)**: objects >= **85,000 bytes** go straight to LOH (collected only during Gen 2).\n- **Managed memory leaks** happen when GC roots (`static` lists/caches, unsubscribed events, captured closures) keep dead objects reachable!\n- Never call `GC.Collect()` in normal production endpoints.",
+      "lessons": [
+        {
+          "title": "How the .NET Garbage Collector Works & How Memory Still Leaks",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Demystify Gen 0/1/2, GC roots, and the exact coding mistakes that cause RAM growth in production services.",
+          "estimatedMinutes": 35,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Reachability, Generations & Real Leaks",
+              "contentMarkdown": "The .NET Garbage Collector does not use reference counting. It traces from **GC Roots** (local variables on active stacks, `static` fields, active CPU registers). Anything reachable stays alive; everything unreachable is reclaimed.\n\nTo stay fast, the heap is split into **Gen 0** (brand-new objects—collected in sub-milliseconds), **Gen 1** (short-lived survivors), and **Gen 2** (long-lived objects like Singletons and caches), plus the **Large Object Heap (LOH)** for arrays >= 85 KB.\n\n**How can a garbage-collected C# app leak memory?** Whenever a GC root accidentally keeps holding references—for example, an unbounded `static Dictionary<string, byte[]>` cache with no eviction or TTL, or forgetting to unsubscribe from a Singleton event."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **GC Root**: Starting point (`static` fields, stack frames) that keeps referenced objects alive.\n- **Gen 0 / 1 / 2**: Age-based heap buckets optimizing collection frequency.\n- **LOH (Large Object Heap)**: Heap segment for allocations >= 85,000 bytes.\n- **Unmanaged Resource**: OS handles outside the managed heap (DB connections, file handles, sockets) requiring `IDisposable`."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Proper IDisposable & Unsubscribing Event Handlers",
+              "codeLanguage": "csharp",
+              "codeSnippet": "public sealed class EventBus\n{\n    public event Action<string>? Published;\n    public void Publish(string msg) => Published?.Invoke(msg);\n}\n\npublic sealed class ScopedListener : IDisposable\n{\n    private readonly EventBus _bus;\n    public ScopedListener(EventBus bus)\n    {\n        _bus = bus;\n        _bus.Published += Handle;\n    }\n    private void Handle(string msg) => Console.WriteLine($\"Received: {msg}\");\n    public void Dispose() => _bus.Published -= Handle; // Releases GC root!\n}\n\nvar bus = new EventBus();\nusing (var listener = new ScopedListener(bus))\n{\n    bus.Publish(\"OrderCreated\");\n}\nbus.Publish(\"IgnoredAfterDispose\");",
+              "expectedOutput": "Received: OrderCreated"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `ScopedListener` subscribes to the long-lived `EventBus` in its constructor.\n2. When the `using` block ends, `Dispose()` executes `_bus.Published -= Handle`, severing the reference from `bus` so GC can reclaim `listener`.\n3. The second `bus.Publish` does not invoke the disposed listener."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Unbounded `static` caches**: Putting every user request into a `static ConcurrentDictionary` without expiration eventually crashes the container with OOM.\n2. **Creating a new `HttpClient` per request in a `using` block**: Exhausts OS TCP sockets (`TIME_WAIT`). Use `IHttpClientFactory` or a shared singleton `HttpClient`."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Managed Memory Leaks",
+              "interactivePayload": {
+                "prompt": "Which of the following is the most common cause of steadily growing RAM (a memory leak) in an ASP.NET Core service?",
+                "options": [
+                  "Allocating small temporary DTOs inside a controller method",
+                  "Storing per-request objects in a static collection without eviction or never unsubscribing from Singleton events",
+                  "Using List<int> instead of int[]"
+                ],
+                "correctIndex": 1,
+                "explanation": "Short-lived DTOs are reclaimed instantly in Gen 0, whereas `static` fields and Singleton events act as permanent GC roots."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Fundamentals of garbage collection in .NET",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft deep-dive into generational GC and the LOH.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Fix an Unbounded Cache & Event Leak",
+          "category": "DebugExisting",
+          "difficulty": "Advanced",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Audit a service using a `static Dictionary` with no eviction and an event subscriber without `IDisposable`. Refactor it to bound capacity/TTL and unsubscribe cleanly in `Dispose()`.",
+          "starterCode": "// Implement bounded cache or IDisposable unsubscription",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Evicts old entries when capacity/TTL is exceeded",
+            "Implements IDisposable to detach event listeners"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Memory & GC Assessment",
+        "description": "Check understanding of generational GC, LOH, and leak prevention.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 12,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What threshold sends a single object allocation directly to the .NET Large Object Heap (LOH)?",
+            "difficulty": "Advanced",
+            "points": 1,
+            "explanationMarkdown": "Objects of 85,000 bytes or larger are allocated directly on the LOH.",
+            "options": [
+              { "label": "1,024 bytes", "isCorrect": false },
+              { "label": "85,000 bytes", "isCorrect": true },
+              { "label": "10 megabytes", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "cs-m19-t01",
+      "moduleKey": "cs-m19",
+      "title": "Nullable Reference Types & Eliminating NullReferenceException",
+      "description": "Use C#'s compile-time null-state analysis (`string` vs `string?`), null-coalescing operators, and guard clauses to catch null bugs before deployment.",
+      "difficulty": "Intermediate",
+      "estimatedMinutes": 45,
+      "sortOrder": 1,
+      "isRequired": true,
+      "prerequisiteTopicKeys": ["cs-m08-t01"],
+      "learningObjectives": [
+        "Distinguish non-nullable `string` from nullable `string?` under `<Nullable>enable</Nullable>`",
+        "Use `?.`, `??`, `??=`, and `is not null` pattern matching safely",
+        "Explain why overusing the null-forgiving operator (`!`) defeats compile-time null safety"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Nullable Reference Types\n- `<Nullable>enable</Nullable>` makes `string` mean *non-null intent* and `string?` mean *may be null*.\n- **Operators**: `user?.Email` (null-conditional), `name ?? \"Guest\"` (null-coalescing), `list ??= []` (null-coalescing assignment).\n- **Avoid `!` (null-forgiving)** unless the framework guarantees initialization (e.g., EF Core navigation properties); `!` silences warnings without adding a runtime check!",
+      "lessons": [
+        {
+          "title": "Turning NullReferenceException into Compile-Time Warnings",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Leverage C# flow analysis so the compiler spots missing null checks while you type.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Making Nullability Explicit in Your Type Signatures",
+              "contentMarkdown": "Historically, every C# reference variable could silently be `null`, causing `NullReferenceException` in production. With **`<Nullable>enable</Nullable>`** (default in .NET 10), C# tracks whether a variable may be null at every line:\n- `string title` communicates: *this must never be null*.\n- `string? middleName` communicates: *check for null before dereferencing*.\n\nIf you write `middleName.Length` without checking `if (middleName is not null)`, Roslyn immediately warns `CS8602: Dereference of a possibly null reference`."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **Null-State Flow Analysis**: Compiler tracking where a nullable variable has been proven non-null.\n- **Null-Coalescing (`??`)**: Provides a fallback value if the left operand is null.\n- **Null-Forgiving Operator (`!`)**: Tells the compiler \"trust me, it's not null\" — adds NO runtime check."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Clean Null-Safe Handling in C# (.NET 10)",
+              "codeLanguage": "csharp",
+              "codeSnippet": "static string FormatDisplayName(string? displayName, string username)\n{\n    ArgumentException.ThrowIfNullOrWhiteSpace(username);\n    string chosen = string.IsNullOrWhiteSpace(displayName) ? username : displayName;\n    return chosen.Trim();\n}\n\nstring? bio = null;\nint length = bio?.Trim().Length ?? 0;\nConsole.WriteLine($\"Name: {FormatDisplayName(null, \"ada\")}, BioLen: {length}\");",
+              "expectedOutput": "Name: ada, BioLen: 0"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `ArgumentException.ThrowIfNullOrWhiteSpace(username)` enforces runtime safety at the public boundary.\n2. `bio?.Trim().Length ?? 0` short-circuits safely to `null` when `bio` is null, then falls back to `0`."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Sprinkling `!` everywhere to quiet warnings**: `user!.Profile!.Name!` compiles with zero warnings and crashes at runtime when `Profile` is null.\n2. **Assuming `<Nullable>enable</Nullable>` adds automatic runtime checks**: JSON deserializers or external callers can still send `null`—validate API DTOs explicitly!"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Null-Forgiving Operator",
+              "interactivePayload": {
+                "prompt": "What does the `!` operator in `string name = maybeNull!;` do at runtime?",
+                "options": [
+                  "Throws ArgumentNullException automatically if maybeNull is null",
+                  "Replaces null with an empty string",
+                  "Nothing at runtime — it only suppresses the compiler's nullable warning"
+                ],
+                "correctIndex": 2,
+                "explanation": "The null-forgiving operator `!` has zero runtime effect; it simply tells the compiler to suppress the nullability warning."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Nullable reference types in C#",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/nullable-references",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft guide on nullable annotations, attributes, and migration.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Eliminate All Nullable Warnings in a User Profile Formatter",
+          "category": "RefactorCode",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Write a `ProfileFormatter` accepting nullable `DisplayName`, `Bio`, and `WebsiteUrl` fields and producing a safe formatted summary with zero nullable warnings and zero `!` operators.",
+          "starterCode": "public record ProfileInput(string Username, string? DisplayName, string? Bio, string? WebsiteUrl);",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Zero CS8600-CS8604 compiler warnings",
+            "Zero null-forgiving (!) operators used"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Nullable Reference Types Check",
+        "description": "Verify compile-time null analysis and safe null operators.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "CodeOutputPrediction",
+            "promptMarkdown": "What does this snippet print?",
+            "codeSnippet": "string? tag = null;\nConsole.WriteLine(tag?.ToUpperInvariant() ?? \"NONE\");",
+            "codeLanguage": "csharp",
+            "difficulty": "Beginner",
+            "points": 1,
+            "explanationMarkdown": "`tag?.ToUpperInvariant()` evaluates to `null`, so `??` returns `\"NONE\"`.",
+            "options": [
+              { "label": "Throws NullReferenceException", "isCorrect": false },
+              { "label": "NONE", "isCorrect": true },
+              { "label": "(empty line)", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "cs-m20-t01",
+      "moduleKey": "cs-m20",
+      "title": "Idiomatic Modern C# (.NET 10) Best Practices",
+      "description": "Consolidate professional C# habits: naming conventions, immutability, pattern matching, collection expressions, sealed classes, and Roslyn analyzer discipline.",
+      "difficulty": "Intermediate",
+      "estimatedMinutes": 50,
+      "sortOrder": 1,
+      "isRequired": false,
+      "prerequisiteTopicKeys": ["cs-m19-t01"],
+      "learningObjectives": [
+        "Apply standard .NET naming, formatting, and immutability conventions consistently",
+        "Use modern C# features (pattern matching, collection expressions, file-scoped namespaces) for clarity without cleverness",
+        "Treat compiler warnings seriously to catch bugs early"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Idiomatic C#\n- **Naming**: `PascalCase` for types/methods/properties, `camelCase` for locals/parameters, `_camelCase` for private fields, `I` prefix for interfaces, `Async` suffix for async methods.\n- **Default to `sealed`** on concrete classes unless explicitly designed for inheritance.\n- **Prefer readability over cleverness**: guard clauses, clear domain names, small cohesive methods, zero ignored warnings.",
+      "lessons": [
+        {
+          "title": "Writing Production C# Code Your Future Self Will Trust",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Practical conventions and modern .NET 10 idioms that keep real codebases clean and bug-resistant.",
+          "estimatedMinutes": 30,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Clarity, Immutability & Compiler Discipline",
+              "contentMarkdown": "Readable code is read ten times more often than it is written. Professional .NET teams converge on a shared set of habits:\n1. **Consistent naming**: `PascalCase` for classes, records, properties, and methods; `camelCase` for parameters and locals; `_camelCase` for private readonly fields; `Async` suffix for Task-returning methods.\n2. **Immutability by default**: Use `readonly`, `{ get; init; }`, and `record` for DTOs/value objects so data doesn't mutate unexpectedly across layers.\n3. **Expressive pattern matching & collection expressions**: `[1, 2, 3]` and `order is { Status: OrderStatus.Paid, Total: > 0 }` communicate intent clearly.\n4. **Zero-warning culture**: Warnings like CS8602 (possible null) and CS4014 (unawaited Task) are almost always real bugs waiting to happen."
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **Roslyn Analyzer**: Static analysis rules built into the .NET SDK that detect bugs, performance issues, and security flaws during `dotnet build`.\n- **Collection Expression (`[a, b, c]`)**: Modern C# unified syntax for initializing arrays, `List<T>`, and `ReadOnlySpan<T>`.\n- **Property Pattern**: Matching object properties concisely (`item is { IsRequired: true, Score: >= 75 }`)."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Clean Idiomatic .NET 10 Service Helper",
+              "codeLanguage": "csharp",
+              "codeSnippet": "public enum ReviewStatus { Pending, Approved, Rejected }\npublic sealed record Submission(string Title, ReviewStatus Status, int Score);\n\nstatic string Summarize(Submission? sub) => sub switch\n{\n    null => \"No submission\",\n    { Status: ReviewStatus.Approved, Score: >= 90 } => $\"{sub.Title}: Distinction\",\n    { Status: ReviewStatus.Approved } => $\"{sub.Title}: Passed\",\n    { Status: ReviewStatus.Rejected } => $\"{sub.Title}: Needs Revision\",\n    _ => $\"{sub.Title}: Pending Review\"\n};\n\nList<Submission> batch = [new(\"LINQ Lab\", ReviewStatus.Approved, 94), new(\"DI Lab\", ReviewStatus.Pending, 0)];\nforeach (var s in batch) Console.WriteLine(Summarize(s));",
+              "expectedOutput": "LINQ Lab: Distinction\nDI Lab: Pending Review"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. Sealed immutable `record Submission` makes state predictable.\n2. Property patterns in `Summarize` handle `null`, high scores, and every enum state concisely with zero nested `if` pyramids.\n3. Collection expression `[...]` initializes `List<Submission>` cleanly."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Mistakes",
+              "contentMarkdown": "1. **Ignoring `CS4014` (unawaited async call)**: Causes background exceptions to vanish and race conditions on `DbContext`.\n2. **Overusing clever one-liners**: If a nested ternary or 10-chained LINQ expression takes 30 seconds to decode, split it into named steps."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Idiomatic C# Naming",
+              "interactivePayload": {
+                "prompt": "Which set follows standard .NET / C# naming conventions?",
+                "options": [
+                  "class order_service, method get_total(), field Total",
+                  "class OrderService, method GetTotalAsync(), private field _repository, interface IOrderService",
+                  "class OrderService, method getTotal(), interface OrderServiceInterface"
+                ],
+                "correctIndex": 1,
+                "explanation": "Standard .NET conventions use PascalCase for types and methods, `Async` suffix for async methods, `_camelCase` for private fields, and `I` prefix for interfaces."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "C# Coding Conventions",
+          "provider": "Microsoft Learn",
+          "url": "https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/coding-conventions",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official Microsoft style guide used across the .NET ecosystem.",
+          "isRequired": true
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Refactor Legacy C# Code to Idiomatic .NET 10 Style",
+          "category": "RefactorCode",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Take a messy nested-if procedural method and refactor it using file-scoped namespaces, guard clauses, property pattern matching, immutable records, and proper naming conventions with zero warnings.",
+          "starterCode": "// Refactor into clean, warning-free .NET 10 C#",
+          "codeLanguage": "csharp",
+          "acceptanceCriteria": [
+            "Zero compiler warnings",
+            "Uses guard clauses and clean switch/pattern matching",
+            "Follows .NET naming conventions consistently"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "C# Best Practices Check",
+        "description": "Verify idiomatic modern C# conventions and warning discipline.",
+        "passingScorePercent": 75,
+        "timeLimitMinutes": 10,
+        "randomizeQuestions": true,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why do many .NET engineers mark concrete classes `sealed` by default unless designed for inheritance?",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "explanationMarkdown": "`sealed` communicates clear design intent, prevents accidental fragile subclassing, and lets the .NET JIT devirtualize calls for performance.",
+            "options": [
+              { "label": "It prevents unintended subclassing and enables JIT devirtualization optimizations", "isCorrect": true },
+              { "label": "It prevents the class from implementing interfaces", "isCorrect": false },
+              { "label": "It makes all fields static", "isCorrect": false }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

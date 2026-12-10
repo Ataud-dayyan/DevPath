@@ -125,9 +125,9 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
         return NoContent();
     }
 
-    // --- QUESTION BANK ---
+    // --- QUESTION BANK (NEVER EXPOSES ANSWER KEYS ON LEARNER GET ENDPOINT) ---
     [HttpGet("assessments/{assessmentId:guid}/questions")]
-    public async Task<ActionResult<List<QuestionDto>>> GetQuestions(Guid assessmentId, [FromQuery] bool includeKey = false, CancellationToken ct = default)
+    public async Task<ActionResult<List<QuestionDto>>> GetQuestions(Guid assessmentId, CancellationToken ct = default)
     {
         var userId = User.GetUserId();
         var owns = await db.Assessments.AnyAsync(a => a.Id == assessmentId &&
@@ -143,13 +143,13 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
             .OrderBy(q => q.CreatedAtUtc)
             .ToListAsync(ct);
 
-        // Answer key is only returned when explicitly editing in question-bank management
+        // Strictly omit IsCorrect, ReferenceAnswer, and ExplanationMarkdown before submission
         var dtos = questions.Select(q => new QuestionDto(
             q.Id, q.AssessmentId, q.TopicId, q.Topic.Title, q.QuestionType,
             q.PromptMarkdown, q.CodeSnippet, q.CodeLanguage, q.Difficulty, q.Points, q.RequiresManualGrading,
-            q.Options.OrderBy(o => o.SortOrder).Select(o => new QuestionOptionDto(o.Id, o.Label, o.SortOrder, includeKey ? o.IsCorrect : null)).ToList(),
-            includeKey ? q.ReferenceAnswer : null,
-            includeKey ? q.ExplanationMarkdown : null)).ToList();
+            q.Options.OrderBy(o => o.SortOrder).Select(o => new QuestionOptionDto(o.Id, o.Label, o.SortOrder, null)).ToList(),
+            null,
+            null)).ToList();
 
         return Ok(dtos);
     }

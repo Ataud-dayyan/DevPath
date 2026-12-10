@@ -373,7 +373,7 @@ function wireShellEvents() {
       api.setToken(res.token);
       state.user = res.user;
       showApp();
-      toast('Welcome to DevPath! Your starter C# & .NET curriculum is ready.', 'success');
+      toast('Welcome to DAYRO Academy (powered by DevPath)! Your C# & .NET curriculum is ready.', 'success');
       await loadActiveSession();
       await navigate('dashboard');
     } catch (err) {

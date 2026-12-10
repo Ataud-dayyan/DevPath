@@ -591,6 +591,12 @@ export async function renderSettings(container, onProfileUpdated) {
           </select>
           <button type="submit" class="btn btn-secondary">Add</button>
         </form>
+
+        <div style="margin-top:1.1rem;padding-top:0.9rem;border-top:1px solid var(--border)">
+          <h4 class="small">Starter Curriculum Updates</h4>
+          <p class="small muted">Safely import newly authored DAYRO Academy starter lessons into any empty seeded modules without modifying or deleting your existing progress.</p>
+          <button type="button" class="btn btn-secondary btn-sm" id="sync-starter-btn">Sync New Starter Lessons</button>
+        </div>
       </section>
     </div>
   `;
@@ -636,5 +642,17 @@ export async function renderSettings(container, onProfileUpdated) {
       toast('Technology added', 'success');
       await renderSettings(container, onProfileUpdated);
     } catch (err) { toast(err.message, 'error'); }
+  });
+
+  container.querySelector('#sync-starter-btn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const res = await api.post('/curriculum/sync-starter-content');
+      toast(res.addedTopics > 0
+        ? `Imported ${res.addedTopics} newly authored starter topic(s) into empty modules!`
+        : 'Your starter curriculum is already up to date.', 'success');
+    } catch (err) { toast(err.message, 'error'); }
+    finally { btn.disabled = false; }
   });
 }

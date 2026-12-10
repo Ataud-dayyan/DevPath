@@ -483,9 +483,33 @@
               "expectedOutput": "Subtotal: $100.00, Tax: $8.00, Total: $108.00\nCoupon valid: 20% off"
             },
             {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **Stack Frame**: Per-call memory block holding parameters and local variables, pushed on call and popped on return.\n- **Pure Method**: Produces outputs solely from its arguments without hidden side effects.\n- **Named ValueTuple**: Lightweight stack-allocated multi-value return type like `(decimal Subtotal, decimal Tax)`."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `CalculateTotals` guards against negative values immediately, calculates tax with `MidpointRounding.AwayFromZero`, and returns a named 3-tuple.\n2. `TryParseCoupon` normalizes case via `ToUpperInvariant()` and assigns the `out` parameter before returning `true` or `false`."
+            },
+            {
               "sectionType": "CommonMistakes",
               "title": "Common Mistakes",
               "contentMarkdown": "1. **God methods**: Putting input parsing, database queries, business math, and console formatting inside one 200-line method makes debugging and unit testing painful. Separate calculation from I/O.\n2. **Forgetting to validate arguments**: Public methods should validate invariants up front (`ArgumentNullException.ThrowIfNull`, `ArgumentOutOfRangeException`)."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Parameter Passing",
+              "interactivePayload": {
+                "prompt": "If a method receives `List<int> items` by default (without `ref`), which operation inside the method is visible to the caller afterward?",
+                "options": [
+                  "Reassigning `items = new List<int>()`",
+                  "Calling `items.Add(42)`",
+                  "Neither — lists are copied completely on method calls"
+                ],
+                "correctIndex": 1,
+                "explanation": "Passing a reference type by value copies the reference: mutating the list (`items.Add(42)`) affects the shared list, while reassigning the local parameter `items = new ...` does not affect the caller's variable."
+              }
             }
           ]
         }
@@ -588,9 +612,29 @@
               "expectedOutput": "csharp: 3\npostgres: 2\naspnet: 1\nHas 'CSHARP'? True"
             },
             {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **Amortized O(1)**: Occasional resize cost spread across many fast insertions (`List<T>.Add`).\n- **Hash Bucket**: Internal slot computed from a key's hash code enabling average O(1) lookup in `Dictionary` and `HashSet`."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. Passing `StringComparer.OrdinalIgnoreCase` makes dictionary and hashset keys case-insensitive without allocating lowercase strings.\n2. `counts.TryGetValue(tag, out int current)` retrieves any existing count in a single hash lookup."
+            },
+            {
               "sectionType": "CommonMistakes",
               "title": "Common Collection Pitfalls",
               "contentMarkdown": "1. **Calling `dict[key]` without checking**: Throws `KeyNotFoundException` if the key is missing. Use `TryGetValue` instead.\n2. **Double dictionary lookup**: Writing `if (dict.ContainsKey(k)) { var v = dict[k]; }` hashes the key twice. `TryGetValue` does it in one lookup.\n3. **Forgetting `StringComparer.OrdinalIgnoreCase`**: Default string dictionaries are case-sensitive, so `\"C#\"` and `\"c#\"` become separate keys unless you pass an explicit comparer."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Collection Selection",
+              "interactivePayload": {
+                "prompt": "You need to test whether each incoming email exists in a set of 50,000 blocked emails. Which collection gives O(1) membership checks?",
+                "options": ["List<string>", "string[]", "HashSet<string>", "Queue<string>"],
+                "correctIndex": 2,
+                "explanation": "`HashSet<string>` (with `StringComparer.OrdinalIgnoreCase`) provides average O(1) `Contains`."
+              }
             }
           ]
         }
@@ -691,6 +735,35 @@
               "codeLanguage": "csharp",
               "codeSnippet": "using System.Text;\n\nvar csv = new StringBuilder();\ncsv.AppendLine(\"Id,Name\");\nfor (int i = 1; i <= 3; i++)\n{\n    csv.Append(i).Append(',').AppendLine($\"User-{i}\");\n}\nConsole.Write(csv.ToString());\n\nbool sameRoute = string.Equals(\"/API/Courses\", \"/api/courses\", StringComparison.OrdinalIgnoreCase);\nConsole.WriteLine($\"Same route: {sameRoute}\");",
               "expectedOutput": "Id,Name\n1,User-1\n2,User-2\n3,User-3\nSame route: True"
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Key Terms",
+              "contentMarkdown": "- **Immutability**: Once allocated, a `string`'s characters cannot be modified in place.\n- **`StringBuilder`**: Mutable character buffer designed for loop-driven text assembly.\n- **Ordinal Comparison**: Fast byte-by-byte comparison independent of OS locale rules."
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Step-by-Step Walkthrough",
+              "contentMarkdown": "1. `StringBuilder` appends all CSV rows into one reusable buffer, emitting a single final `string` via `.ToString()`.\n2. `string.Equals(..., StringComparison.OrdinalIgnoreCase)` compares route paths accurately without allocating temporary strings."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common String Mistakes",
+              "contentMarkdown": "1. **Ignoring return values of string methods**: Calling `input.Trim();` without reassigning `input = input.Trim();` does nothing because strings are immutable.\n2. **Using `+=` inside large loops**: Copies the growing string on every iteration (O(n²) allocations)."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: String Immutability",
+              "interactivePayload": {
+                "prompt": "Why should you prefer `string.Equals(a, b, StringComparison.OrdinalIgnoreCase)` over `a.ToLower() == b.ToLower()` for comparing API routes?",
+                "options": [
+                  "ToLower() does not work on ASCII letters",
+                  "OrdinalIgnoreCase avoids allocating two temporary strings and prevents locale-specific culture bugs",
+                  "== cannot compare two strings in C#"
+                ],
+                "correctIndex": 1,
+                "explanation": "`StringComparison.OrdinalIgnoreCase` is zero-allocation and culture-invariant."
+              }
             }
           ]
         }

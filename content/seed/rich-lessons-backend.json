@@ -39,6 +39,16 @@
               "sectionType": "CommonMistakes",
               "title": "Hidden Complexity Traps in C#",
               "contentMarkdown": "1. **`orders.Where(o => activeUserIds.Contains(o.UserId))`** where `activeUserIds` is a `List<Guid>` is **O(n × m)**! Converting `activeUserIds` to a `HashSet<Guid>` first makes it **O(n + m)**.\n2. **Two sequential loops** (`for` then another `for`) is `O(n) + O(n) = O(n)`, NOT `O(n²)`. Nested loops multiply; sequential loops add."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Hidden Quadratic Complexity",
+              "interactivePayload": {
+                "prompt": "You filter 10,000 `orders` by checking `blockedIds.Contains(o.UserId)` where `blockedIds` is a `List<Guid>` of 10,000 IDs. What is the time complexity?",
+                "options": ["O(n)", "O(n log n)", "O(n²)", "O(1)"],
+                "correctIndex": 2,
+                "explanation": "`List<Guid>.Contains` scans linearly (O(n)) for every order, producing O(n²). Converting `blockedIds` to a `HashSet<Guid>` reduces total time to O(n)."
+              }
             }
           ]
         }
@@ -148,6 +158,20 @@
               "sectionType": "CommonMistakes",
               "title": "The #1 DI Production Bug: Captive Dependencies",
               "contentMarkdown": "**Broken**: Registering `OrderCache` as `AddSingleton` while injecting `AppDbContext` (which is `Scoped`) into its constructor. `DbContext` is **not thread-safe** and would be held open forever across concurrent requests, causing crashes and memory leaks! ASP.NET Core throws `InvalidOperationException: Cannot consume scoped service from singleton` in Development.\n\n**Fix**: Either make the consumer `Scoped`, or inject `IServiceScopeFactory` inside a Singleton/BackgroundService to create a short-lived scope per unit of work."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: Captive Dependencies",
+              "interactivePayload": {
+                "prompt": "Why does ASP.NET Core reject injecting a `Scoped` `DbContext` directly into a `Singleton` service's constructor?",
+                "options": [
+                  "Singletons cannot have constructor parameters",
+                  "The Singleton would hold one non-thread-safe DbContext alive forever across all concurrent requests",
+                  "DbContext is always Transient"
+                ],
+                "correctIndex": 1,
+                "explanation": "A Singleton outlives HTTP requests, capturing a Scoped `DbContext` permanently across concurrent threads—causing crashes and memory leaks."
+              }
             }
           ]
         }
@@ -247,6 +271,20 @@
               "sectionType": "CommonMistakes",
               "title": "Common EF Core Mistakes",
               "contentMarkdown": "1. **Calling `.ToList()` before `.Where()`**: Fetching an entire table into memory and filtering in C# wastes bandwidth and RAM. Filter on `IQueryable<T>` first so PostgreSQL executes the `WHERE` clause using indexes.\n2. **Exposing EF entities directly from Controllers**: Causes JSON reference loops (`Course -> Modules -> Course`) and risks over-posting attacks. Always map to DTOs."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Quick Check: AsNoTracking()",
+              "interactivePayload": {
+                "prompt": "When is `.AsNoTracking()` beneficial in an EF Core query?",
+                "options": [
+                  "On read-only GET queries where loaded entities will not be modified and saved back",
+                  "Whenever you plan to modify properties and call SaveChangesAsync()",
+                  "Only when running EF Core migrations"
+                ],
+                "correctIndex": 0,
+                "explanation": "`.AsNoTracking()` skips ChangeTracker snapshot overhead on read-only endpoints, lowering RAM and CPU cost."
+              }
             }
           ]
         }
