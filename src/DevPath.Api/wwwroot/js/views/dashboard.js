@@ -1,6 +1,6 @@
-import { api } from '../api.js';
-import { esc, stageBadge, formatMinutes, formatDateTime, renderBarChart, renderDailySparkBars, renderProgressRing, renderSegmentedTabs } from '../utils.js';
-import { renderProjects } from './productivity.js';
+import { api } from '../api.js?v=7';
+import { esc, stageBadge, formatMinutes, formatDateTime, renderBarChart, renderDailySparkBars, renderProgressRing, renderSegmentedTabs } from '../utils.js?v=7';
+import { renderProjects } from './productivity.js?v=7';
 
 // ================== HOME (BEGINNER-FIRST LEARNING HUB) ==================
 export async function renderHome(container, navigate, user) {

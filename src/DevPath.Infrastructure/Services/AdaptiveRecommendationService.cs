@@ -142,42 +142,52 @@ public class AdaptiveRecommendationService(DevPathDbContext db)
                 AssessmentId: null));
         }
 
-        // 6. Next unstarted topic with authored lessons in active enrolled courses
-        var activeCourseIds = await db.CourseEnrolments
+        // 6. Next unstarted/in-progress topic with authored lessons in path order (skipping Proficient/Mastered placement-credited topics!)
+        var pathCourseOrder = await db.LearningPathCourses
             .AsNoTracking()
-            .Where(e => e.UserId == userId && e.Status == CourseStatus.Active)
-            .Select(e => e.CourseId)
+            .Include(lpc => lpc.LearningPath)
+            .Where(lpc => lpc.LearningPath.UserId == userId && !lpc.LearningPath.IsArchived)
+            .OrderBy(lpc => lpc.SortOrder)
+            .Select(lpc => new { lpc.CourseId, lpc.SortOrder })
             .ToListAsync(ct);
 
-        if (activeCourseIds.Count == 0)
+        var courseOrderMap = pathCourseOrder
+            .GroupBy(x => x.CourseId)
+            .ToDictionary(g => g.Key, g => g.Min(x => x.SortOrder));
+
+        var candidateCourseIds = pathCourseOrder.Select(x => x.CourseId).Distinct().ToList();
+        if (candidateCourseIds.Count == 0)
         {
-            activeCourseIds = await db.Courses
+            candidateCourseIds = await db.Courses
                 .AsNoTracking()
                 .Where(c => c.UserId == userId && !c.IsArchived)
                 .OrderBy(c => c.CreatedAtUtc)
                 .Select(c => c.Id)
-                .Take(3)
                 .ToListAsync(ct);
         }
 
-        if (activeCourseIds.Count > 0)
+        if (candidateCourseIds.Count > 0)
         {
-            var candidateTopics = await db.Topics
+            var allCandidateTopics = await db.Topics
                 .AsNoTracking()
                 .Include(t => t.Module).ThenInclude(m => m.Course)
                 .Include(t => t.Lessons)
-                .Where(t => activeCourseIds.Contains(t.Module.CourseId) && t.Lessons.Any())
-                .OrderBy(t => t.Module.SortOrder)
-                .ThenBy(t => t.SortOrder)
-                .Take(10)
+                .Where(t => candidateCourseIds.Contains(t.Module.CourseId) && t.Lessons.Any())
                 .ToListAsync(ct);
 
-            foreach (var t in candidateTopics)
+            var orderedTopics = allCandidateTopics
+                .OrderBy(t => courseOrderMap.TryGetValue(t.Module.CourseId, out var ord) ? ord : 999)
+                .ThenBy(t => t.Module.SortOrder)
+                .ThenBy(t => t.SortOrder)
+                .ToList();
+
+            foreach (var t in orderedTopics)
             {
                 if (recs.Count >= limit) break;
                 if (recs.Any(r => r.TopicId == t.Id)) continue;
                 var stage = compByTopic.TryGetValue(t.Id, out var c) ? c.EffectiveStage : CompetencyStage.NotStarted;
-                if (stage == CompetencyStage.Mastered) continue;
+                // Skip topics already Proficient (e.g., via Placement Credit) or Mastered
+                if (stage >= CompetencyStage.Proficient) continue;
 
                 recs.Add(new AdaptiveRecommendationDto(
                     RecommendationType: "NextTopic",

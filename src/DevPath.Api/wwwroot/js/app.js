@@ -1,9 +1,9 @@
-import { api } from './api.js';
-import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js';
-import { renderHome, renderProgressHub } from './views/dashboard.js';
-import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js';
-import { renderPracticeHub } from './views/assessments.js';
-import { renderSettings } from './views/productivity.js';
+import { api } from './api.js?v=7';
+import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=7';
+import { renderHome, renderProgressHub } from './views/dashboard.js?v=7';
+import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=7';
+import { renderPracticeHub } from './views/assessments.js?v=7';
+import { renderSettings } from './views/productivity.js?v=7';
 
 const state = {
   user: null,

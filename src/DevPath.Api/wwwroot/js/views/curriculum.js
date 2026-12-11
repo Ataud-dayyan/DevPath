@@ -1,5 +1,5 @@
-import { api } from '../api.js';
-import { esc, safeUrl, renderMarkdown, renderCodeBlock, bindCopyButtons, stageBadge, tierBadge, renderSegmentedTabs, toast, openModal, closeModal, confirmDialog } from '../utils.js';
+import { api } from '../api.js?v=7';
+import { esc, safeUrl, renderMarkdown, renderCodeBlock, bindCopyButtons, stageBadge, tierBadge, renderSegmentedTabs, toast, openModal, closeModal, confirmDialog } from '../utils.js?v=7';
 
 // ================== CATALOG HUB (LEARNING PATHS + ALL COURSES) ==================
 export async function renderCatalogHub(container, navigate, params = {}) {
