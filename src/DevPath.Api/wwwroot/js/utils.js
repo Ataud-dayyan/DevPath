@@ -1,7 +1,7 @@
 export const THEMES = [
-  { id: 'midnight', label: 'Midnight', metaColor: '#0c1118' },
-  { id: 'daylight', label: 'Daylight', metaColor: '#f3f6fa' },
-  { id: 'emerald', label: 'Emerald', metaColor: '#081210' },
+  { id: 'midnight', label: 'Midnight', metaColor: '#0b1017' },
+  { id: 'daylight', label: 'Daylight', metaColor: '#f6f8fb' },
+  { id: 'emerald', label: 'Emerald', metaColor: '#071210' },
   { id: 'nord', label: 'Arctic Nord', metaColor: '#1c212b' },
   { id: 'sunset', label: 'Espresso', metaColor: '#141110' }
 ];
@@ -83,7 +83,7 @@ export function bindCopyButtons(root) {
       const code = btn.parentElement?.querySelector('code')?.textContent || '';
       try {
         await navigator.clipboard.writeText(code);
-        btn.textContent = 'Copied ✓';
+        btn.textContent = 'Copied';
         setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
       } catch {
         toast('Could not copy automatically — select text manually.', 'error');
@@ -92,16 +92,27 @@ export function bindCopyButtons(root) {
   });
 }
 
+export function renderSegmentedTabs(tabs, activeId, attr = 'data-hub-tab') {
+  return `
+    <div class="pill-tabs" role="tablist">
+      ${tabs.map(t => `
+        <button type="button" class="pill-tab ${t.id === activeId ? 'active' : ''}" ${attr}="${esc(t.id)}" role="tab" aria-selected="${t.id === activeId}">
+          <span>${esc(t.label)}</span>
+          ${t.count !== undefined && t.count !== null ? `<span class="pill-count">${esc(t.count)}</span>` : ''}
+        </button>`).join('')}
+    </div>`;
+}
+
 export function renderProgressRing(percent, variant = '') {
   const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
-  const r = 24;
+  const r = 23;
   const circ = 2 * Math.PI * r;
   const offset = circ * (1 - clamped / 100);
   return `
     <div class="ring-wrap" aria-label="${clamped}%">
-      <svg viewBox="0 0 58 58">
-        <circle class="ring-bg" cx="29" cy="29" r="${r}"></circle>
-        <circle class="ring-fg ${esc(variant)}" cx="29" cy="29" r="${r}" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"></circle>
+      <svg viewBox="0 0 56 56">
+        <circle class="ring-bg" cx="28" cy="28" r="${r}"></circle>
+        <circle class="ring-fg ${esc(variant)}" cx="28" cy="28" r="${r}" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"></circle>
       </svg>
       <span class="ring-text">${Math.round(clamped)}%</span>
     </div>`;
@@ -112,22 +123,22 @@ export function stageBadge(stage) {
     NotStarted: ['Not Started', 'badge'],
     Learning: ['Learning', 'badge badge-info'],
     Practising: ['Practising', 'badge badge-primary'],
-    AssessmentPending: ['Assessment Pending', 'badge badge-warning'],
-    NeedsRevision: ['Needs Revision', 'badge badge-danger'],
+    AssessmentPending: ['Needs Quiz', 'badge badge-warning'],
+    NeedsRevision: ['Needs Review', 'badge badge-danger'],
     Proficient: ['Proficient', 'badge badge-primary'],
     Mastered: ['Mastered', 'badge badge-success']
   };
-  const [label, cls] = map[stage] || [stage || 'Unknown', 'badge'];
+  const [label, cls] = map[stage] || [stage || 'Not Started', 'badge'];
   return `<span class="${cls}">${esc(label)}</span>`;
 }
 
 export function tierBadge(tier) {
   const map = {
-    Essential: ['Essential', 'badge badge-primary', 'Core foundational knowledge required to progress'],
-    Applied: ['Applied', 'badge badge-info', 'Practised through building real backend features'],
-    Advanced: ['Advanced', 'badge badge-warning', 'Optional specialization — not a blocker for building real apps']
+    Essential: ['Core', 'badge badge-primary', 'Essential foundation required to progress'],
+    Applied: ['Applied', 'badge badge-info', 'Practised by building real backend features'],
+    Advanced: ['Optional', 'badge badge-warning', 'Optional advanced specialization — not required to start building']
   };
-  const [label, cls, tip] = map[tier] || [tier || 'Essential', 'badge', ''];
+  const [label, cls, tip] = map[tier] || [tier || 'Core', 'badge', ''];
   return `<span class="${cls}" title="${esc(tip)}">${esc(label)}</span>`;
 }
 
@@ -177,13 +188,13 @@ export function renderDailySparkBars(days) {
         </div>`;
       }).join('')}
     </div>
-    <div style="display:flex;justify-content:space-between;margin-top:4px" class="small muted">
+    <div style="display:flex;justify-content:space-between;margin-top:6px" class="xs muted">
       <span>${esc(days[0]?.date || '')}</span>
       <span>${esc(days[days.length - 1]?.date || '')}</span>
     </div>`;
 }
 
-export function renderSkeletons(count = 4) {
+export function renderSkeletons(count = 2) {
   return `<div class="skeleton-grid">${Array.from({ length: count }, () => '<div class="skeleton-card"></div>').join('')}</div>`;
 }
 
@@ -193,7 +204,7 @@ export function toast(message, type = 'info') {
   el.className = `toast ${type}`;
   el.textContent = message;
   container.appendChild(el);
-  setTimeout(() => el.remove(), 3800);
+  setTimeout(() => el.remove(), 3600);
 }
 
 export function openModal(title, bodyHtml, onMount = null) {

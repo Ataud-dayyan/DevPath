@@ -562,7 +562,13 @@ export async function renderSettings(container, onProfileUpdated) {
   ]);
 
   container.innerHTML = `
-    <div class="grid grid-2" style="margin-bottom:1rem">
+    <div class="hub-header">
+      <div>
+        <h1 style="margin:0">Settings &amp; Preferences</h1>
+        <p>Customize your study timer, spaced-repetition intervals, theme, and custom learning domains.</p>
+      </div>
+    </div>
+    <div class="grid grid-2" style="margin-bottom:1.25rem">
       <section class="card">
         <h3>Profile, Timer &amp; Spaced Repetition</h3>
         <form id="settings-form" class="form-stack">

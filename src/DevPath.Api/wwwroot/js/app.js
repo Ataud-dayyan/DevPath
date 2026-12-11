@@ -1,31 +1,37 @@
 import { api } from './api.js';
 import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js';
-import { renderDashboard, renderAnalytics } from './views/dashboard.js';
-import { renderLearningPaths, renderCourses, renderCurriculum } from './views/curriculum.js';
-import { renderAssessments, renderCodingLab } from './views/assessments.js';
-import { renderDebugging, renderProjects, renderRevisions, renderSettings } from './views/productivity.js';
+import { renderHome, renderProgressHub } from './views/dashboard.js';
+import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js';
+import { renderPracticeHub } from './views/assessments.js';
+import { renderSettings } from './views/productivity.js';
 
 const state = {
   user: null,
-  currentRoute: 'dashboard',
+  currentRoute: 'home',
   routeParams: {},
   activeSession: null,
   timerInterval: null,
   theme: 'midnight'
 };
 
-const ROUTE_TITLES = {
-  dashboard: 'Dashboard',
-  'learning-paths': 'My Learning Paths',
-  courses: 'Courses',
-  curriculum: 'Curriculum & Lessons',
-  assessments: 'Assessment Engine',
-  'coding-lab': 'Coding Laboratory',
-  debugging: 'Debugging Journal',
-  projects: 'Projects & Portfolio',
-  revisions: 'Revision Centre',
-  analytics: 'Learning Analytics',
-  settings: 'Settings & Domains'
+// Map both clean 5-hub routes AND legacy route hashes seamlessly
+const ROUTE_ALIASES = {
+  home: { hub: 'home', title: 'Home' },
+  dashboard: { hub: 'home', title: 'Home' },
+  learn: { hub: 'learn', title: 'Learn' },
+  curriculum: { hub: 'learn', title: 'Learn' },
+  catalog: { hub: 'catalog', title: 'Catalog' },
+  'learning-paths': { hub: 'catalog', title: 'Catalog', defaultTab: 'paths' },
+  courses: { hub: 'catalog', title: 'Catalog', defaultTab: 'courses' },
+  practice: { hub: 'practice', title: 'Practice' },
+  assessments: { hub: 'practice', title: 'Practice', defaultTab: 'quizzes' },
+  'coding-lab': { hub: 'practice', title: 'Practice', defaultTab: 'lab' },
+  revisions: { hub: 'practice', title: 'Practice', defaultTab: 'revisions' },
+  debugging: { hub: 'practice', title: 'Practice', defaultTab: 'debug' },
+  progress: { hub: 'progress', title: 'Progress' },
+  analytics: { hub: 'progress', title: 'Progress', defaultTab: 'analytics' },
+  projects: { hub: 'progress', title: 'Progress', defaultTab: 'projects' },
+  settings: { hub: 'settings', title: 'Settings' }
 };
 
 function renderThemeSwatches() {
@@ -68,7 +74,7 @@ async function selectTheme(themeId, persistToServer = false) {
         themePreference: state.theme
       });
       toast(`Theme switched to ${label}`, 'info');
-    } catch { /* keep local theme silently */ }
+    } catch { /* keep local theme */ }
   }
 }
 
@@ -86,21 +92,25 @@ function showApp() {
   document.getElementById('sidebar-username').textContent = displayName;
   document.getElementById('sidebar-email').textContent = state.user.email;
   const avatar = document.getElementById('sidebar-avatar');
-  if (avatar) avatar.textContent = (displayName || 'E').trim().charAt(0).toUpperCase();
+  if (avatar) avatar.textContent = (displayName || 'L').trim().charAt(0).toUpperCase();
   applyTheme(state.user.themePreference || localStorage.getItem('devpath_theme') || 'midnight');
 }
 
 async function navigate(route, params = {}) {
-  const safeRoute = ROUTE_TITLES[route] ? route : 'dashboard';
-  state.currentRoute = safeRoute;
-  state.routeParams = params;
-  if (window.location.hash !== `#${safeRoute}`) {
-    window.history.replaceState(null, '', `#${safeRoute}`);
+  const resolved = ROUTE_ALIASES[route] || ROUTE_ALIASES.home;
+  const hub = resolved.hub;
+  const mergedParams = { ...(resolved.defaultTab ? { tab: resolved.defaultTab } : {}), ...params };
+
+  state.currentRoute = hub;
+  state.routeParams = mergedParams;
+
+  if (window.location.hash !== `#${hub}`) {
+    window.history.replaceState(null, '', `#${hub}`);
   }
 
-  document.getElementById('page-title').textContent = ROUTE_TITLES[safeRoute];
+  document.getElementById('page-title').textContent = resolved.title;
   document.querySelectorAll('.nav-item, .bottom-nav-btn[data-route]').forEach(el => {
-    el.classList.toggle('active', el.dataset.route === safeRoute);
+    el.classList.toggle('active', el.dataset.route === hub);
   });
 
   // Close mobile sidebar if open
@@ -108,21 +118,29 @@ async function navigate(route, params = {}) {
   document.getElementById('sidebar-backdrop').classList.add('hidden');
 
   const main = document.getElementById('main-content');
-  main.innerHTML = renderSkeletons(4);
+  main.classList.toggle('wide-mode', hub === 'learn');
+  main.innerHTML = renderSkeletons(2);
 
   try {
-    switch (safeRoute) {
-      case 'dashboard': await renderDashboard(main, navigate); break;
-      case 'learning-paths': await renderLearningPaths(main, navigate); break;
-      case 'courses': await renderCourses(main, navigate); break;
-      case 'curriculum': await renderCurriculum(main, navigate, params); break;
-      case 'assessments': await renderAssessments(main); break;
-      case 'coding-lab': await renderCodingLab(main); break;
-      case 'debugging': await renderDebugging(main); break;
-      case 'projects': await renderProjects(main); break;
-      case 'revisions': await renderRevisions(main); break;
-      case 'analytics': await renderAnalytics(main, navigate); break;
-      case 'settings': await renderSettings(main, (updated) => { state.user = updated; showApp(); syncTimerDisplay(); }); break;
+    switch (hub) {
+      case 'home':
+        await renderHome(main, navigate, state.user);
+        break;
+      case 'learn':
+        await renderLearnClassroom(main, navigate, mergedParams);
+        break;
+      case 'catalog':
+        await renderCatalogHub(main, navigate, mergedParams);
+        break;
+      case 'practice':
+        await renderPracticeHub(main, navigate, mergedParams);
+        break;
+      case 'progress':
+        await renderProgressHub(main, navigate, mergedParams);
+        break;
+      case 'settings':
+        await renderSettings(main, (updated) => { state.user = updated; showApp(); syncTimerDisplay(); });
+        break;
     }
     bindCopyButtons(main);
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -131,24 +149,31 @@ async function navigate(route, params = {}) {
   }
 }
 
-// ================== QUICK COMMAND PALETTE (Ctrl+K) ==================
+// ================== QUICK SEARCH (Ctrl+K) ==================
 async function openCommandPalette() {
   if (!state.user) return;
   let courses = [];
   let topics = [];
   try {
     [courses, topics] = await Promise.all([api.get('/courses'), api.get('/topics')]);
-  } catch { /* fallback to routes only */ }
+  } catch { /* fallback */ }
 
   const baseItems = [
-    ...Object.entries(ROUTE_TITLES).map(([r, title]) => ({ kind: 'Page', label: title, sub: `Navigate to ${title}`, action: () => navigate(r) })),
-    { kind: 'Tool', label: 'Open Focus Timer', sub: 'Start or stop a study session', action: () => openFocusTimerModal() },
-    ...courses.map(c => ({ kind: 'Course', label: c.title, sub: `${c.technology || 'Course'} · ${c.progressPercent}%`, action: () => navigate('curriculum', { courseId: c.id }) })),
-    ...topics.map(t => ({ kind: 'Topic', label: t.title, sub: `${t.courseTitle} → ${t.moduleTitle}`, action: () => navigate('curriculum', { courseId: t.courseId, topicId: t.id }) }))
+    { kind: 'Page', label: 'Home', sub: 'Continue learning & daily overview', action: () => navigate('home') },
+    { kind: 'Page', label: 'Learn — Classroom', sub: 'Interactive lessons & knowledge checks', action: () => navigate('learn') },
+    { kind: 'Page', label: 'Catalog — Paths & Courses', sub: 'Explore roadmaps or add new subjects', action: () => navigate('catalog') },
+    { kind: 'Page', label: 'Practice — Quizzes & Placement', sub: 'Take placement diagnostic or topic quizzes', action: () => navigate('practice', { tab: 'quizzes' }) },
+    { kind: 'Page', label: 'Practice — Coding Lab', sub: 'Hands-on exercises & GitHub submissions', action: () => navigate('practice', { tab: 'lab' }) },
+    { kind: 'Page', label: 'Practice — Revision Centre', sub: 'Spaced-repetition recall queue', action: () => navigate('practice', { tab: 'revisions' }) },
+    { kind: 'Page', label: 'Practice — Debugging Journal', sub: 'Log bugs, root causes & lessons learned', action: () => navigate('practice', { tab: 'debug' }) },
+    { kind: 'Page', label: 'Progress — Analytics & Projects', sub: 'Mastery charts & engineering portfolio', action: () => navigate('progress') },
+    { kind: 'Tool', label: 'Study Focus Timer', sub: 'Start or stop a Pomodoro focus block', action: () => openFocusTimerModal() },
+    ...courses.map(c => ({ kind: 'Course', label: c.title, sub: `${c.technology || 'Course'} · ${c.progressPercent}%`, action: () => navigate('learn', { courseId: c.id }) })),
+    ...topics.map(t => ({ kind: 'Lesson', label: t.title, sub: `${t.courseTitle} → ${t.moduleTitle}`, action: () => navigate('learn', { courseId: t.courseId, topicId: t.id }) }))
   ];
 
-  openModal('Quick Jump', `
-    <input type="text" id="cmd-input" placeholder="Search pages, courses, or topics..." autocomplete="off" />
+  openModal('Search Lessons & Tools', `
+    <input type="text" id="cmd-input" placeholder="Search a lesson, course, or tool..." autocomplete="off" />
     <div id="cmd-results" class="cmd-list"></div>
   `, (body) => {
     const input = body.querySelector('#cmd-input');
@@ -158,15 +183,15 @@ async function openCommandPalette() {
       const term = q.trim().toLowerCase();
       const filtered = term
         ? baseItems.filter(i => i.label.toLowerCase().includes(term) || i.sub.toLowerCase().includes(term)).slice(0, 12)
-        : baseItems.slice(0, 10);
+        : baseItems.slice(0, 9);
 
       results.innerHTML = filtered.length === 0
         ? '<p class="small muted" style="padding:0.75rem">No matches found.</p>'
         : filtered.map((item, idx) => `
             <button type="button" class="cmd-item" data-cmd-idx="${idx}">
-              <div>
-                <div style="font-weight:600">${esc(item.label)}</div>
-                <div class="small muted">${esc(item.sub)}</div>
+              <div style="min-width:0">
+                <div class="truncate" style="font-weight:600">${esc(item.label)}</div>
+                <div class="small muted truncate">${esc(item.sub)}</div>
               </div>
               <span class="badge">${esc(item.kind)}</span>
             </button>`).join('');
@@ -186,7 +211,7 @@ async function openCommandPalette() {
   });
 }
 
-// ================== FOCUS TIMER & STUDY SESSIONS ==================
+// ================== FOCUS TIMER ==================
 async function loadActiveSession() {
   try {
     state.activeSession = await api.get('/study-sessions/active');
@@ -228,49 +253,49 @@ async function openFocusTimerModal() {
   ]);
 
   const active = state.activeSession;
-  openModal('Study Session & Focus Timer', `
-    <div class="grid grid-3" style="margin-bottom:1rem">
-      <div class="stat-card"><div><div class="stat-label">Today</div><div class="stat-value" style="font-size:1.25rem">${formatMinutes(summary.todayMinutes)}</div></div></div>
-      <div class="stat-card"><div><div class="stat-label">This Week</div><div class="stat-value" style="font-size:1.25rem">${formatMinutes(summary.weekMinutes)}</div></div></div>
-      <div class="stat-card"><div><div class="stat-label">Streak</div><div class="stat-value" style="font-size:1.25rem">${summary.currentStreakDays}d</div></div></div>
+  openModal('Study Focus Timer', `
+    <div class="metric-strip" style="margin-bottom:1.1rem">
+      <div class="metric-tile"><div><div class="metric-label">Today</div><div class="metric-value" style="font-size:1.2rem">${formatMinutes(summary.todayMinutes)}</div></div></div>
+      <div class="metric-tile"><div><div class="metric-label">This Week</div><div class="metric-value" style="font-size:1.2rem">${formatMinutes(summary.weekMinutes)}</div></div></div>
+      <div class="metric-tile"><div><div class="metric-label">Streak</div><div class="metric-value" style="font-size:1.2rem">${summary.currentStreakDays}d</div></div></div>
     </div>
 
     ${active ? `
       <div class="alert alert-success" style="margin-bottom:1rem">
-        <strong>Active Session Running</strong> (${esc(active.category)}) &middot; Target: ${active.focusTargetMinutes}m
+        <strong>Focus Session Running</strong> (${esc(active.category)}) &middot; Target: ${active.focusTargetMinutes}m
       </div>
       <form id="stop-session-form" class="form-stack">
-        <label><span>Session Notes</span><textarea name="sessionNotes">${esc(active.sessionNotes)}</textarea></label>
+        <label><span>What did you accomplish?</span><textarea name="sessionNotes">${esc(active.sessionNotes)}</textarea></label>
         <label class="inline-check"><input type="checkbox" name="wasInterrupted" /> Session was interrupted</label>
-        <label><span>Interruption Notes (optional)</span><input type="text" name="interruptionNotes" /></label>
+        <label><span>Interruption notes (optional)</span><input type="text" name="interruptionNotes" /></label>
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" id="m-cancel">Keep Running</button>
-          <button type="submit" class="btn btn-danger">Stop &amp; Save Session</button>
+          <button type="submit" class="btn btn-danger">Stop &amp; Save</button>
         </div>
       </form>
     ` : `
       <form id="start-session-form" class="form-stack">
         <div class="form-row">
           <label><span>Course</span>
-            <select name="courseId"><option value="">General</option>${courses.map(c => `<option value="${c.id}">${esc(c.title)}</option>`).join('')}</select>
+            <select name="courseId"><option value="">General Study</option>${courses.map(c => `<option value="${c.id}">${esc(c.title)}</option>`).join('')}</select>
           </label>
-          <label><span>Topic (optional)</span>
+          <label><span>Lesson / Topic (optional)</span>
             <select name="topicId"><option value="">Any Topic</option>${topics.map(t => `<option value="${t.id}">${esc(t.title)}</option>`).join('')}</select>
           </label>
         </div>
         <div class="form-row">
-          <label><span>Session Category</span>
+          <label><span>Activity</span>
             <select name="category">
               ${['Learning', 'Coding', 'Revision', 'Assessment', 'Project'].map(c => `<option value="${c}">${c}</option>`).join('')}
             </select>
           </label>
-          <label><span>Focus Target (min)</span>
+          <label><span>Target Minutes</span>
             <input type="number" name="focusTargetMinutes" min="5" max="180" value="${state.user.focusDurationMinutes || 25}" />
           </label>
         </div>
-        <label><span>Session Goal / Notes</span><input type="text" name="sessionNotes" placeholder="What specific skill are you practising?" /></label>
+        <label><span>Goal for this session</span><input type="text" name="sessionNotes" placeholder="e.g., Complete Stage 1 Loops lesson & exercise" /></label>
         <div class="modal-actions">
-          <button type="button" class="btn btn-ghost" id="log-manual-btn">Log Completed Manually</button>
+          <button type="button" class="btn btn-ghost" id="log-manual-btn">Log Manually</button>
           <button type="submit" class="btn btn-primary">Start Focus Timer</button>
         </div>
       </form>
@@ -290,7 +315,7 @@ async function openFocusTimerModal() {
       });
       syncTimerDisplay();
       closeModal();
-      toast('Focus session started', 'success');
+      toast('Focus timer started', 'success');
     });
 
     body.querySelector('#log-manual-btn')?.addEventListener('click', async () => {
@@ -306,7 +331,7 @@ async function openFocusTimerModal() {
       });
       closeModal();
       toast('Study session logged', 'success');
-      if (state.currentRoute === 'dashboard') navigate('dashboard');
+      if (state.currentRoute === 'home') navigate('home');
     });
 
     body.querySelector('#stop-session-form')?.addEventListener('submit', async (e) => {
@@ -321,12 +346,12 @@ async function openFocusTimerModal() {
       syncTimerDisplay();
       closeModal();
       toast('Study session saved!', 'success');
-      if (state.currentRoute === 'dashboard') navigate('dashboard');
+      if (state.currentRoute === 'home') navigate('home');
     });
   });
 }
 
-// ================== BOOTSTRAP & EVENT WIRING ==================
+// ================== BOOTSTRAP ==================
 function wireShellEvents() {
   document.querySelectorAll('[data-auth-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -351,7 +376,7 @@ function wireShellEvents() {
       state.user = res.user;
       showApp();
       await loadActiveSession();
-      await navigate(window.location.hash.replace('#', '') || 'dashboard');
+      await navigate(window.location.hash.replace('#', '') || 'home');
     } catch (err) {
       errEl.textContent = err.message;
       errEl.classList.remove('hidden');
@@ -373,16 +398,15 @@ function wireShellEvents() {
       api.setToken(res.token);
       state.user = res.user;
       showApp();
-      toast('Welcome to DAYRO Academy (powered by DevPath)! Your C# & .NET curriculum is ready.', 'success');
+      toast('Welcome to DAYRO Academy! Your learning roadmap is ready.', 'success');
       await loadActiveSession();
-      await navigate('dashboard');
+      await navigate('home');
     } catch (err) {
       errEl.textContent = err.message;
       errEl.classList.remove('hidden');
     }
   });
 
-  // Sidebar & Bottom Nav clicks
   document.querySelectorAll('.nav-item, .bottom-nav-btn[data-route]').forEach(el => {
     el.addEventListener('click', (e) => {
       e.preventDefault();
@@ -390,17 +414,14 @@ function wireShellEvents() {
     });
   });
 
-  // Mobile drawer open/close
   const sidebar = document.getElementById('sidebar');
   const backdrop = document.getElementById('sidebar-backdrop');
   const openNav = () => { sidebar.classList.add('open'); backdrop.classList.remove('hidden'); };
   const closeNav = () => { sidebar.classList.remove('open'); backdrop.classList.add('hidden'); };
   document.getElementById('mobile-menu-btn').addEventListener('click', openNav);
-  document.getElementById('mobile-more-btn').addEventListener('click', openNav);
   document.getElementById('mobile-close-btn').addEventListener('click', closeNav);
   backdrop.addEventListener('click', closeNav);
 
-  // Quick command search
   document.getElementById('quick-search-btn').addEventListener('click', openCommandPalette);
   window.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -420,7 +441,6 @@ function wireShellEvents() {
   });
 
   document.getElementById('timer-open-btn').addEventListener('click', openFocusTimerModal);
-
   document.getElementById('modal-close').addEventListener('click', closeModal);
   document.getElementById('modal-overlay').addEventListener('click', (e) => {
     if (e.target.id === 'modal-overlay') closeModal();
@@ -428,7 +448,7 @@ function wireShellEvents() {
 
   window.addEventListener('devpath:unauthorized', showAuth);
   window.addEventListener('hashchange', () => {
-    if (state.user) navigate(window.location.hash.replace('#', '') || 'dashboard');
+    if (state.user) navigate(window.location.hash.replace('#', '') || 'home');
   });
 }
 
@@ -445,7 +465,7 @@ async function init() {
     state.user = await api.get('/auth/me');
     showApp();
     await loadActiveSession();
-    await navigate(window.location.hash.replace('#', '') || 'dashboard');
+    await navigate(window.location.hash.replace('#', '') || 'home');
   } catch {
     api.setToken(null);
     showAuth();

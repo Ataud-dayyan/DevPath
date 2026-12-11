@@ -1,8 +1,44 @@
 import { api } from '../api.js';
-import { esc, safeUrl, renderMarkdown, renderCodeBlock, bindCopyButtons, stageBadge, tierBadge, toast, openModal, closeModal, confirmDialog } from '../utils.js';
+import { esc, safeUrl, renderMarkdown, renderCodeBlock, bindCopyButtons, stageBadge, tierBadge, renderSegmentedTabs, toast, openModal, closeModal, confirmDialog } from '../utils.js';
 
-// ================== LEARNING PATHS ==================
-export async function renderLearningPaths(container, navigate) {
+// ================== CATALOG HUB (LEARNING PATHS + ALL COURSES) ==================
+export async function renderCatalogHub(container, navigate, params = {}) {
+  let activeTab = params.tab === 'courses' ? 'courses' : 'paths';
+
+  const draw = async () => {
+    container.innerHTML = `
+      <div class="hub-header">
+        <div>
+          <h1 style="margin:0">Course Catalog</h1>
+          <p>Follow guided learning paths or create custom courses in any programming language.</p>
+        </div>
+        ${renderSegmentedTabs([
+          { id: 'paths', label: 'Learning Paths' },
+          { id: 'courses', label: 'All Courses' }
+        ], activeTab)}
+      </div>
+      <div id="catalog-body"></div>
+    `;
+
+    container.querySelectorAll('[data-hub-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.hubTab;
+        draw();
+      });
+    });
+
+    const body = container.querySelector('#catalog-body');
+    if (activeTab === 'courses') {
+      await renderCoursesBody(body, navigate);
+    } else {
+      await renderLearningPathsBody(body, navigate);
+    }
+  };
+
+  await draw();
+}
+
+async function renderLearningPathsBody(container, navigate) {
   const [paths, allCourses] = await Promise.all([
     api.get('/learning-paths?includeArchived=true'),
     api.get('/courses?includeArchived=false')
@@ -14,108 +50,102 @@ export async function renderLearningPaths(container, navigate) {
   const draw = async () => {
     container.innerHTML = `
       <div class="toolbar">
-        <div>
-          <p class="muted" style="margin:0">Organize reusable courses into language-agnostic career or engineering learning paths.</p>
+        <div class="toolbar-filters">
+          ${paths.length > 1 ? `
+            <select id="path-switcher" style="min-width:260px">
+              ${paths.map(p => `<option value="${p.id}" ${p.id === selectedPathId ? 'selected' : ''}>${esc(p.title)} (${p.progressPercent}%)</option>`).join('')}
+            </select>` : '<span class="small muted">Structured step-by-step roadmaps</span>'}
         </div>
         <button class="btn btn-primary" id="new-path-btn">+ New Learning Path</button>
       </div>
 
-      ${paths.length === 0
+      ${!detail
         ? '<div class="empty-state">No learning paths yet. Create your first path (e.g., C# Backend, Python, DevOps, AI/ML).</div>'
-        : `<div class="split-layout">
-            <div class="card">
-              <div class="card-header"><h3>Your Paths (${paths.length})</h3></div>
-              <div class="form-stack">
-                ${paths.map(p => `
-                  <div class="tree-topic-item ${p.id === selectedPathId ? 'active' : ''}" data-select-path="${p.id}" style="border:1px solid var(--border);border-radius:6px;flex-direction:column;align-items:stretch">
-                    <div style="display:flex;justify-content:space-between;align-items:center">
-                      <strong>${esc(p.title)}</strong>
-                      <span class="badge">${p.progressPercent}%</span>
-                    </div>
-                    <div class="small muted">${esc(p.targetDiscipline || 'General')} &middot; ${p.totalCourses} courses</div>
-                  </div>
-                `).join('')}
+        : `
+          <div class="card" style="margin-bottom:1.25rem">
+            <div class="card-header">
+              <div>
+                <div class="xs muted" style="text-transform:uppercase;letter-spacing:0.06em;font-weight:700;color:var(--primary)">${esc(detail.targetDiscipline || 'Learning Path')}</div>
+                <h2 style="margin:0.2rem 0 0.35rem">${esc(detail.title)}</h2>
+                <p class="muted" style="margin:0;max-width:740px">${esc(detail.description)}</p>
+              </div>
+              <div class="toolbar-filters">
+                <button class="btn btn-sm btn-primary" id="attach-course-btn">+ Add Course</button>
+                <button class="btn btn-sm btn-secondary" id="edit-path-btn">Edit</button>
+                <button class="btn btn-sm btn-danger" id="delete-path-btn">Delete</button>
               </div>
             </div>
-
-            <div class="card">
-              ${!detail ? '<div class="empty-state">Select a learning path.</div>' : `
-                <div class="card-header">
-                  <div>
-                    <h3>${esc(detail.title)}</h3>
-                    <div class="small muted">${esc(detail.targetDiscipline)} &middot; Est. ${detail.estimatedHours}h &middot; Progress: ${detail.progressPercent}%</div>
-                  </div>
-                  <div class="toolbar-filters">
-                    <button class="btn btn-sm btn-primary" id="attach-course-btn">+ Add Course</button>
-                    <button class="btn btn-sm btn-secondary" id="edit-path-btn">Edit</button>
-                    <button class="btn btn-sm btn-danger" id="delete-path-btn">Delete</button>
-                  </div>
+            <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:0.5rem">
+              <div style="flex:1;min-width:200px">
+                <div style="display:flex;justify-content:space-between;margin-bottom:5px" class="small">
+                  <span>Path Completion</span><strong>${detail.progressPercent}% &middot; Est. ${detail.estimatedHours}h</strong>
                 </div>
-                <p>${esc(detail.description)}</p>
-                <div class="alert" style="margin-bottom:1rem"><strong>Completion Criteria:</strong> ${esc(detail.completionCriteria)}</div>
-                <div class="progress-track" style="margin-bottom:1rem"><div class="progress-fill ${detail.progressPercent >= 100 ? 'success' : ''}" style="width:${detail.progressPercent}%"></div></div>
-
-                ${detail.courses.length === 0
-                  ? '<div class="empty-state">No courses attached yet. Add existing courses or create new ones in Courses.</div>'
-                  : `<div class="table-wrap"><table>
-                      <thead><tr><th>#</th><th>Course</th><th>Type</th><th>Prerequisite</th><th>Progress</th><th>Actions</th></tr></thead>
-                      <tbody>${detail.courses.map((c, idx) => `
-                        <tr>
-                          <td>${c.sortOrder}</td>
-                          <td>
-                            <a href="#curriculum" data-open-course="${c.courseId}"><strong>${esc(c.courseTitle)}</strong></a>
-                            <div class="small muted">${esc(c.technology)} &middot; ${esc(c.difficulty)} &middot; ${c.masteredTopics}/${c.totalTopics} mastered</div>
-                          </td>
-                          <td><span class="badge ${c.isRequired ? 'badge-primary' : ''}">${c.isRequired ? 'Required' : 'Optional'}</span></td>
-                          <td class="small muted">${esc(c.prerequisiteCourseTitle || 'None')}</td>
-                          <td style="min-width:120px">
-                            <div class="small">${c.courseProgressPercent}%</div>
-                            <div class="progress-track"><div class="progress-fill" style="width:${c.courseProgressPercent}%"></div></div>
-                          </td>
-                          <td>
-                            <div style="display:flex;gap:4px">
-                              ${idx > 0 ? `<button class="btn btn-sm btn-ghost" data-move-up="${c.courseId}" title="Move Up">&uarr;</button>` : ''}
-                              <button class="btn btn-sm btn-secondary" data-open-course="${c.courseId}">Study</button>
-                              <button class="btn btn-sm btn-danger" data-detach="${c.courseId}">Remove</button>
-                            </div>
-                          </td>
-                        </tr>`).join('')}
-                      </tbody>
-                    </table></div>`
-                }
-              `}
+                <div class="progress-track"><div class="progress-fill ${detail.progressPercent >= 100 ? 'success' : ''}" style="width:${detail.progressPercent}%"></div></div>
+              </div>
             </div>
-          </div>`
+          </div>
+
+          ${detail.courses.length === 0
+            ? '<div class="empty-state">No courses attached yet. Click "+ Add Course" above.</div>'
+            : `<div class="stage-grid">${detail.courses.map((c, idx) => `
+                <article class="stage-card" data-open-course="${c.courseId}">
+                  <div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.65rem">
+                      <span class="stage-num ${c.courseProgressPercent >= 100 ? 'done' : ''}">${c.courseProgressPercent >= 100 ? '&#10003;' : idx + 1}</span>
+                      <div style="display:flex;gap:4px;align-items:center">
+                        <span class="badge ${c.isRequired ? 'badge-primary' : ''}">${c.isRequired ? 'Required' : 'Optional'}</span>
+                        <span class="badge">${esc(c.difficulty)}</span>
+                      </div>
+                    </div>
+                    <h3 style="margin-bottom:0.3rem">${esc(c.courseTitle)}</h3>
+                    <div class="small muted">${esc(c.technology || 'General')} &middot; ${c.masteredTopics}/${c.totalTopics} topics mastered</div>
+                    ${c.prerequisiteCourseTitle ? `<div class="xs muted" style="margin-top:0.35rem">Prereq: ${esc(c.prerequisiteCourseTitle)}</div>` : ''}
+                  </div>
+                  <div>
+                    <div style="display:flex;justify-content:space-between;margin-bottom:5px" class="xs muted">
+                      <span>Progress</span><strong>${c.courseProgressPercent}%</strong>
+                    </div>
+                    <div class="progress-track" style="margin-bottom:0.75rem"><div class="progress-fill ${c.courseProgressPercent >= 100 ? 'success' : ''}" style="width:${c.courseProgressPercent}%"></div></div>
+                    <div style="display:flex;gap:0.4rem;justify-content:space-between;align-items:center">
+                      <button type="button" class="btn btn-sm btn-primary" data-open-course="${c.courseId}">Start / Study</button>
+                      <div style="display:flex;gap:4px">
+                        ${idx > 0 ? `<button type="button" class="btn btn-sm btn-ghost" data-move-up="${c.courseId}" title="Move earlier">&uarr;</button>` : ''}
+                        <button type="button" class="btn btn-sm btn-ghost" data-detach="${c.courseId}" title="Remove from path">&times;</button>
+                      </div>
+                    </div>
+                  </div>
+                </article>`).join('')}
+              </div>`
+          }
+        `
       }
     `;
 
-    container.querySelector('#new-path-btn')?.addEventListener('click', () => openPathModal(null, async () => renderLearningPaths(container, navigate)));
-    container.querySelector('#edit-path-btn')?.addEventListener('click', () => openPathModal(detail, async () => renderLearningPaths(container, navigate)));
-    container.querySelector('#delete-path-btn')?.addEventListener('click', () => {
-      confirmDialog('Delete Learning Path', `Delete "${detail.title}"? Courses inside it will NOT be deleted.`, async () => {
-        await api.del(`/learning-paths/${detail.id}`);
-        toast('Learning path deleted', 'success');
-        await renderLearningPaths(container, navigate);
-      });
+    container.querySelector('#path-switcher')?.addEventListener('change', async (e) => {
+      selectedPathId = e.target.value;
+      detail = await api.get(`/learning-paths/${selectedPathId}`);
+      await draw();
     });
 
-    container.querySelectorAll('[data-select-path]').forEach(el => {
-      el.addEventListener('click', async () => {
-        selectedPathId = el.dataset.selectPath;
-        detail = await api.get(`/learning-paths/${selectedPathId}`);
-        await draw();
+    container.querySelector('#new-path-btn')?.addEventListener('click', () => openPathModal(null, () => renderLearningPathsBody(container, navigate)));
+    container.querySelector('#edit-path-btn')?.addEventListener('click', () => openPathModal(detail, () => renderLearningPathsBody(container, navigate)));
+    container.querySelector('#delete-path-btn')?.addEventListener('click', () => {
+      confirmDialog('Delete Learning Path', `Delete "${detail.title}"? The courses themselves will NOT be deleted.`, async () => {
+        await api.del(`/learning-paths/${detail.id}`);
+        toast('Learning path deleted', 'success');
+        await renderLearningPathsBody(container, navigate);
       });
     });
 
     container.querySelectorAll('[data-open-course]').forEach(el => {
       el.addEventListener('click', (e) => {
-        e.preventDefault();
-        navigate('curriculum', { courseId: el.dataset.openCourse });
+        if (e.target.closest('[data-move-up]') || e.target.closest('[data-detach]')) return;
+        navigate('learn', { courseId: el.dataset.openCourse });
       });
     });
 
     container.querySelector('#attach-course-btn')?.addEventListener('click', () => {
-      openModal('Attach Course to Path', `
+      openModal('Add Course to Path', `
         <form id="attach-form" class="form-stack">
           <label><span>Course</span>
             <select name="courseId" required>
@@ -124,7 +154,7 @@ export async function renderLearningPaths(container, navigate) {
           </label>
           <div class="form-row">
             <label><span>Order</span><input type="number" name="sortOrder" value="${detail.courses.length + 1}" min="1" /></label>
-            <label><span>Prerequisite Course (optional)</span>
+            <label><span>Prerequisite (optional)</span>
               <select name="prerequisiteCourseId">
                 <option value="">None</option>
                 ${detail.courses.map(c => `<option value="${c.courseId}">${esc(c.courseTitle)}</option>`).join('')}
@@ -134,7 +164,7 @@ export async function renderLearningPaths(container, navigate) {
           <label class="inline-check"><input type="checkbox" name="isRequired" checked /> Required for path completion</label>
           <div class="modal-actions">
             <button type="button" class="btn btn-secondary" id="m-cancel">Cancel</button>
-            <button type="submit" class="btn btn-primary">Attach Course</button>
+            <button type="submit" class="btn btn-primary">Add to Path</button>
           </div>
         </form>
       `, (body) => {
@@ -150,7 +180,7 @@ export async function renderLearningPaths(container, navigate) {
               prerequisiteCourseId: fd.get('prerequisiteCourseId') || null
             });
             closeModal();
-            toast('Course added to learning path', 'success');
+            toast('Course added to path', 'success');
             await draw();
           } catch (err) { toast(err.message, 'error'); }
         });
@@ -158,7 +188,8 @@ export async function renderLearningPaths(container, navigate) {
     });
 
     container.querySelectorAll('[data-detach]').forEach(btn => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
         await api.del(`/learning-paths/${detail.id}/courses/${btn.dataset.detach}`);
         detail = await api.get(`/learning-paths/${detail.id}`);
         toast('Course removed from path', 'success');
@@ -167,7 +198,8 @@ export async function renderLearningPaths(container, navigate) {
     });
 
     container.querySelectorAll('[data-move-up]').forEach(btn => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
         const idx = detail.courses.findIndex(c => c.courseId === btn.dataset.moveUp);
         if (idx <= 0) return;
         const reordered = [...detail.courses];
@@ -189,12 +221,12 @@ function openPathModal(existing, onSaved) {
       <label><span>Target Discipline</span><input type="text" name="targetDiscipline" value="${esc(existing?.targetDiscipline || '')}" placeholder="e.g., Backend Engineering, DevOps, AI/ML" /></label>
       <label><span>Description</span><textarea name="description">${esc(existing?.description || '')}</textarea></label>
       <div class="form-row">
-        <label><span>Estimated Hours</span><input type="number" name="estimatedHours" step="1" min="0" value="${existing?.estimatedHours ?? 80}" /></label>
+        <label><span>Estimated Hours</span><input type="number" name="estimatedHours" step="1" min="0" value="${existing?.estimatedHours ?? 20}" /></label>
         <label><span>Completion Criteria</span><input type="text" name="completionCriteria" value="${esc(existing?.completionCriteria || 'Master all required courses and build a capstone project.')}" /></label>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="m-cancel">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="submit" class="btn btn-primary">Save Path</button>
       </div>
     </form>
   `, (body) => {
@@ -221,8 +253,7 @@ function openPathModal(existing, onSaved) {
   });
 }
 
-// ================== COURSES ==================
-export async function renderCourses(container, navigate) {
+async function renderCoursesBody(container, navigate) {
   const categories = await api.get('/categories');
   let filters = { q: '', status: '', includeArchived: false };
 
@@ -236,13 +267,13 @@ export async function renderCourses(container, navigate) {
     container.innerHTML = `
       <div class="toolbar">
         <div class="toolbar-filters">
-          <input type="text" id="course-search" placeholder="Search courses or technologies..." value="${esc(filters.q)}" style="width:240px" />
-          <select id="course-status-filter" style="width:150px">
+          <input type="text" id="course-search" placeholder="Search courses or languages..." value="${esc(filters.q)}" style="width:240px" />
+          <select id="course-status-filter" style="width:155px">
             <option value="">All Statuses</option>
             ${['NotStarted', 'Active', 'Paused', 'Completed', 'Archived'].map(s =>
               `<option value="${s}" ${filters.status === s ? 'selected' : ''}>${s}</option>`).join('')}
           </select>
-          <label class="inline-check small"><input type="checkbox" id="show-archived" ${filters.includeArchived ? 'checked' : ''} /> Show Archived</label>
+          <label class="inline-check small"><input type="checkbox" id="show-archived" ${filters.includeArchived ? 'checked' : ''} /> Archived</label>
         </div>
         <button class="btn btn-primary" id="new-course-btn">+ New Course</button>
       </div>
@@ -250,30 +281,30 @@ export async function renderCourses(container, navigate) {
       ${courses.length === 0
         ? '<div class="empty-state">No courses match your filters. Create a course for any language, framework, or discipline.</div>'
         : `<div class="grid grid-3">${courses.map(c => `
-            <article class="card interactive" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.75rem">
+            <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.85rem">
               <div>
-                <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:flex-start;margin-bottom:0.4rem">
+                <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center;margin-bottom:0.55rem">
                   <span class="badge badge-primary">${esc(c.technology || 'General')}</span>
                   <span class="badge ${c.status === 'Completed' ? 'badge-success' : c.status === 'Active' ? 'badge-info' : c.status === 'Paused' ? 'badge-warning' : ''}">${esc(c.status)}</span>
                 </div>
                 <h3 style="margin-bottom:0.35rem">${esc(c.title)}</h3>
                 <p class="small muted">${esc(c.description)}</p>
-                <div class="small muted" style="margin-bottom:0.5rem">
-                  ${esc(c.difficulty)} &middot; ${c.moduleCount} modules &middot; ${c.topicCount} topics &middot; ${c.estimatedHours}h
+                <div class="xs muted" style="margin-bottom:0.65rem">
+                  ${esc(c.difficulty)} &middot; ${c.moduleCount} modules &middot; ${c.estimatedHours}h
                 </div>
-                <div style="display:flex;justify-content:space-between" class="small">
-                  <span>Competency Progress</span><strong>${c.progressPercent}%</strong>
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px" class="xs muted">
+                  <span>Progress</span><strong>${c.progressPercent}%</strong>
                 </div>
-                <div class="progress-track" style="margin-top:4px"><div class="progress-fill ${c.progressPercent >= 100 ? 'success' : ''}" style="width:${c.progressPercent}%"></div></div>
+                <div class="progress-track"><div class="progress-fill ${c.progressPercent >= 100 ? 'success' : ''}" style="width:${c.progressPercent}%"></div></div>
               </div>
 
-              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;padding-top:0.5rem;border-top:1px solid var(--border)">
-                <button class="btn btn-sm btn-primary" data-open-curr="${c.id}">Open Curriculum</button>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;padding-top:0.65rem;border-top:1px solid var(--border)">
+                <button class="btn btn-sm btn-primary" data-open-curr="${c.id}">Open Lessons</button>
                 ${!c.isEnrolled ? `<button class="btn btn-sm btn-success" data-enrol="${c.id}">Enrol</button>` : ''}
                 ${c.status === 'Active' ? `<button class="btn btn-sm btn-secondary" data-set-status="${c.id}" data-val="Paused">Pause</button>` : ''}
                 ${c.status === 'Paused' || c.status === 'NotStarted' ? `<button class="btn btn-sm btn-secondary" data-set-status="${c.id}" data-val="Active">Resume</button>` : ''}
                 <button class="btn btn-sm btn-ghost" data-edit-course="${c.id}">Edit</button>
-                <button class="btn btn-sm btn-danger" data-del-course="${c.id}" data-title="${esc(c.title)}">Delete</button>
+                <button class="btn btn-sm btn-ghost" style="color:var(--danger)" data-del-course="${c.id}" data-title="${esc(c.title)}">Delete</button>
               </div>
             </article>
           `).join('')}</div>`
@@ -285,7 +316,7 @@ export async function renderCourses(container, navigate) {
     container.querySelector('#show-archived').addEventListener('change', (e) => { filters.includeArchived = e.target.checked; load(); });
     container.querySelector('#new-course-btn').addEventListener('click', () => openCourseModal(null, categories, load));
 
-    container.querySelectorAll('[data-open-curr]').forEach(b => b.addEventListener('click', () => navigate('curriculum', { courseId: b.dataset.openCurr })));
+    container.querySelectorAll('[data-open-curr]').forEach(b => b.addEventListener('click', () => navigate('learn', { courseId: b.dataset.openCurr })));
     container.querySelectorAll('[data-enrol]').forEach(b => b.addEventListener('click', async () => {
       await api.post(`/courses/${b.dataset.enrol}/enrol`);
       toast('Enrolled in course', 'success');
@@ -315,9 +346,9 @@ export async function renderCourses(container, navigate) {
 function openCourseModal(existing, categories, onSaved) {
   openModal(existing ? 'Edit Course' : 'Create New Course', `
     <form id="course-form" class="form-stack">
-      <label><span>Course Title</span><input type="text" name="title" required value="${esc(existing?.title || '')}" placeholder="e.g., Python FastAPI Backend, Docker & Containers" /></label>
+      <label><span>Course Title</span><input type="text" name="title" required value="${esc(existing?.title || '')}" placeholder="e.g., Python FastAPI Backend, Docker Essentials" /></label>
       <div class="form-row">
-        <label><span>Language / Technology</span><input type="text" name="technology" value="${esc(existing?.technology || '')}" placeholder="e.g., C#, Python, Go, SQL, Docker" /></label>
+        <label><span>Language / Technology</span><input type="text" name="technology" value="${esc(existing?.technology || '')}" placeholder="e.g., C#, Python, Go, SQL" /></label>
         <label><span>Category</span>
           <select name="categoryId">
             <option value="">Uncategorized</option>
@@ -331,7 +362,7 @@ function openCourseModal(existing, categories, onSaved) {
             ${['Beginner', 'Intermediate', 'Advanced'].map(d => `<option value="${d}" ${existing?.difficulty === d ? 'selected' : ''}>${d}</option>`).join('')}
           </select>
         </label>
-        <label><span>Estimated Hours</span><input type="number" name="estimatedHours" min="0" step="1" value="${existing?.estimatedHours ?? 20}" /></label>
+        <label><span>Estimated Hours</span><input type="number" name="estimatedHours" min="0" step="0.5" value="${existing?.estimatedHours ?? 4}" /></label>
       </div>
       <label><span>Description</span><textarea name="description">${esc(existing?.description || '')}</textarea></label>
       <label><span>Learning Objectives (one per line)</span><textarea name="objectives">${esc((existing?.learningObjectives || []).join('\n'))}</textarea></label>
@@ -344,7 +375,7 @@ function openCourseModal(existing, categories, onSaved) {
               ${['NotStarted', 'Active', 'Paused', 'Completed', 'Archived'].map(s => `<option value="${s}" ${existing.status === s ? 'selected' : ''}>${s}</option>`).join('')}
             </select>
           </label>
-          <label class="inline-check" style="margin-top:1.4rem"><input type="checkbox" name="isArchived" ${existing.isArchived ? 'checked' : ''} /> Archived</label>
+          <label class="inline-check" style="margin-top:1.6rem"><input type="checkbox" name="isArchived" ${existing.isArchived ? 'checked' : ''} /> Archived</label>
         </div>` : ''}
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="m-cancel">Cancel</button>
@@ -381,11 +412,11 @@ function openCourseModal(existing, categories, onSaved) {
   });
 }
 
-// ================== CURRICULUM & INTERACTIVE TEACHING STUDIO ==================
-export async function renderCurriculum(container, navigate, params = {}) {
+// ================== LEARN CLASSROOM (DISTRACTION-FREE READER) ==================
+export async function renderLearnClassroom(container, navigate, params = {}) {
   const courses = await api.get('/courses?includeArchived=false');
   if (courses.length === 0) {
-    container.innerHTML = '<div class="empty-state">Create a course first to author modules, topics, and interactive lessons.</div>';
+    container.innerHTML = '<div class="empty-state"><h3>No Courses Yet</h3><p>Head to Catalog to create your first course.</p></div>';
     return;
   }
 
@@ -393,8 +424,10 @@ export async function renderCurriculum(container, navigate, params = {}) {
   let courseDetail = await api.get(`/courses/${selectedCourseId}`);
   let selectedTopicId = params.topicId || courseDetail.modules.flatMap(m => m.topics)[0]?.id || null;
   let topicDetail = selectedTopicId ? await api.get(`/topics/${selectedTopicId}`) : null;
-  let activeTab = 'lessons'; // lessons | mastery | exercises | resources
+  let activeTab = 'lesson'; // lesson | mastery | practice
   let tierFilter = ''; // '' | Essential | Applied | Advanced
+  let showSyllabus = true;
+  let authorMode = false;
 
   const refreshCourseAndTopic = async (keepTopicId = selectedTopicId) => {
     courseDetail = await api.get(`/courses/${selectedCourseId}`);
@@ -404,67 +437,101 @@ export async function renderCurriculum(container, navigate, params = {}) {
     draw();
   };
 
+  const dotClassForStage = (stage) => {
+    if (stage === 'Mastered' || stage === 'Proficient') return 'done';
+    if (stage === 'NeedsRevision') return 'warn';
+    if (stage === 'Learning' || stage === 'Practising' || stage === 'AssessmentPending') return 'inprog';
+    return '';
+  };
+
   const draw = () => {
+    const flatTopics = courseDetail.modules.flatMap(m => m.topics.filter(t => !tierFilter || t.tier === tierFilter));
+    const currentIdx = flatTopics.findIndex(t => t.id === selectedTopicId);
+    const prevTopic = currentIdx > 0 ? flatTopics[currentIdx - 1] : null;
+    const nextTopic = currentIdx >= 0 && currentIdx < flatTopics.length - 1 ? flatTopics[currentIdx + 1] : null;
+
     container.innerHTML = `
-      <div class="toolbar">
+      <!-- Minimal Classroom Topbar -->
+      <div class="classroom-topbar">
         <div class="toolbar-filters">
-          <select id="curr-course-select" style="min-width:260px">
+          <button type="button" class="btn btn-sm btn-secondary" id="toggle-syllabus-btn" title="Show or hide course syllabus">
+            ${showSyllabus ? 'Hide Syllabus' : 'Show Syllabus'}
+          </button>
+          <select id="curr-course-select" style="min-width:250px;max-width:360px">
             ${courses.map(c => `<option value="${c.id}" ${c.id === selectedCourseId ? 'selected' : ''}>${esc(c.title)} (${c.progressPercent}%)</option>`).join('')}
           </select>
-          <select id="curr-tier-filter" style="width:155px" title="Filter topics by classification tier">
-            <option value="">All Tiers</option>
-            ${['Essential', 'Applied', 'Advanced'].map(tr => `<option value="${tr}" ${tierFilter === tr ? 'selected' : ''}>${tr}</option>`).join('')}
-          </select>
-          <span class="badge badge-primary">${esc(courseDetail.technology || 'General')}</span>
-          <span class="small muted">${courseDetail.modules.length} modules &middot; Course progress: <strong>${courseDetail.progressPercent}%</strong></span>
         </div>
+
         <div class="toolbar-filters">
-          <button class="btn btn-sm btn-primary" id="add-module-btn">+ Add Module</button>
+          <button type="button" class="btn btn-sm ${authorMode ? 'btn-primary' : 'btn-ghost'}" id="toggle-author-btn" title="Show curriculum authoring buttons">
+            ${authorMode ? 'Done Editing' : 'Edit Curriculum'}
+          </button>
+          ${authorMode ? '<button type="button" class="btn btn-sm btn-primary" id="add-module-btn">+ Module</button>' : ''}
         </div>
       </div>
 
-      <div class="split-layout">
-        <!-- Left Tree: Modules & Topics -->
-        <aside class="card" style="max-height:78vh;overflow-y:auto;padding:0.85rem">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem">
-            <strong>Course Outline</strong>
-            <span class="small muted">Core vs Optional</span>
-          </div>
-          ${courseDetail.modules.length === 0
-            ? '<p class="small muted">No modules yet. Add your first module.</p>'
-            : courseDetail.modules.map(m => `
-                <div class="tree-module">
-                  <div class="tree-module-head">
-                    <span>${m.sortOrder}. ${esc(m.title)} ${m.isRequired ? '' : '<span class="badge" style="margin-left:4px">Opt</span>'}</span>
-                    <button class="btn btn-sm btn-ghost" data-add-topic="${m.id}" title="Add Topic" style="padding:1px 6px">+</button>
-                  </div>
-                  ${m.topics.filter(t => !tierFilter || t.tier === tierFilter).length === 0
-                    ? `<div class="tree-topic-item muted small" data-add-topic="${m.id}">${m.topics.length === 0 ? 'No topics yet &mdash; click + to author' : `No ${esc(tierFilter)} topics in this module`}</div>`
-                    : m.topics.filter(t => !tierFilter || t.tier === tierFilter).map(t => `
-                        <div class="tree-topic-item ${t.id === selectedTopicId ? 'active' : ''}" data-select-topic="${t.id}">
-                          <span style="min-width:0">${esc(t.title)}</span>
-                          <span style="display:flex;gap:3px;flex-shrink:0;align-items:center">${tierBadge(t.tier)}${stageBadge(t.effectiveStage)}</span>
-                        </div>`).join('')
-                  }
-                </div>`).join('')
-          }
-        </aside>
+      <div class="classroom-layout ${showSyllabus ? '' : 'syllabus-hidden'}">
+        <!-- Collapsible Syllabus Rail -->
+        ${showSyllabus ? `
+          <aside class="syllabus-rail">
+            <div style="margin-bottom:0.85rem">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem">
+                <strong class="small">Course Syllabus</strong>
+                <span class="xs muted">${courseDetail.progressPercent}% done</span>
+              </div>
+              <div class="progress-track" style="margin-bottom:0.75rem"><div class="progress-fill ${courseDetail.progressPercent >= 100 ? 'success' : ''}" style="width:${courseDetail.progressPercent}%"></div></div>
+              <select id="curr-tier-filter" style="padding:0.4rem 0.65rem;font-size:12.5px">
+                <option value="">Show All Topics</option>
+                <option value="Essential" ${tierFilter === 'Essential' ? 'selected' : ''}>Core Only (Recommended)</option>
+                <option value="Applied" ${tierFilter === 'Applied' ? 'selected' : ''}>Applied Practice</option>
+                <option value="Advanced" ${tierFilter === 'Advanced' ? 'selected' : ''}>Optional Advanced</option>
+              </select>
+            </div>
 
-        <!-- Right Workspace: Interactive Lesson Reader + Competency & Mastery -->
-        <section>
+            ${courseDetail.modules.length === 0
+              ? '<p class="small muted">No modules yet.</p>'
+              : courseDetail.modules.map(m => {
+                  const visibleTopics = m.topics.filter(t => !tierFilter || t.tier === tierFilter);
+                  if (tierFilter && visibleTopics.length === 0 && !authorMode) return '';
+                  return `
+                    <div class="syllabus-module">
+                      <div class="syllabus-module-title">
+                        <span class="truncate">${m.sortOrder}. ${esc(m.title)}</span>
+                        ${authorMode ? `<button type="button" class="btn btn-sm btn-ghost" data-add-topic="${m.id}" style="padding:0 6px;min-height:22px">+</button>` : ''}
+                      </div>
+                      ${visibleTopics.length === 0
+                        ? `<div class="xs muted" style="padding:0.35rem 0.5rem">Empty module</div>`
+                        : visibleTopics.map(t => {
+                            const dotCls = dotClassForStage(t.effectiveStage);
+                            return `
+                              <div class="syllabus-item ${t.id === selectedTopicId ? 'active' : ''}" data-select-topic="${t.id}">
+                                <span class="syllabus-dot ${dotCls}">${dotCls === 'done' ? '&#10003;' : ''}</span>
+                                <span style="min-width:0;flex:1">${esc(t.title)}</span>
+                              </div>`;
+                          }).join('')
+                      }
+                    </div>`;
+                }).join('')
+            }
+          </aside>` : ''}
+
+        <!-- Distraction-Free Lesson Reader -->
+        <section class="lesson-reader">
           ${!topicDetail
             ? `<div class="card empty-state">
-                <h3>Select or Author a Topic</h3>
-                <p>Foundational C# &amp; .NET modules come pre-authored with complete lessons, walkthroughs, exercises, and assessments. For any unauthored module, click <strong>+</strong> beside the module to add a custom topic and interactive lessons.</p>
+                <h3>Select a Lesson</h3>
+                <p>Pick any topic from the syllabus on the left to start learning.</p>
               </div>`
-            : renderTopicWorkspace(topicDetail, activeTab)
+            : renderTopicClassroom(topicDetail, activeTab, authorMode, prevTopic, nextTopic)
           }
         </section>
       </div>
     `;
 
-    // Bind course selector & outline controls
-    container.querySelector('#curr-course-select').addEventListener('change', async (e) => {
+    // Bind Classroom Controls
+    container.querySelector('#toggle-syllabus-btn')?.addEventListener('click', () => { showSyllabus = !showSyllabus; draw(); });
+    container.querySelector('#toggle-author-btn')?.addEventListener('click', () => { authorMode = !authorMode; draw(); });
+    container.querySelector('#curr-course-select')?.addEventListener('change', async (e) => {
       selectedCourseId = e.target.value;
       await refreshCourseAndTopic(null);
     });
@@ -473,16 +540,16 @@ export async function renderCurriculum(container, navigate, params = {}) {
       draw();
     });
 
-    container.querySelector('#add-module-btn').addEventListener('click', () => {
+    container.querySelector('#add-module-btn')?.addEventListener('click', () => {
       openModal('Add Module', `
         <form id="mod-form" class="form-stack">
           <label><span>Module Title</span><input type="text" name="title" required /></label>
           <label><span>Description</span><textarea name="description"></textarea></label>
           <div class="form-row">
             <label><span>Difficulty</span><select name="difficulty"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
-            <label><span>Est. Minutes</span><input type="number" name="estimatedMinutes" value="60" min="5" /></label>
+            <label><span>Est. Minutes</span><input type="number" name="estimatedMinutes" value="35" min="5" /></label>
           </div>
-          <label class="inline-check"><input type="checkbox" name="isRequired" checked /> Required for course completion</label>
+          <label class="inline-check"><input type="checkbox" name="isRequired" checked /> Required module</label>
           <div class="modal-actions">
             <button type="button" class="btn btn-secondary" id="m-cancel">Cancel</button>
             <button type="submit" class="btn btn-primary">Create Module</button>
@@ -498,7 +565,7 @@ export async function renderCurriculum(container, navigate, params = {}) {
             title: fd.get('title'),
             description: fd.get('description'),
             difficulty: fd.get('difficulty'),
-            estimatedMinutes: Number(fd.get('estimatedMinutes')) || 60,
+            estimatedMinutes: Number(fd.get('estimatedMinutes')) || 35,
             sortOrder: courseDetail.modules.length + 1,
             isRequired: fd.get('isRequired') === 'on'
           });
@@ -515,14 +582,14 @@ export async function renderCurriculum(container, navigate, params = {}) {
         const modId = btn.dataset.addTopic;
         openModal('Add Topic', `
           <form id="topic-form" class="form-stack">
-            <label><span>Topic Title</span><input type="text" name="title" required placeholder="e.g., Async/Await & CancellationTokens" /></label>
+            <label><span>Topic Title</span><input type="text" name="title" required placeholder="e.g., Async/Await & CancellationToken" /></label>
             <label><span>Description</span><textarea name="description"></textarea></label>
             <div class="form-row">
               <label><span>Difficulty</span><select name="difficulty"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
-              <label><span>Classification Tier</span><select name="tier"><option value="Essential">Essential (Core)</option><option value="Applied">Applied (Feature/Project)</option><option value="Advanced">Advanced (Optional)</option></select></label>
-              <label><span>Est. Minutes</span><input type="number" name="estimatedMinutes" value="35" min="5" /></label>
+              <label><span>Classification Tier</span><select name="tier"><option value="Essential">Core (Essential)</option><option value="Applied">Applied</option><option value="Advanced">Optional (Advanced)</option></select></label>
             </div>
-            <label><span>Revision Summary (Markdown)</span><textarea name="revisionSummaryMarkdown" placeholder="Key takeaways for spaced-repetition recall..."></textarea></label>
+            <label><span>Est. Minutes</span><input type="number" name="estimatedMinutes" value="30" min="5" /></label>
+            <label><span>Revision Summary (Markdown)</span><textarea name="revisionSummaryMarkdown"></textarea></label>
             <div class="modal-actions">
               <button type="button" class="btn btn-secondary" id="m-cancel">Cancel</button>
               <button type="submit" class="btn btn-primary">Create Topic</button>
@@ -539,7 +606,7 @@ export async function renderCurriculum(container, navigate, params = {}) {
               description: fd.get('description'),
               difficulty: fd.get('difficulty'),
               tier: fd.get('tier') || 'Essential',
-              estimatedMinutes: Number(fd.get('estimatedMinutes')) || 35,
+              estimatedMinutes: Number(fd.get('estimatedMinutes')) || 30,
               sortOrder: 0,
               isRequired: (fd.get('tier') || 'Essential') !== 'Advanced',
               revisionSummaryMarkdown: fd.get('revisionSummaryMarkdown')
@@ -556,36 +623,36 @@ export async function renderCurriculum(container, navigate, params = {}) {
       el.addEventListener('click', async () => {
         selectedTopicId = el.dataset.selectTopic;
         topicDetail = await api.get(`/topics/${selectedTopicId}`);
+        activeTab = 'lesson';
         draw();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
 
     if (!topicDetail) return;
 
-    // Bind Topic tabs
     container.querySelectorAll('[data-topic-tab]').forEach(t => {
       t.addEventListener('click', () => { activeTab = t.dataset.topicTab; draw(); });
     });
 
-    // Lesson complete toggle
     container.querySelectorAll('[data-toggle-lesson]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const lid = btn.dataset.toggleLesson;
         const nextVal = btn.dataset.next === 'true';
         await api.post(`/lessons/${lid}/complete?completed=${nextVal}`);
-        toast(nextVal ? 'Lesson marked completed (mastery still requires practice, assessment & teach-back)' : 'Lesson unmarked', 'success');
+        toast(nextVal ? 'Lesson marked complete! Try the Quiz & Teach-Back to verify mastery.' : 'Lesson marked incomplete', 'success');
         await refreshCourseAndTopic(selectedTopicId);
       });
     });
 
-    // Inline Knowledge Check interaction (evaluated strictly on the backend!)
+    // Server-side Knowledge Check with Guided Hint
     container.querySelectorAll('[data-kc-check]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const secId = btn.dataset.kcCheck;
         const card = container.querySelector(`[data-kc-box="${secId}"]`);
         const chosen = card.querySelector(`input[name="kc-${secId}"]:checked`);
         const feedback = card.querySelector('.kc-feedback');
-        if (!chosen) { toast('Select an option first', 'error'); return; }
+        if (!chosen) { toast('Pick an answer first', 'error'); return; }
         btn.disabled = true;
         try {
           const result = await api.post(`/lesson-sections/${secId}/check`, {
@@ -602,7 +669,6 @@ export async function renderCurriculum(container, navigate, params = {}) {
       });
     });
 
-    // Add Lesson
     container.querySelector('#add-lesson-btn')?.addEventListener('click', () => {
       openModal('Add Lesson', `
         <form id="lesson-form" class="form-stack">
@@ -643,11 +709,10 @@ export async function renderCurriculum(container, navigate, params = {}) {
       });
     });
 
-    // Add Section to a Lesson
     container.querySelectorAll('[data-add-section]').forEach(btn => {
       btn.addEventListener('click', () => {
         const lessonId = btn.dataset.addSection;
-        openModal('Add Structured Lesson Section', `
+        openModal('Add Lesson Section', `
           <form id="sec-form" class="form-stack">
             <div class="form-row">
               <label><span>Section Type</span>
@@ -682,14 +747,13 @@ export async function renderCurriculum(container, navigate, params = {}) {
               expectedOutput: fd.get('expectedOutput')
             });
             closeModal();
-            toast('Lesson section added', 'success');
+            toast('Section added', 'success');
             await refreshCourseAndTopic(selectedTopicId);
           });
         });
       });
     });
 
-    // Teach-back form
     container.querySelector('#teachback-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -698,25 +762,24 @@ export async function renderCurriculum(container, navigate, params = {}) {
           teachBackText: fd.get('teachBackText'),
           confidenceRating: Number(fd.get('confidenceRating')) || 3
         });
-        toast('Teach-back explanation saved & mastery re-evaluated', 'success');
+        toast('Teach-back saved & mastery updated', 'success');
         await refreshCourseAndTopic(selectedTopicId);
       } catch (err) { toast(err.message, 'error'); }
     });
 
-    // Manual override modal
     container.querySelector('#override-btn')?.addEventListener('click', () => {
       openModal('Manual Competency Override', `
-        <p class="help-text">Manual overrides are recorded <strong>separately</strong> from verified mastery so you always know which topics passed full evidence checks.</p>
+        <p class="help-text">Manual overrides are tracked separately from verified mastery so your record stays honest.</p>
         <form id="override-form" class="form-stack">
           <label><span>Override Stage</span>
             <select name="overrideStage">
-              <option value="">Clear Manual Override (use verified stage)</option>
+              <option value="">Clear Manual Override</option>
               ${['Learning', 'Practising', 'AssessmentPending', 'NeedsRevision', 'Proficient', 'Mastered'].map(s =>
                 `<option value="${s}" ${topicDetail.competency.manualOverrideStage === s ? 'selected' : ''}>${s}</option>`).join('')}
             </select>
           </label>
-          <label><span>Justification (required, min 5 chars)</span>
-            <textarea name="reason" required minlength="5" placeholder="Why are you manually overriding this topic stage?">${esc(topicDetail.competency.manualOverrideReason || '')}</textarea>
+          <label><span>Reason (min 5 chars)</span>
+            <textarea name="reason" required minlength="5">${esc(topicDetail.competency.manualOverrideReason || '')}</textarea>
           </label>
           <div class="modal-actions">
             <button type="button" class="btn btn-secondary" id="m-cancel">Cancel</button>
@@ -739,14 +802,13 @@ export async function renderCurriculum(container, navigate, params = {}) {
       });
     });
 
-    // Add External Resource
     container.querySelector('#add-resource-btn')?.addEventListener('click', () => {
       openModal('Add External Resource', `
         <form id="res-form" class="form-stack">
           <label><span>Title</span><input type="text" name="title" required /></label>
           <div class="form-row">
-            <label><span>Provider</span><input type="text" name="provider" placeholder="e.g., Microsoft Learn, PostgreSQL Docs" /></label>
-            <label><span>Resource Type</span><input type="text" name="resourceType" value="Documentation" /></label>
+            <label><span>Provider</span><input type="text" name="provider" placeholder="e.g., Microsoft Learn" /></label>
+            <label><span>Type</span><input type="text" name="resourceType" value="Documentation" /></label>
           </div>
           <label><span>URL</span><input type="url" name="url" required placeholder="https://..." /></label>
           <label><span>Why Recommended</span><textarea name="recommendationReason"></textarea></label>
@@ -777,156 +839,161 @@ export async function renderCurriculum(container, navigate, params = {}) {
       });
     });
 
-    // Quick navigation to Assessments or Coding Lab
-    container.querySelectorAll('[data-jump-assessments]').forEach(b => b.addEventListener('click', () => navigate('assessments')));
-    container.querySelectorAll('[data-jump-lab]').forEach(b => b.addEventListener('click', () => navigate('coding-lab')));
+    container.querySelectorAll('[data-jump-quizzes]').forEach(b => b.addEventListener('click', () => navigate('practice', { tab: 'quizzes', courseId: selectedCourseId })));
+    container.querySelectorAll('[data-jump-lab]').forEach(b => b.addEventListener('click', () => navigate('practice', { tab: 'lab' })));
     bindCopyButtons(container);
   };
 
   draw();
 }
 
-function renderTopicWorkspace(topic, activeTab) {
+function renderTopicClassroom(topic, activeTab, authorMode, prevTopic, nextTopic) {
   const c = topic.competency;
   return `
-    <div class="card" style="margin-bottom:1rem">
-      <div class="card-header">
-        <div>
-          <div class="small muted">${esc(topic.courseTitle)} &rarr; ${esc(topic.moduleTitle)}</div>
-          <h2 style="margin:0.15rem 0">${esc(topic.title)}</h2>
-        </div>
-        <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap">
-          ${tierBadge(topic.tier)}
-          ${stageBadge(c.effectiveStage)}
-          ${c.hasManualOverride ? `<span class="badge badge-warning" title="Verified stage: ${esc(c.computedStage)}">Manual Override</span>` : ''}
-          <span class="badge">${c.masteryCompletionPercent}% Evidence</span>
-        </div>
+    <!-- Clean Topic Header -->
+    <div style="margin-bottom:1.15rem">
+      <div class="small muted" style="margin-bottom:0.35rem">${esc(topic.courseTitle)} &middot; ${esc(topic.moduleTitle)} &middot; ~${topic.estimatedMinutes} min</div>
+      <h1 style="margin-bottom:0.55rem">${esc(topic.title)}</h1>
+      <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;margin-bottom:0.85rem">
+        ${tierBadge(topic.tier)}
+        ${stageBadge(c.effectiveStage)}
+        <span class="badge">${c.masteryCompletionPercent}% Mastery Evidence</span>
+        ${c.hasManualOverride ? '<span class="badge badge-warning">Placement / Override</span>' : ''}
       </div>
-      <p class="muted" style="margin-bottom:0.65rem">${esc(topic.description)}</p>
-      ${topic.learningObjectives.length > 0 ? `
-        <div class="small"><strong>Learning Objectives:</strong>
-          <ul style="margin:0.3rem 0 0.5rem 1.2rem">${topic.learningObjectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>
-        </div>` : ''}
-      ${topic.prerequisites.length > 0 ? `
-        <div class="small muted" style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center">
-          <strong>Prerequisites:</strong>
-          ${topic.prerequisites.map(p => `<span class="badge">${esc(p.title)} (${esc(p.stage)})</span>`).join('')}
-        </div>` : ''}
+      <p class="muted" style="margin:0">${esc(topic.description)}</p>
     </div>
 
+    <!-- Clean 3-Tab Classroom Navigation -->
     <div class="tabs">
-      <button class="tab ${activeTab === 'lessons' ? 'active' : ''}" data-topic-tab="lessons">Interactive Lessons (${topic.lessons.length})</button>
-      <button class="tab ${activeTab === 'mastery' ? 'active' : ''}" data-topic-tab="mastery">Competency &amp; Teach-Back</button>
-      <button class="tab ${activeTab === 'exercises' ? 'active' : ''}" data-topic-tab="exercises">Practice &amp; Assessments (${topic.codingExercises.length + topic.assessments.length})</button>
-      <button class="tab ${activeTab === 'resources' ? 'active' : ''}" data-topic-tab="resources">External Resources (${topic.resources.length})</button>
+      <button type="button" class="tab ${activeTab === 'lesson' ? 'active' : ''}" data-topic-tab="lesson">Lesson</button>
+      <button type="button" class="tab ${activeTab === 'mastery' ? 'active' : ''}" data-topic-tab="mastery">Mastery &amp; Teach-Back</button>
+      <button type="button" class="tab ${activeTab === 'practice' ? 'active' : ''}" data-topic-tab="practice">Practice &amp; Docs (${topic.codingExercises.length + topic.assessments.length + topic.resources.length})</button>
     </div>
 
-    ${activeTab === 'lessons' ? renderLessonsTab(topic) : ''}
-    ${activeTab === 'mastery' ? renderMasteryTab(topic) : ''}
-    ${activeTab === 'exercises' ? renderTopicPracticeTab(topic) : ''}
-    ${activeTab === 'resources' ? renderTopicResourcesTab(topic) : ''}
+    ${activeTab === 'lesson' ? renderCleanLessonView(topic, authorMode) : ''}
+    ${activeTab === 'mastery' ? renderMasteryView(topic) : ''}
+    ${activeTab === 'practice' ? renderPracticeAndDocsView(topic, authorMode) : ''}
+
+    <!-- Prev / Next Lesson Footer (Codecademy / Coursera Style) -->
+    <div class="lesson-nav-footer">
+      <div>
+        ${prevTopic
+          ? `<button type="button" class="btn btn-secondary" data-select-topic="${prevTopic.id}">&larr; Previous: ${esc(prevTopic.title.length > 28 ? prevTopic.title.slice(0, 28) + '...' : prevTopic.title)}</button>`
+          : '<span class="small muted">Start of course</span>'}
+      </div>
+      <div>
+        ${nextTopic
+          ? `<button type="button" class="btn btn-primary" data-select-topic="${nextTopic.id}">Next: ${esc(nextTopic.title.length > 28 ? nextTopic.title.slice(0, 28) + '...' : nextTopic.title)} &rarr;</button>`
+          : '<span class="badge badge-success">End of Stage!</span>'}
+      </div>
+    </div>
   `;
 }
 
-function renderLessonsTab(topic) {
+function renderCleanLessonView(topic, authorMode) {
   return `
-    <div style="display:flex;justify-content:flex-end;margin-bottom:0.75rem">
-      <button class="btn btn-sm btn-primary" id="add-lesson-btn">+ Add Lesson</button>
-    </div>
-    ${topic.lessons.length === 0
-      ? '<div class="card empty-state">No lessons authored for this topic yet. Click "+ Add Lesson" to build structured teaching content.</div>'
-      : topic.lessons.map(l => `
-          <div class="card" style="margin-bottom:1rem">
-            <div class="card-header">
-              <div>
-                <div style="display:flex;gap:0.4rem;align-items:center">
-                  <span class="badge">${esc(l.lessonType)}</span>
-                  <span class="small muted">${l.estimatedMinutes} min</span>
-                  ${l.isCompleted ? '<span class="badge badge-success">Completed</span>' : ''}
-                </div>
-                <h3 style="margin-top:0.3rem">${esc(l.title)}</h3>
-              </div>
-              <div style="display:flex;gap:0.4rem">
-                <button class="btn btn-sm btn-ghost" data-add-section="${l.id}">+ Section</button>
-                <button class="btn btn-sm ${l.isCompleted ? 'btn-secondary' : 'btn-success'}" data-toggle-lesson="${l.id}" data-next="${!l.isCompleted}">
-                  ${l.isCompleted ? 'Mark Incomplete' : 'Complete Lesson'}
-                </button>
-              </div>
-            </div>
-            ${l.summary ? `<p class="muted">${esc(l.summary)}</p>` : ''}
-            ${l.externalUrl && safeUrl(l.externalUrl) ? `<p class="small"><a href="${esc(safeUrl(l.externalUrl))}" target="_blank" rel="noopener noreferrer">External Lesson Link &rarr;</a></p>` : ''}
-
-            ${l.sections.map(s => renderLessonSection(s)).join('')}
-          </div>`).join('')
-    }
-    ${topic.revisionSummaryMarkdown ? `
-      <div class="card">
-        <h3>Revision Cheat Sheet</h3>
-        ${renderMarkdown(topic.revisionSummaryMarkdown)}
+    ${authorMode ? `
+      <div style="display:flex;justify-content:flex-end;margin-bottom:0.85rem">
+        <button type="button" class="btn btn-sm btn-primary" id="add-lesson-btn">+ Add Lesson</button>
       </div>` : ''}
+
+    ${topic.learningObjectives.length > 0 ? `
+      <div class="lesson-callout" style="margin-top:0;margin-bottom:1.15rem">
+        <div class="xs muted" style="font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.4rem">What You Will Learn</div>
+        <ul style="margin:0;padding-left:1.25rem;font-size:14px">
+          ${topic.learningObjectives.map(o => `<li style="margin-bottom:0.25rem">${esc(o)}</li>`).join('')}
+        </ul>
+      </div>` : ''}
+
+    ${topic.lessons.length === 0
+      ? '<div class="card empty-state">No lessons authored yet. Turn on "Edit Curriculum" above to add structured lessons.</div>'
+      : topic.lessons.map(l => `
+          <article class="lesson-article">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;flex-wrap:wrap;margin-bottom:1rem">
+              <div>
+                <h2 style="margin-bottom:0.2rem">${esc(l.title)}</h2>
+                <div class="small muted">${l.estimatedMinutes} min read ${l.isCompleted ? '&middot; <span style="color:var(--success);font-weight:600">Completed</span>' : ''}</div>
+              </div>
+              ${authorMode ? `<button type="button" class="btn btn-sm btn-secondary" data-add-section="${l.id}">+ Section</button>` : ''}
+            </div>
+
+            ${l.externalUrl && safeUrl(l.externalUrl) ? `<p class="small"><a href="${esc(safeUrl(l.externalUrl))}" target="_blank" rel="noopener noreferrer">Open External Material &rarr;</a></p>` : ''}
+
+            <div class="lesson-prose">
+              ${l.sections.map(s => renderCleanSection(s)).join('')}
+            </div>
+
+            <div style="margin-top:1.5rem;padding-top:1.15rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap">
+              <span class="small muted">${l.isCompleted ? 'Great job — reinforce it with the Practice tab or Teach-Back.' : 'Finished reading and trying the check above?'}</span>
+              <button type="button" class="btn ${l.isCompleted ? 'btn-secondary' : 'btn-success'}" data-toggle-lesson="${l.id}" data-next="${!l.isCompleted}">
+                ${l.isCompleted ? 'Completed (Undo)' : 'Mark Lesson Complete'}
+              </button>
+            </div>
+          </article>`).join('')
+    }
+
+    ${topic.revisionSummaryMarkdown ? `
+      <details class="card" style="cursor:pointer">
+        <summary style="font-weight:650;font-size:15px">Quick Revision Cheat Sheet</summary>
+        <div style="margin-top:0.85rem;cursor:default">${renderMarkdown(topic.revisionSummaryMarkdown)}</div>
+      </details>` : ''}
   `;
 }
 
-function renderLessonSection(s) {
+function renderCleanSection(s) {
+  const isCallout = ['Terminology', 'CommonMistakes', 'Walkthrough', 'KnowledgeCheck'].includes(s.sectionType);
   let kcHtml = '';
   if (s.sectionType === 'KnowledgeCheck' && s.interactivePayloadJson) {
     try {
       const payload = JSON.parse(s.interactivePayloadJson);
       kcHtml = `
-        <div data-kc-box="${s.id}">
-          <p><strong>${esc(payload.prompt)}</strong></p>
-          <div class="form-stack" style="margin-bottom:0.75rem">
+        <div data-kc-box="${s.id}" style="margin-top:0.5rem">
+          <p style="font-weight:600;margin-bottom:0.75rem">${esc(payload.prompt)}</p>
+          <div class="form-stack" style="gap:0.55rem;margin-bottom:0.9rem">
             ${(payload.options || []).map((opt, idx) => `
-              <label class="inline-check">
+              <label class="kc-option">
                 <input type="radio" name="kc-${s.id}" value="${idx}" />
                 <span>${esc(opt)}</span>
               </label>`).join('')}
           </div>
-          <button type="button" class="btn btn-sm btn-primary" data-kc-check="${s.id}">Check Answer</button>
-          <div class="kc-feedback hidden" style="margin-top:0.65rem"></div>
+          <button type="button" class="btn btn-primary" data-kc-check="${s.id}">Check Answer</button>
+          <div class="kc-feedback hidden" style="margin-top:0.85rem"></div>
         </div>`;
-    } catch { /* fallback to markdown */ }
+    } catch { /* fallback */ }
   }
 
   return `
-    <div class="lesson-section type-${esc(s.sectionType)}">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.45rem">
-        <h4>${esc(s.title)}</h4>
-        <span class="badge">${esc(s.sectionType)}</span>
-      </div>
+    <div class="${isCallout ? `lesson-callout type-${esc(s.sectionType)}` : 'lesson-block'}">
+      <h3 style="margin-bottom:0.55rem">${esc(s.title)}</h3>
       ${s.contentMarkdown ? renderMarkdown(s.contentMarkdown) : ''}
-      ${s.codeSnippet ? `
-        <div class="small muted">Code (${esc(s.codeLanguage)}):</div>
-        ${renderCodeBlock(s.codeSnippet)}
-      ` : ''}
+      ${s.codeSnippet ? renderCodeBlock(s.codeSnippet) : ''}
       ${s.expectedOutput ? `
-        <div class="small muted">Expected Output:</div>
+        <div class="xs muted" style="margin-top:0.5rem;font-weight:600">Expected Output</div>
         <div class="output-block">${esc(s.expectedOutput)}</div>
       ` : ''}
-      ${s.diagramMermaid ? `
-        <div class="small muted">Visual Flow Diagram:</div>
-        <div class="diagram-box">${esc(s.diagramMermaid)}</div>
-      ` : ''}
+      ${s.diagramMermaid ? `<div class="diagram-box">${esc(s.diagramMermaid)}</div>` : ''}
       ${kcHtml}
     </div>
   `;
 }
 
-function renderMasteryTab(topic) {
+function renderMasteryView(topic) {
   const c = topic.competency;
   return `
     <div class="grid grid-2">
       <div class="card">
         <div class="card-header">
-          <h3>Evidence-Based Mastery Requirements</h3>
-          <button class="btn btn-sm btn-ghost" id="override-btn">Manual Override</button>
+          <div>
+            <h3 style="margin:0">Mastery Checklist</h3>
+            <div class="xs muted">Verified through real evidence — never a single checkbox</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost" id="override-btn">Override</button>
         </div>
-        <p class="small muted">Topics only reach <strong>Verified Mastered</strong> when real evidence satisfies every configured requirement—never from ticking a checkbox.</p>
 
-        <div class="progress-track" style="margin:0.65rem 0"><div class="progress-fill ${c.isVerifiedMastered ? 'success' : ''}" style="width:${c.masteryCompletionPercent}%"></div></div>
-        <div class="small" style="margin-bottom:0.75rem">
-          Verified Stage: ${stageBadge(c.computedStage)}
-          ${c.hasManualOverride ? ` &nbsp; Override: ${stageBadge(c.manualOverrideStage)} <span class="small muted">(${esc(c.manualOverrideReason)})</span>` : ''}
+        <div class="progress-track" style="margin:0.75rem 0"><div class="progress-fill ${c.isVerifiedMastered ? 'success' : ''}" style="width:${c.masteryCompletionPercent}%"></div></div>
+        <div class="small" style="margin-bottom:0.85rem">
+          Verified: ${stageBadge(c.computedStage)}
+          ${c.hasManualOverride ? ` &middot; Override: ${stageBadge(c.manualOverrideStage)}` : ''}
         </div>
 
         <ul class="req-list">
@@ -936,91 +1003,88 @@ function renderMasteryTab(topic) {
       </div>
 
       <div class="card">
-        <h3>Explain in Your Own Words (Teach-Back)</h3>
-        <p class="small muted">To verify genuine understanding, explain this concept clearly in your own words (minimum ${topic.masteryRules.minimumTeachBackWords} words), including why it matters and a common pitfall.</p>
+        <h3 style="margin-bottom:0.35rem">Explain in Your Own Words</h3>
+        <p class="small muted">Write a clear ${topic.masteryRules.minimumTeachBackWords}+ word explanation as if teaching a friend. Explaining proves real understanding.</p>
         <form id="teachback-form" class="form-stack">
-          <textarea name="teachBackText" rows="6" required placeholder="Explain the core idea, how it works under the hood, and when you would use it...">${esc(c.teachBackText)}</textarea>
-          <label><span>Self-Assessed Confidence (1 = shaky, 5 = solid)</span>
+          <textarea name="teachBackText" rows="6" required placeholder="What does this concept solve, how does it work, and what mistake should beginners avoid?">${esc(c.teachBackText)}</textarea>
+          <label><span>Confidence Level</span>
             <select name="confidenceRating">
               ${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${(c.confidenceRating || 3) === n ? 'selected' : ''}>${n} / 5</option>`).join('')}
             </select>
           </label>
-          <button type="submit" class="btn btn-primary">Save Teach-Back &amp; Re-Evaluate Mastery</button>
+          <button type="submit" class="btn btn-primary">Save Explanation</button>
         </form>
       </div>
     </div>
   `;
 }
 
-function renderTopicPracticeTab(topic) {
+function renderPracticeAndDocsView(topic, authorMode) {
   return `
-    <div class="grid grid-2">
-      <div class="card">
-        <div class="card-header">
-          <h3>Coding Exercises (${topic.codingExercises.length})</h3>
-          <button class="btn btn-sm btn-primary" data-jump-lab>Open Coding Lab</button>
-        </div>
-        ${topic.codingExercises.length === 0
-          ? '<p class="muted small">No exercises linked yet. Add one in the Coding Lab.</p>'
-          : `<div class="form-stack">${topic.codingExercises.map(ex => `
-              <div style="padding-bottom:0.6rem;border-bottom:1px solid var(--border)">
-                <div style="display:flex;gap:0.4rem;align-items:center;margin-bottom:0.25rem">
-                  <strong>${esc(ex.title)}</strong>
-                  ${ex.isIndependentChallenge ? '<span class="badge badge-warning">Independent</span>' : ''}
-                  ${ex.latestOutcome ? `<span class="badge ${ex.latestOutcome === 'Passed' ? 'badge-success' : ''}">${esc(ex.latestOutcome)}</span>` : ''}
-                </div>
-                <div class="small muted">${esc(ex.category)} &middot; ${ex.submissionCount} submission(s)</div>
-              </div>`).join('')}
-            </div>`
-        }
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h3>Assessments (${topic.assessments.length})</h3>
-          <button class="btn btn-sm btn-primary" data-jump-assessments>Open Assessments</button>
-        </div>
-        ${topic.assessments.length === 0
-          ? '<p class="muted small">No assessments linked yet. Create one in Assessments.</p>'
-          : `<div class="form-stack">${topic.assessments.map(a => `
-              <div style="padding-bottom:0.6rem;border-bottom:1px solid var(--border)">
-                <div style="display:flex;justify-content:space-between;align-items:center">
-                  <strong>${esc(a.title)}</strong>
-                  <span class="badge ${a.hasPassed ? 'badge-success' : ''}">${a.bestScorePercent !== null ? `Best: ${a.bestScorePercent}%` : 'Not Taken'}</span>
-                </div>
-                <div class="small muted">${a.totalQuestionsInBank} questions &middot; Pass >= ${a.passingScorePercent}%</div>
-              </div>`).join('')}
-            </div>`
-        }
-      </div>
-    </div>
-  `;
-}
-
-function renderTopicResourcesTab(topic) {
-  return `
-    <div class="card">
-      <div class="card-header">
-        <h3>Curated External Resources</h3>
-        <button class="btn btn-sm btn-primary" id="add-resource-btn">+ Add Resource</button>
-      </div>
-      ${topic.resources.length === 0
-        ? '<p class="muted small">No external links attached yet.</p>'
-        : `<div class="form-stack">${topic.resources.map(r => {
-            const href = safeUrl(r.url);
-            return `
-              <div style="display:flex;justify-content:space-between;gap:0.75rem;padding-bottom:0.65rem;border-bottom:1px solid var(--border)">
-                <div>
-                  <div>
-                    ${href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"><strong>${esc(r.title)}</strong> &#8599;</a>` : `<strong>${esc(r.title)}</strong>`}
-                    <span class="badge" style="margin-left:6px">${esc(r.provider || r.resourceType)}</span>
-                    ${r.isRequired ? '<span class="badge badge-primary">Required</span>' : '<span class="badge">Supplementary</span>'}
+    <div class="form-stack">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 style="margin:0">Hands-On Exercises (${topic.codingExercises.length})</h3>
+            <button type="button" class="btn btn-sm btn-primary" data-jump-lab>Open Coding Lab &rarr;</button>
+          </div>
+          ${topic.codingExercises.length === 0
+            ? '<p class="small muted" style="margin:0">No coding exercises linked yet.</p>'
+            : `<div class="form-stack">${topic.codingExercises.map(ex => `
+                <div style="padding-bottom:0.65rem;border-bottom:1px solid var(--border)">
+                  <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap;margin-bottom:2px">
+                    <strong>${esc(ex.title)}</strong>
+                    ${ex.latestOutcome ? `<span class="badge ${ex.latestOutcome === 'Passed' ? 'badge-success' : ''}">${esc(ex.latestOutcome)}</span>` : ''}
                   </div>
-                  <div class="small muted">${esc(r.recommendationReason)}</div>
-                </div>
-              </div>`;
-          }).join('')}</div>`
-      }
+                  <div class="xs muted">${esc(ex.category)} &middot; ${ex.submissionCount} submission(s)</div>
+                </div>`).join('')}
+              </div>`
+          }
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 style="margin:0">Topic Quiz (${topic.assessments.length})</h3>
+            <button type="button" class="btn btn-sm btn-primary" data-jump-quizzes>Take Quiz &rarr;</button>
+          </div>
+          ${topic.assessments.length === 0
+            ? '<p class="small muted" style="margin:0">No quiz linked yet.</p>'
+            : `<div class="form-stack">${topic.assessments.map(a => `
+                <div style="padding-bottom:0.65rem;border-bottom:1px solid var(--border)">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem">
+                    <strong>${esc(a.title)}</strong>
+                    <span class="badge ${a.hasPassed ? 'badge-success' : ''}">${a.bestScorePercent !== null ? `Best: ${a.bestScorePercent}%` : 'Not Taken'}</span>
+                  </div>
+                  <div class="xs muted">${a.totalQuestionsInBank} questions &middot; Pass &ge; ${a.passingScorePercent}%</div>
+                </div>`).join('')}
+              </div>`
+          }
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 style="margin:0">Official Docs &amp; Further Reading</h3>
+            <div class="xs muted">Verified supplementary documentation</div>
+          </div>
+          ${authorMode ? '<button type="button" class="btn btn-sm btn-secondary" id="add-resource-btn">+ Add Link</button>' : ''}
+        </div>
+        ${topic.resources.length === 0
+          ? '<p class="small muted" style="margin:0">No external documentation links added yet.</p>'
+          : `<div class="form-stack">${topic.resources.map(r => {
+              const href = safeUrl(r.url);
+              return `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;padding-bottom:0.65rem;border-bottom:1px solid var(--border)">
+                  <div>
+                    <strong>${esc(r.title)}</strong> <span class="badge" style="margin-left:4px">${esc(r.provider)}</span>
+                    <div class="small muted">${esc(r.recommendationReason)}</div>
+                  </div>
+                  ${href ? `<a class="btn btn-sm btn-secondary" href="${esc(href)}" target="_blank" rel="noopener noreferrer">Read &rarr;</a>` : ''}
+                </div>`;
+            }).join('')}</div>`
+        }
+      </div>
     </div>
   `;
 }
