@@ -17,19 +17,21 @@ public class CurriculumSeedService(DevPathDbContext db)
         await SeedPathPackForUserAsync(userId, contentSeedDirectory, ct);
     }
 
+    public record StarterSyncResult(int AddedTopics, int AddedQuestions);
+
     /// <summary>
-    /// Safely adds the redesigned 6-stage learning path (if absent) or populates genuinely empty seeded modules
-    /// for an existing user without modifying, duplicating, or deleting any existing courses, topics, progress,
-    /// custom lessons, or completed assessments.
+    /// Safely adds the redesigned 6-stage learning path (if absent), populates genuinely empty seeded modules,
+    /// and additively imports any newly authored quiz/diagnostic questions into existing assessments
+    /// without modifying, duplicating, or deleting any user progress, custom lessons, or completed attempts.
     /// </summary>
-    public async Task<int> SyncMissingStarterTopicsForUserAsync(Guid userId, string contentSeedDirectory, CancellationToken ct = default)
+    public async Task<StarterSyncResult> SyncMissingStarterTopicsForUserAsync(Guid userId, string contentSeedDirectory, CancellationToken ct = default)
     {
         var pathFile = Path.Combine(contentSeedDirectory, "learning-path-csharp-backend.json");
-        if (!File.Exists(pathFile)) return 0;
+        if (!File.Exists(pathFile)) return new StarterSyncResult(0, 0);
 
         var pack = JsonSerializer.Deserialize<SeedLearningPathPack>(
             await File.ReadAllTextAsync(pathFile, ct), JsonHelpers.DefaultOptions);
-        if (pack is null) return 0;
+        if (pack is null) return new StarterSyncResult(0, 0);
 
         // If the user doesn't yet have the redesigned learning path title (e.g., existing Neon user from earlier curriculum),
         // add it cleanly alongside their existing paths/courses without touching any existing rows!
@@ -38,10 +40,10 @@ public class CurriculumSeedService(DevPathDbContext db)
 
         if (!hasRedesignedPath)
         {
-            return await SeedPathPackForUserAsync(userId, contentSeedDirectory, ct);
+            var seeded = await SeedPathPackForUserAsync(userId, contentSeedDirectory, ct);
+            return new StarterSyncResult(seeded, 0);
         }
 
-        // Otherwise, only populate genuinely empty modules (targetModule.Topics.Count == 0)
         var moduleKeyMeta = new Dictionary<string, (string CourseTitle, string ModuleTitle)>(StringComparer.OrdinalIgnoreCase);
         foreach (var c in pack.Courses)
             foreach (var m in c.Modules)
@@ -49,7 +51,7 @@ public class CurriculumSeedService(DevPathDbContext db)
 
         var userModules = await db.Modules
             .Include(m => m.Course)
-            .Include(m => m.Topics)
+            .Include(m => m.Topics).ThenInclude(t => t.Assessments).ThenInclude(a => a.Questions)
             .Where(m => m.Course.UserId == userId)
             .ToListAsync(ct);
 
@@ -58,6 +60,9 @@ public class CurriculumSeedService(DevPathDbContext db)
             : new List<string>();
 
         int addedTopics = 0;
+        int addedQuestions = 0;
+        var resolvedTopicByKey = new Dictionary<string, Topic>(StringComparer.OrdinalIgnoreCase);
+
         foreach (var file in richFiles)
         {
             var richPack = JsonSerializer.Deserialize<RichContentPack>(
@@ -71,19 +76,113 @@ public class CurriculumSeedService(DevPathDbContext db)
                     string.Equals(m.Course.Title, meta.CourseTitle, StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(m.Title, meta.ModuleTitle, StringComparison.OrdinalIgnoreCase));
 
-                if (targetModule is null || targetModule.Topics.Count > 0)
-                    continue;
+                if (targetModule is null) continue;
 
-                var topic = AddRichTopicEntities(targetModule, t);
-                targetModule.Topics.Add(topic);
-                addedTopics++;
+                if (targetModule.Topics.Count == 0)
+                {
+                    var topic = AddRichTopicEntities(targetModule, t);
+                    targetModule.Topics.Add(topic);
+                    if (!string.IsNullOrWhiteSpace(t.Key)) resolvedTopicByKey[t.Key] = topic;
+                    addedTopics++;
+                }
+                else
+                {
+                    var existingTopic = targetModule.Topics.First();
+                    if (!string.IsNullOrWhiteSpace(t.Key)) resolvedTopicByKey[t.Key] = existingTopic;
+
+                    // Additively sync any newly expanded quiz questions without modifying existing questions or attempts!
+                    if (t.Assessment is not null && existingTopic.Assessments.FirstOrDefault() is { } existingAss)
+                    {
+                        var existingPrompts = existingAss.Questions
+                            .Select(q => q.PromptMarkdown.Trim())
+                            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                        foreach (var sq in t.Assessment.Questions)
+                        {
+                            if (existingPrompts.Contains(sq.PromptMarkdown.Trim())) continue;
+                            AddSeedQuestionToAssessment(existingAss, existingTopic, sq);
+                            existingPrompts.Add(sq.PromptMarkdown.Trim());
+                            addedQuestions++;
+                        }
+                    }
+                }
             }
         }
 
-        if (addedTopics > 0)
+        // Additively sync newly expanded Placement Diagnostic questions (e.g., 10 -> 25 questions)
+        if (pack.PlacementDiagnostic is not null)
+        {
+            var existingDiag = await db.Assessments
+                .Include(a => a.Questions)
+                .Include(a => a.Course)
+                .FirstOrDefaultAsync(a => a.IsDiagnosticPlacement && a.Course != null && a.Course.UserId == userId, ct);
+
+            if (existingDiag is not null)
+            {
+                existingDiag.Title = pack.PlacementDiagnostic.Title;
+                existingDiag.Description = pack.PlacementDiagnostic.Description;
+                existingDiag.TimeLimitMinutes = pack.PlacementDiagnostic.TimeLimitMinutes;
+
+                var existingDiagPrompts = existingDiag.Questions
+                    .Select(q => q.PromptMarkdown.Trim())
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                foreach (var dq in pack.PlacementDiagnostic.Questions)
+                {
+                    if (existingDiagPrompts.Contains(dq.PromptMarkdown.Trim())) continue;
+                    if (string.IsNullOrWhiteSpace(dq.TopicKey) || !resolvedTopicByKey.TryGetValue(dq.TopicKey, out var linkedTopic))
+                        continue;
+
+                    AddSeedQuestionToAssessment(existingDiag, linkedTopic, dq, forceAutoGraded: true);
+                    existingDiagPrompts.Add(dq.PromptMarkdown.Trim());
+                    addedQuestions++;
+                }
+            }
+        }
+
+        if (addedTopics > 0 || addedQuestions > 0)
             await db.SaveChangesAsync(ct);
 
-        return addedTopics;
+        return new StarterSyncResult(addedTopics, addedQuestions);
+    }
+
+    private void AddSeedQuestionToAssessment(Assessment assessment, Topic topic, SeedQuestion q, bool forceAutoGraded = false)
+    {
+        var qType = ParseEnum(q.QuestionType, QuestionType.MultipleChoice);
+        var isManual = !forceAutoGraded && (q.RequiresManualGrading ?? (q.Options.Count == 0 && qType is
+            QuestionType.PracticalCodingChallenge or
+            QuestionType.WrittenExplanation or
+            QuestionType.ScenarioBased or
+            QuestionType.DebuggingExercise or
+            QuestionType.CodeCorrection));
+
+        var question = new Question
+        {
+            Assessment = assessment,
+            Topic = topic,
+            QuestionType = qType,
+            PromptMarkdown = q.PromptMarkdown,
+            CodeSnippet = q.CodeSnippet ?? string.Empty,
+            CodeLanguage = string.IsNullOrWhiteSpace(q.CodeLanguage) ? "csharp" : q.CodeLanguage,
+            ReferenceAnswer = q.ReferenceAnswer ?? string.Empty,
+            ExplanationMarkdown = q.ExplanationMarkdown ?? string.Empty,
+            Difficulty = ParseEnum(q.Difficulty, DifficultyLevel.Beginner),
+            Points = q.Points > 0 ? q.Points : 1.0,
+            RequiresManualGrading = isManual
+        };
+        db.Questions.Add(question);
+
+        int optOrder = 1;
+        foreach (var opt in q.Options)
+        {
+            db.QuestionOptions.Add(new QuestionOption
+            {
+                Question = question,
+                Label = opt.Label,
+                IsCorrect = opt.IsCorrect,
+                SortOrder = optOrder++
+            });
+        }
     }
 
     private async Task<int> SeedPathPackForUserAsync(Guid userId, string contentSeedDirectory, CancellationToken ct)
@@ -422,41 +521,7 @@ public class CurriculumSeedService(DevPathDbContext db)
 
             foreach (var q in t.Assessment.Questions)
             {
-                var qType = ParseEnum(q.QuestionType, QuestionType.MultipleChoice);
-                var isManual = q.RequiresManualGrading ?? qType is
-                    QuestionType.PracticalCodingChallenge or
-                    QuestionType.WrittenExplanation or
-                    QuestionType.ScenarioBased or
-                    QuestionType.DebuggingExercise or
-                    QuestionType.CodeCorrection;
-
-                var question = new Question
-                {
-                    Assessment = assessment,
-                    Topic = topic,
-                    QuestionType = qType,
-                    PromptMarkdown = q.PromptMarkdown,
-                    CodeSnippet = q.CodeSnippet ?? string.Empty,
-                    CodeLanguage = string.IsNullOrWhiteSpace(q.CodeLanguage) ? "csharp" : q.CodeLanguage,
-                    ReferenceAnswer = q.ReferenceAnswer ?? string.Empty,
-                    ExplanationMarkdown = q.ExplanationMarkdown ?? string.Empty,
-                    Difficulty = ParseEnum(q.Difficulty, DifficultyLevel.Beginner),
-                    Points = q.Points > 0 ? q.Points : 1.0,
-                    RequiresManualGrading = isManual
-                };
-                db.Questions.Add(question);
-
-                int optOrder = 1;
-                foreach (var opt in q.Options)
-                {
-                    db.QuestionOptions.Add(new QuestionOption
-                    {
-                        Question = question,
-                        Label = opt.Label,
-                        IsCorrect = opt.IsCorrect,
-                        SortOrder = optOrder++
-                    });
-                }
+                AddSeedQuestionToAssessment(assessment, topic, q);
             }
         }
 

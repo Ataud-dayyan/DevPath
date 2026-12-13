@@ -1,6 +1,6 @@
-import { api } from '../api.js?v=7';
-import { esc, safeUrl, renderMarkdown, renderCodeBlock, bindCopyButtons, formatDateTime, renderSegmentedTabs, toast, openModal, closeModal, confirmDialog } from '../utils.js?v=7';
-import { renderRevisions, renderDebugging } from './productivity.js?v=7';
+import { api } from '../api.js?v=8';
+import { esc, safeUrl, renderMarkdown, renderCodeBlock, bindCopyButtons, formatDateTime, renderSegmentedTabs, toast, openModal, closeModal } from '../utils.js?v=8';
+import { renderRevisions, renderDebugging } from './productivity.js?v=8';
 
 // ================== PRACTICE HUB (QUIZZES · CODING LAB · REVISION · DEBUG LOG) ==================
 export async function renderPracticeHub(container, navigate, params = {}) {
@@ -39,7 +39,7 @@ export async function renderPracticeHub(container, navigate, params = {}) {
     } else if (activeTab === 'debug') {
       await renderDebugging(body);
     } else {
-      await renderQuizzesBody(body, initialCourseId);
+      await renderQuizzesBody(body, navigate, initialCourseId);
     }
     bindCopyButtons(body);
   };
@@ -48,12 +48,11 @@ export async function renderPracticeHub(container, navigate, params = {}) {
 }
 
 // ================== QUIZZES & PLACEMENT DIAGNOSTIC ==================
-async function renderQuizzesBody(container, initialCourseId = '') {
+async function renderQuizzesBody(container, navigate, initialCourseId = '') {
   let activeAttempt = null;
   let reviewResult = null;
   let timerInterval = null;
   let selectedCourseFilter = initialCourseId || '__first__';
-  let manageMode = false;
 
   const stopAttemptTimer = () => {
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
@@ -61,11 +60,10 @@ async function renderQuizzesBody(container, initialCourseId = '') {
 
   const drawMain = async () => {
     stopAttemptTimer();
-    const [assessments, attempts, courses, topics] = await Promise.all([
+    const [assessments, attempts, courses] = await Promise.all([
       api.get('/assessments'),
       api.get('/attempts'),
-      api.get('/courses?includeArchived=false'),
-      api.get('/topics')
+      api.get('/courses?includeArchived=false')
     ]);
 
     if (selectedCourseFilter === '__first__') {
@@ -87,7 +85,7 @@ async function renderQuizzesBody(container, initialCourseId = '') {
     }
 
     if (reviewResult) {
-      drawAttemptReview(container, reviewResult, async (updated) => {
+      drawAttemptReview(container, reviewResult, navigate, async (updated) => {
         reviewResult = updated;
         await drawMain();
       }, () => {
@@ -133,10 +131,7 @@ async function renderQuizzesBody(container, initialCourseId = '') {
           <span class="small muted">Showing ${visibleQuizzes.length} quiz${visibleQuizzes.length === 1 ? '' : 'zes'}</span>
         </div>
         <div class="toolbar-filters">
-          <button type="button" class="btn btn-sm ${manageMode ? 'btn-primary' : 'btn-ghost'}" id="toggle-quiz-manage">
-            ${manageMode ? 'Done Managing' : 'Manage Quizzes'}
-          </button>
-          ${manageMode ? '<button type="button" class="btn btn-sm btn-primary" id="new-assessment-btn">+ New Quiz</button>' : ''}
+          <span class="small muted">Showing ${visibleQuizzes.length} topic quiz${visibleQuizzes.length === 1 ? '' : 'zes'}</span>
         </div>
       </div>
 
@@ -162,10 +157,6 @@ async function renderQuizzesBody(container, initialCourseId = '') {
                   <button type="button" class="btn btn-sm btn-primary" data-start-ass="${a.id}" ${a.totalQuestionsInBank === 0 ? 'disabled' : ''}>
                     ${a.attemptCount > 0 ? 'Retake Quiz' : 'Start Quiz'}
                   </button>
-                  ${manageMode ? `
-                    <button type="button" class="btn btn-sm btn-secondary" data-add-q="${a.id}" data-topic="${a.topicId || ''}">+ Question</button>
-                    <button type="button" class="btn btn-sm btn-ghost" style="color:var(--danger)" data-del-ass="${a.id}" data-title="${esc(a.title)}">Delete</button>
-                  ` : ''}
                 </div>
               </article>
             `).join('')
@@ -198,52 +189,6 @@ async function renderQuizzesBody(container, initialCourseId = '') {
       selectedCourseFilter = e.target.value;
       drawMain();
     });
-    container.querySelector('#toggle-quiz-manage')?.addEventListener('click', () => {
-      manageMode = !manageMode;
-      drawMain();
-    });
-
-    container.querySelector('#new-assessment-btn')?.addEventListener('click', () => {
-      openModal('Create Quiz', `
-        <form id="ass-form" class="form-stack">
-          <label><span>Title</span><input type="text" name="title" required placeholder="e.g., LINQ & Deferred Execution Check" /></label>
-          <label><span>Topic</span>
-            <select name="topicId" required>
-              ${topics.map(t => `<option value="${t.id}">${esc(t.courseTitle)} &rarr; ${esc(t.title)}</option>`).join('')}
-            </select>
-          </label>
-          <label><span>Description</span><textarea name="description"></textarea></label>
-          <div class="form-row">
-            <label><span>Passing Score (%)</span><input type="number" name="passingScorePercent" value="75" min="1" max="100" /></label>
-            <label><span>Time Limit (minutes, optional)</span><input type="number" name="timeLimitMinutes" min="1" placeholder="15" /></label>
-          </div>
-          <label class="inline-check"><input type="checkbox" name="randomizeQuestions" checked /> Randomize question order</label>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" id="m-cancel">Cancel</button>
-            <button type="submit" class="btn btn-primary">Create Quiz</button>
-          </div>
-        </form>
-      `, (body) => {
-        body.querySelector('#m-cancel').addEventListener('click', closeModal);
-        body.querySelector('#ass-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const fd = new FormData(e.target);
-          try {
-            await api.post('/assessments', {
-              topicId: fd.get('topicId'),
-              title: fd.get('title'),
-              description: fd.get('description'),
-              passingScorePercent: Number(fd.get('passingScorePercent')) || 75,
-              timeLimitMinutes: fd.get('timeLimitMinutes') ? Number(fd.get('timeLimitMinutes')) : null,
-              randomizeQuestions: fd.get('randomizeQuestions') === 'on'
-            });
-            closeModal();
-            toast('Quiz created', 'success');
-            await drawMain();
-          } catch (err) { toast(err.message, 'error'); }
-        });
-      });
-    });
 
     container.querySelectorAll('[data-start-ass]').forEach(btn => {
       btn.addEventListener('click', async () => {
@@ -251,20 +196,6 @@ async function renderQuizzesBody(container, initialCourseId = '') {
           activeAttempt = await api.post(`/assessments/${btn.dataset.startAss}/attempts`);
           await drawMain();
         } catch (err) { toast(err.message, 'error'); }
-      });
-    });
-
-    container.querySelectorAll('[data-add-q]').forEach(btn => {
-      btn.addEventListener('click', () => openAddQuestionModal(btn.dataset.addQ, btn.dataset.topic, topics, drawMain));
-    });
-
-    container.querySelectorAll('[data-del-ass]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        confirmDialog('Delete Quiz', `Delete "${btn.dataset.title}" and its attempts?`, async () => {
-          await api.del(`/assessments/${btn.dataset.delAss}`);
-          toast('Quiz deleted', 'success');
-          await drawMain();
-        });
       });
     });
 
@@ -429,15 +360,23 @@ function drawActiveAttempt(container, attempt, onSubmitted, onCancel, setTimer) 
   });
 }
 
-function drawAttemptReview(container, res, onGraded, onBack) {
+function drawAttemptReview(container, res, navigate, onGraded, onBack) {
   const needsManual = res.answers.filter(a => a.requiresManualGrading && a.pointsAwarded === null);
+  const canApplyCredit = res.placementBreakdown?.some(s => s.recommendation === 'ReadyToSkip' || s.recommendation === 'TargetedRefresh');
+
+  const recBadge = (rec) => {
+    if (rec === 'ReadyToSkip') return '<span class="badge badge-success">Ready to Skip (&ge;80%)</span>';
+    if (rec === 'TargetedRefresh') return '<span class="badge badge-info">Quick Refresh Only</span>';
+    if (rec === 'ReviewRecommended') return '<span class="badge badge-warning">Quick Review</span>';
+    return '<span class="badge badge-primary">Start Here</span>';
+  };
 
   container.innerHTML = `
-    <div style="max-width:860px;margin:0 auto">
+    <div style="max-width:880px;margin:0 auto">
       <div class="card" style="margin-bottom:1.15rem">
         <div class="card-header">
           <div>
-            <h2 style="margin-bottom:0.2rem">${esc(res.assessmentTitle)} — Results</h2>
+            <h2 style="margin-bottom:0.2rem">${esc(res.assessmentTitle)} — Evaluation</h2>
             <div class="small muted">Score: <strong>${res.scorePercent}%</strong> (${res.totalPointsEarned} / ${res.totalPointsPossible} pts) &middot; Passing: ${res.passingScorePercent}%</div>
           </div>
           <button type="button" class="btn btn-secondary" id="back-assessments-btn">&larr; Back to Quizzes</button>
@@ -446,31 +385,50 @@ function drawAttemptReview(container, res, onGraded, onBack) {
         ${res.status === 'PendingReview'
           ? '<div class="alert alert-warning">Contains written/code answers awaiting honest self-evaluation below.</div>'
           : res.isDiagnosticPlacement
-            ? `<div class="alert alert-info"><strong>Recommended Starting Stage:</strong> ${esc(res.recommendedStartingStage || 'Stage 1: Programming Foundations')}. Experienced learners who scored &ge; 80% on earlier stages can apply placement credit below.</div>`
+            ? `<div class="alert alert-info">
+                <div style="font-weight:700;margin-bottom:4px">Recommended Starting Stage: ${esc(res.recommendedStartingStage || 'Stage 1: Programming Foundations')}</div>
+                <div>${esc(res.placementSummary || 'Review your stage-by-stage breakdown below and apply placement credit for stages you already know.')}</div>
+              </div>`
             : res.passed
               ? '<div class="alert alert-success">Passed! Your competency evidence has been updated automatically.</div>'
               : '<div class="alert alert-danger">Did not reach passing score. Affected topics have been queued in Revision so you can strengthen them.</div>'
         }
 
         ${res.isDiagnosticPlacement && res.placementBreakdown?.length > 0 ? `
-          <div style="margin-top:1rem">
+          <div style="margin-top:1.1rem">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.65rem">
-              <strong>Stage-by-Stage Placement Breakdown</strong>
-              ${res.placementBreakdown.some(s => s.recommendation === 'ReadyToSkip')
-                ? '<button type="button" class="btn btn-sm btn-primary" id="apply-placement-btn">Apply Placement Credit to Ready Stages</button>'
+              <strong>Stage-by-Stage Diagnostic Evaluation</strong>
+              ${canApplyCredit
+                ? '<button type="button" class="btn btn-sm btn-primary" id="apply-placement-btn">Apply Placement Credit &amp; Queue Refreshes</button>'
                 : ''}
             </div>
             <div class="table-wrap"><table>
-              <thead><tr><th>Stage</th><th>Accuracy</th><th>Correct</th><th>Recommendation</th></tr></thead>
+              <thead><tr><th>Stage</th><th>Score</th><th>Verdict</th><th>Detailed Evaluation</th></tr></thead>
               <tbody>${res.placementBreakdown.map(s => `
                 <tr>
                   <td><strong>${esc(s.stageTitle)}</strong></td>
-                  <td>${s.accuracyPercent}%</td>
-                  <td>${s.correctCount} / ${s.questionsCount}</td>
-                  <td><span class="badge ${s.recommendation === 'ReadyToSkip' ? 'badge-success' : s.recommendation === 'ReviewRecommended' ? 'badge-warning' : 'badge-info'}">${s.recommendation === 'ReadyToSkip' ? 'Ready to Skip' : s.recommendation === 'ReviewRecommended' ? 'Quick Review' : 'Start Here'}</span></td>
+                  <td style="white-space:nowrap"><strong>${s.accuracyPercent}%</strong> <span class="xs muted">(${s.questionsCorrect}/${s.questionsTotal})</span></td>
+                  <td>${recBadge(s.recommendation)}</td>
+                  <td class="small muted">${esc(s.evaluationNote || '')}</td>
                 </tr>`).join('')}
               </tbody>
             </table></div>
+          </div>` : ''}
+
+        ${res.isDiagnosticPlacement && res.targetedRefreshTopics?.length > 0 ? `
+          <div class="lesson-callout type-Walkthrough" style="margin-top:1rem;margin-bottom:0">
+            <div style="font-weight:700;margin-bottom:0.45rem">Targeted Brain-Refresh Topics (No Full Stage Restart Needed)</div>
+            <p class="small muted" style="margin-bottom:0.75rem">Because you aced higher stages, you only need a quick refresh on the specific topic(s) you missed below:</p>
+            <div class="form-stack" style="gap:0.55rem">
+              ${res.targetedRefreshTopics.map(rt => `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap">
+                  <div>
+                    <strong>${esc(rt.topicTitle)}</strong>
+                    <div class="xs muted">${esc(rt.stageTitle)} &middot; ${rt.missedCount} question(s) missed</div>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-secondary" data-refresh-course="${rt.courseId}" data-refresh-topic="${rt.topicId}">Refresh This Topic &rarr;</button>
+                </div>`).join('')}
+            </div>
           </div>` : ''}
       </div>
 
@@ -528,12 +486,20 @@ function drawAttemptReview(container, res, onGraded, onBack) {
   `;
 
   container.querySelector('#back-assessments-btn').addEventListener('click', onBack);
+  container.querySelectorAll('[data-refresh-topic]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      navigate('learn', { courseId: btn.dataset.refreshCourse, topicId: btn.dataset.refreshTopic });
+    });
+  });
   container.querySelector('#apply-placement-btn')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
     btn.disabled = true;
     try {
       const outcome = await api.post(`/assessments/placement/${res.attemptId}/apply`, {});
-      toast(`Applied placement credit to ${outcome.creditedTopics} core topic(s). Recommended start: ${outcome.recommendedStartingStage}`, 'success');
+      const refreshMsg = outcome.refreshTopicsQueued > 0
+        ? ` and queued ${outcome.refreshTopicsQueued} missed topic(s) for quick refresh`
+        : '';
+      toast(`Credited ${outcome.creditedTopics} core topic(s)${refreshMsg}. Recommended start: ${outcome.recommendedStartingStage}`, 'success');
     } catch (err) {
       toast(err.message, 'error');
       btn.disabled = false;
@@ -591,7 +557,7 @@ async function renderCodingLab(container, initialCourseId = '') {
           </select>
           <label class="inline-check small"><input type="checkbox" id="lab-indep" ${indepOnly ? 'checked' : ''} /> Independent Only</label>
         </div>
-        <button type="button" class="btn btn-primary" id="new-ex-btn">+ New Exercise</button>
+        <span class="small muted">${visibleExercises.length} exercise${visibleExercises.length === 1 ? '' : 's'}</span>
       </div>
 
       <div class="grid grid-2" style="margin-bottom:1.35rem">
@@ -642,53 +608,6 @@ async function renderCodingLab(container, initialCourseId = '') {
     container.querySelector('#lab-course').addEventListener('change', (e) => { courseFilter = e.target.value; load(); });
     container.querySelector('#lab-cat').addEventListener('change', (e) => { categoryFilter = e.target.value; load(); });
     container.querySelector('#lab-indep').addEventListener('change', (e) => { indepOnly = e.target.checked; load(); });
-
-    container.querySelector('#new-ex-btn').addEventListener('click', () => {
-      openModal('Create Coding Exercise', `
-        <form id="ex-form" class="form-stack">
-          <label><span>Title</span><input type="text" name="title" required /></label>
-          <label><span>Topic</span>
-            <select name="topicId" required>
-              ${topics.map(t => `<option value="${t.id}">${esc(t.courseTitle)} &rarr; ${esc(t.title)}</option>`).join('')}
-            </select>
-          </label>
-          <div class="form-row">
-            <label><span>Category</span>
-              <select name="category">
-                ${['BuildFromScratch', 'ModifyExisting', 'DebugExisting', 'RefactorCode', 'ImplementFeature', 'WriteAutomatedTests', 'AnalyseCode'].map(c => `<option value="${c}">${c}</option>`).join('')}
-              </select>
-            </label>
-            <label><span>Difficulty</span><select name="difficulty"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
-          </div>
-          <label><span>Instructions</span><textarea name="instructionsMarkdown" required></textarea></label>
-          <label><span>Starter Code (optional)</span><textarea name="starterCode" class="code-input"></textarea></label>
-          <label class="inline-check"><input type="checkbox" name="isIndependentChallenge" checked /> Counts as Independent Mastery Challenge</label>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" id="m-cancel">Cancel</button>
-            <button type="submit" class="btn btn-primary">Create Exercise</button>
-          </div>
-        </form>
-      `, (body) => {
-        body.querySelector('#m-cancel').addEventListener('click', closeModal);
-        body.querySelector('#ex-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const fd = new FormData(e.target);
-          await api.post('/coding-lab/exercises', {
-            topicId: fd.get('topicId'),
-            title: fd.get('title'),
-            category: fd.get('category'),
-            difficulty: fd.get('difficulty'),
-            instructionsMarkdown: fd.get('instructionsMarkdown'),
-            starterCode: fd.get('starterCode'),
-            acceptanceCriteria: [],
-            isIndependentChallenge: fd.get('isIndependentChallenge') === 'on'
-          });
-          closeModal();
-          toast('Exercise created', 'success');
-          await load();
-        });
-      });
-    });
 
     container.querySelectorAll('[data-submit-ex]').forEach(btn => {
       btn.addEventListener('click', () => {

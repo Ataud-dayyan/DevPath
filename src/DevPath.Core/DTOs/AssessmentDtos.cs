@@ -134,7 +134,15 @@ public record PlacementStageRecommendationDto(
     double AccuracyPercent,
     int QuestionsTotal,
     int QuestionsCorrect,
-    string Recommendation); // StartHere | ReviewRecommended | ReadyToSkip
+    string Recommendation, // StartHere | ReviewRecommended | TargetedRefresh | ReadyToSkip
+    string EvaluationNote = "");
+
+public record PlacementRefreshTopicDto(
+    Guid TopicId,
+    Guid CourseId,
+    string StageTitle,
+    string TopicTitle,
+    int MissedCount);
 
 public record AssessmentAttemptResultDto(
     Guid AttemptId,
@@ -150,7 +158,9 @@ public record AssessmentAttemptResultDto(
     double TotalPointsPossible,
     bool Passed,
     string? RecommendedStartingStage,
+    string? PlacementSummary,
     List<PlacementStageRecommendationDto> PlacementBreakdown,
+    List<PlacementRefreshTopicDto> TargetedRefreshTopics,
     List<WeakTopicSummaryDto> WeakTopics,
     List<AttemptAnswerResultDto> Answers);
 

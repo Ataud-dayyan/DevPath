@@ -33,10 +33,10 @@ public class CurriculumController(
         };
         var seedDir = candidates.Select(Path.GetFullPath).FirstOrDefault(Directory.Exists);
         if (seedDir is null)
-            return Ok(new { addedTopics = 0 });
+            return Ok(new { addedTopics = 0, addedQuestions = 0 });
 
-        var added = await seeder.SyncMissingStarterTopicsForUserAsync(userId, seedDir, ct);
-        return Ok(new { addedTopics = added });
+        var syncResult = await seeder.SyncMissingStarterTopicsForUserAsync(userId, seedDir, ct);
+        return Ok(new { addedTopics = syncResult.AddedTopics, addedQuestions = syncResult.AddedQuestions });
     }
     // --- MODULES ---
     [HttpPost("modules")]

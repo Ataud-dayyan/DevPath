@@ -1,9 +1,9 @@
-import { api } from './api.js?v=7';
-import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=7';
-import { renderHome, renderProgressHub } from './views/dashboard.js?v=7';
-import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=7';
-import { renderPracticeHub } from './views/assessments.js?v=7';
-import { renderSettings } from './views/productivity.js?v=7';
+import { api } from './api.js?v=8';
+import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=8';
+import { renderHome, renderProgressHub } from './views/dashboard.js?v=8';
+import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=8';
+import { renderPracticeHub } from './views/assessments.js?v=8';
+import { renderSettings } from './views/productivity.js?v=8';
 
 const state = {
   user: null,
@@ -161,7 +161,7 @@ async function openCommandPalette() {
   const baseItems = [
     { kind: 'Page', label: 'Home', sub: 'Continue learning & daily overview', action: () => navigate('home') },
     { kind: 'Page', label: 'Learn — Classroom', sub: 'Interactive lessons & knowledge checks', action: () => navigate('learn') },
-    { kind: 'Page', label: 'Catalog — Paths & Courses', sub: 'Explore roadmaps or add new subjects', action: () => navigate('catalog') },
+    { kind: 'Page', label: 'Catalog — Paths & Courses', sub: 'Explore curated learning paths and stages', action: () => navigate('catalog') },
     { kind: 'Page', label: 'Practice — Quizzes & Placement', sub: 'Take placement diagnostic or topic quizzes', action: () => navigate('practice', { tab: 'quizzes' }) },
     { kind: 'Page', label: 'Practice — Coding Lab', sub: 'Hands-on exercises & GitHub submissions', action: () => navigate('practice', { tab: 'lab' }) },
     { kind: 'Page', label: 'Practice — Revision Centre', sub: 'Spaced-repetition recall queue', action: () => navigate('practice', { tab: 'revisions' }) },

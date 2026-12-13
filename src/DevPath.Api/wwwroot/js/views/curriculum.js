@@ -1,5 +1,5 @@
-import { api } from '../api.js?v=7';
-import { esc, safeUrl, renderMarkdown, renderCodeBlock, bindCopyButtons, stageBadge, tierBadge, renderSegmentedTabs, toast, openModal, closeModal, confirmDialog } from '../utils.js?v=7';
+import { api } from '../api.js?v=8';
+import { esc, safeUrl, renderMarkdown, renderCodeBlock, bindCopyButtons, stageBadge, tierBadge, renderSegmentedTabs, toast, openModal, closeModal } from '../utils.js?v=8';
 
 // ================== CATALOG HUB (LEARNING PATHS + ALL COURSES) ==================
 export async function renderCatalogHub(container, navigate, params = {}) {
@@ -10,7 +10,7 @@ export async function renderCatalogHub(container, navigate, params = {}) {
       <div class="hub-header">
         <div>
           <h1 style="margin:0">Course Catalog</h1>
-          <p>Follow guided learning paths or create custom courses in any programming language.</p>
+          <p>Follow the curated DAYRO Academy learning paths and stage-by-stage courses.</p>
         </div>
         ${renderSegmentedTabs([
           { id: 'paths', label: 'Learning Paths' },
@@ -39,40 +39,31 @@ export async function renderCatalogHub(container, navigate, params = {}) {
 }
 
 async function renderLearningPathsBody(container, navigate) {
-  const [paths, allCourses] = await Promise.all([
-    api.get('/learning-paths?includeArchived=true'),
-    api.get('/courses?includeArchived=false')
-  ]);
+  const paths = await api.get('/learning-paths?includeArchived=false');
 
   let selectedPathId = paths[0]?.id || null;
   let detail = selectedPathId ? await api.get(`/learning-paths/${selectedPathId}`) : null;
 
   const draw = async () => {
     container.innerHTML = `
-      <div class="toolbar">
-        <div class="toolbar-filters">
-          ${paths.length > 1 ? `
+      ${paths.length > 1 ? `
+        <div class="toolbar">
+          <div class="toolbar-filters">
             <select id="path-switcher" style="min-width:260px">
               ${paths.map(p => `<option value="${p.id}" ${p.id === selectedPathId ? 'selected' : ''}>${esc(p.title)} (${p.progressPercent}%)</option>`).join('')}
-            </select>` : '<span class="small muted">Structured step-by-step roadmaps</span>'}
-        </div>
-        <button class="btn btn-primary" id="new-path-btn">+ New Learning Path</button>
-      </div>
+            </select>
+          </div>
+        </div>` : ''}
 
       ${!detail
-        ? '<div class="empty-state">No learning paths yet. Create your first path (e.g., C# Backend, Python, DevOps, AI/ML).</div>'
+        ? '<div class="empty-state">No learning paths available yet. Sync the latest curriculum in Settings.</div>'
         : `
           <div class="card" style="margin-bottom:1.25rem">
             <div class="card-header">
               <div>
-                <div class="xs muted" style="text-transform:uppercase;letter-spacing:0.06em;font-weight:700;color:var(--primary)">${esc(detail.targetDiscipline || 'Learning Path')}</div>
+                <div class="xs muted" style="text-transform:uppercase;letter-spacing:0.06em;font-weight:700;color:var(--primary)">${esc(detail.targetDiscipline || 'Official Learning Path')}</div>
                 <h2 style="margin:0.2rem 0 0.35rem">${esc(detail.title)}</h2>
                 <p class="muted" style="margin:0;max-width:740px">${esc(detail.description)}</p>
-              </div>
-              <div class="toolbar-filters">
-                <button class="btn btn-sm btn-primary" id="attach-course-btn">+ Add Course</button>
-                <button class="btn btn-sm btn-secondary" id="edit-path-btn">Edit</button>
-                <button class="btn btn-sm btn-danger" id="delete-path-btn">Delete</button>
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-top:0.5rem">
@@ -86,7 +77,7 @@ async function renderLearningPathsBody(container, navigate) {
           </div>
 
           ${detail.courses.length === 0
-            ? '<div class="empty-state">No courses attached yet. Click "+ Add Course" above.</div>'
+            ? '<div class="empty-state">No courses attached to this path yet.</div>'
             : `<div class="stage-grid">${detail.courses.map((c, idx) => `
                 <article class="stage-card" data-open-course="${c.courseId}">
                   <div>
@@ -106,13 +97,7 @@ async function renderLearningPathsBody(container, navigate) {
                       <span>Progress</span><strong>${c.courseProgressPercent}%</strong>
                     </div>
                     <div class="progress-track" style="margin-bottom:0.75rem"><div class="progress-fill ${c.courseProgressPercent >= 100 ? 'success' : ''}" style="width:${c.courseProgressPercent}%"></div></div>
-                    <div style="display:flex;gap:0.4rem;justify-content:space-between;align-items:center">
-                      <button type="button" class="btn btn-sm btn-primary" data-open-course="${c.courseId}">Start / Study</button>
-                      <div style="display:flex;gap:4px">
-                        ${idx > 0 ? `<button type="button" class="btn btn-sm btn-ghost" data-move-up="${c.courseId}" title="Move earlier">&uarr;</button>` : ''}
-                        <button type="button" class="btn btn-sm btn-ghost" data-detach="${c.courseId}" title="Remove from path">&times;</button>
-                      </div>
-                    </div>
+                    <button type="button" class="btn btn-sm btn-primary btn-full" data-open-course="${c.courseId}">Start / Study</button>
                   </div>
                 </article>`).join('')}
               </div>`
@@ -127,159 +112,38 @@ async function renderLearningPathsBody(container, navigate) {
       await draw();
     });
 
-    container.querySelector('#new-path-btn')?.addEventListener('click', () => openPathModal(null, () => renderLearningPathsBody(container, navigate)));
-    container.querySelector('#edit-path-btn')?.addEventListener('click', () => openPathModal(detail, () => renderLearningPathsBody(container, navigate)));
-    container.querySelector('#delete-path-btn')?.addEventListener('click', () => {
-      confirmDialog('Delete Learning Path', `Delete "${detail.title}"? The courses themselves will NOT be deleted.`, async () => {
-        await api.del(`/learning-paths/${detail.id}`);
-        toast('Learning path deleted', 'success');
-        await renderLearningPathsBody(container, navigate);
-      });
-    });
-
     container.querySelectorAll('[data-open-course]').forEach(el => {
-      el.addEventListener('click', (e) => {
-        if (e.target.closest('[data-move-up]') || e.target.closest('[data-detach]')) return;
-        navigate('learn', { courseId: el.dataset.openCourse });
-      });
-    });
-
-    container.querySelector('#attach-course-btn')?.addEventListener('click', () => {
-      openModal('Add Course to Path', `
-        <form id="attach-form" class="form-stack">
-          <label><span>Course</span>
-            <select name="courseId" required>
-              ${allCourses.map(c => `<option value="${c.id}">${esc(c.title)} (${esc(c.technology || 'General')})</option>`).join('')}
-            </select>
-          </label>
-          <div class="form-row">
-            <label><span>Order</span><input type="number" name="sortOrder" value="${detail.courses.length + 1}" min="1" /></label>
-            <label><span>Prerequisite (optional)</span>
-              <select name="prerequisiteCourseId">
-                <option value="">None</option>
-                ${detail.courses.map(c => `<option value="${c.courseId}">${esc(c.courseTitle)}</option>`).join('')}
-              </select>
-            </label>
-          </div>
-          <label class="inline-check"><input type="checkbox" name="isRequired" checked /> Required for path completion</label>
-          <div class="modal-actions">
-            <button type="button" class="btn btn-secondary" id="m-cancel">Cancel</button>
-            <button type="submit" class="btn btn-primary">Add to Path</button>
-          </div>
-        </form>
-      `, (body) => {
-        body.querySelector('#m-cancel').addEventListener('click', closeModal);
-        body.querySelector('#attach-form').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const fd = new FormData(e.target);
-          try {
-            detail = await api.post(`/learning-paths/${detail.id}/courses`, {
-              courseId: fd.get('courseId'),
-              sortOrder: Number(fd.get('sortOrder')) || 1,
-              isRequired: fd.get('isRequired') === 'on',
-              prerequisiteCourseId: fd.get('prerequisiteCourseId') || null
-            });
-            closeModal();
-            toast('Course added to path', 'success');
-            await draw();
-          } catch (err) { toast(err.message, 'error'); }
-        });
-      });
-    });
-
-    container.querySelectorAll('[data-detach]').forEach(btn => {
-      btn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        await api.del(`/learning-paths/${detail.id}/courses/${btn.dataset.detach}`);
-        detail = await api.get(`/learning-paths/${detail.id}`);
-        toast('Course removed from path', 'success');
-        await draw();
-      });
-    });
-
-    container.querySelectorAll('[data-move-up]').forEach(btn => {
-      btn.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        const idx = detail.courses.findIndex(c => c.courseId === btn.dataset.moveUp);
-        if (idx <= 0) return;
-        const reordered = [...detail.courses];
-        [reordered[idx - 1], reordered[idx]] = [reordered[idx], reordered[idx - 1]];
-        const payload = reordered.map((c, i) => ({ id: c.linkId, sortOrder: i + 1 }));
-        detail = await api.put(`/learning-paths/${detail.id}/courses/reorder`, payload);
-        await draw();
-      });
+      el.addEventListener('click', () => navigate('learn', { courseId: el.dataset.openCourse }));
     });
   };
 
   await draw();
 }
 
-function openPathModal(existing, onSaved) {
-  openModal(existing ? 'Edit Learning Path' : 'Create Learning Path', `
-    <form id="path-form" class="form-stack">
-      <label><span>Title</span><input type="text" name="title" required value="${esc(existing?.title || '')}" placeholder="e.g., Python Backend & Data Engineering" /></label>
-      <label><span>Target Discipline</span><input type="text" name="targetDiscipline" value="${esc(existing?.targetDiscipline || '')}" placeholder="e.g., Backend Engineering, DevOps, AI/ML" /></label>
-      <label><span>Description</span><textarea name="description">${esc(existing?.description || '')}</textarea></label>
-      <div class="form-row">
-        <label><span>Estimated Hours</span><input type="number" name="estimatedHours" step="1" min="0" value="${existing?.estimatedHours ?? 20}" /></label>
-        <label><span>Completion Criteria</span><input type="text" name="completionCriteria" value="${esc(existing?.completionCriteria || 'Master all required courses and build a capstone project.')}" /></label>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" id="m-cancel">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save Path</button>
-      </div>
-    </form>
-  `, (body) => {
-    body.querySelector('#m-cancel').addEventListener('click', closeModal);
-    body.querySelector('#path-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const payload = {
-        title: fd.get('title'),
-        targetDiscipline: fd.get('targetDiscipline'),
-        description: fd.get('description'),
-        estimatedHours: Number(fd.get('estimatedHours')) || 0,
-        completionCriteria: fd.get('completionCriteria'),
-        isArchived: existing?.isArchived || false
-      };
-      try {
-        if (existing) await api.put(`/learning-paths/${existing.id}`, payload);
-        else await api.post('/learning-paths', payload);
-        closeModal();
-        toast('Learning path saved', 'success');
-        await onSaved();
-      } catch (err) { toast(err.message, 'error'); }
-    });
-  });
-}
-
 async function renderCoursesBody(container, navigate) {
-  const categories = await api.get('/categories');
-  let filters = { q: '', status: '', includeArchived: false };
+  let filters = { q: '', status: '' };
 
   const load = async () => {
     const qs = new URLSearchParams();
     if (filters.q) qs.set('q', filters.q);
     if (filters.status) qs.set('status', filters.status);
-    if (filters.includeArchived) qs.set('includeArchived', 'true');
     const courses = await api.get(`/courses?${qs.toString()}`);
 
     container.innerHTML = `
       <div class="toolbar">
         <div class="toolbar-filters">
-          <input type="text" id="course-search" placeholder="Search courses or languages..." value="${esc(filters.q)}" style="width:240px" />
+          <input type="text" id="course-search" placeholder="Search courses or topics..." value="${esc(filters.q)}" style="width:240px" />
           <select id="course-status-filter" style="width:155px">
             <option value="">All Statuses</option>
-            ${['NotStarted', 'Active', 'Paused', 'Completed', 'Archived'].map(s =>
+            ${['NotStarted', 'Active', 'Paused', 'Completed'].map(s =>
               `<option value="${s}" ${filters.status === s ? 'selected' : ''}>${s}</option>`).join('')}
           </select>
-          <label class="inline-check small"><input type="checkbox" id="show-archived" ${filters.includeArchived ? 'checked' : ''} /> Archived</label>
         </div>
-        <button class="btn btn-primary" id="new-course-btn">+ New Course</button>
+        <span class="small muted">${courses.length} course${courses.length === 1 ? '' : 's'} available</span>
       </div>
 
       ${courses.length === 0
-        ? '<div class="empty-state">No courses match your filters. Create a course for any language, framework, or discipline.</div>'
+        ? '<div class="empty-state">No courses match your search filter.</div>'
         : `<div class="grid grid-3">${courses.map(c => `
             <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.85rem">
               <div>
@@ -303,8 +167,6 @@ async function renderCoursesBody(container, navigate) {
                 ${!c.isEnrolled ? `<button class="btn btn-sm btn-success" data-enrol="${c.id}">Enrol</button>` : ''}
                 ${c.status === 'Active' ? `<button class="btn btn-sm btn-secondary" data-set-status="${c.id}" data-val="Paused">Pause</button>` : ''}
                 ${c.status === 'Paused' || c.status === 'NotStarted' ? `<button class="btn btn-sm btn-secondary" data-set-status="${c.id}" data-val="Active">Resume</button>` : ''}
-                <button class="btn btn-sm btn-ghost" data-edit-course="${c.id}">Edit</button>
-                <button class="btn btn-sm btn-ghost" style="color:var(--danger)" data-del-course="${c.id}" data-title="${esc(c.title)}">Delete</button>
               </div>
             </article>
           `).join('')}</div>`
@@ -313,8 +175,6 @@ async function renderCoursesBody(container, navigate) {
 
     container.querySelector('#course-search').addEventListener('change', (e) => { filters.q = e.target.value; load(); });
     container.querySelector('#course-status-filter').addEventListener('change', (e) => { filters.status = e.target.value; load(); });
-    container.querySelector('#show-archived').addEventListener('change', (e) => { filters.includeArchived = e.target.checked; load(); });
-    container.querySelector('#new-course-btn').addEventListener('click', () => openCourseModal(null, categories, load));
 
     container.querySelectorAll('[data-open-curr]').forEach(b => b.addEventListener('click', () => navigate('learn', { courseId: b.dataset.openCurr })));
     container.querySelectorAll('[data-enrol]').forEach(b => b.addEventListener('click', async () => {
@@ -327,89 +187,9 @@ async function renderCoursesBody(container, navigate) {
       toast(`Course marked ${b.dataset.val}`, 'success');
       await load();
     }));
-    container.querySelectorAll('[data-edit-course]').forEach(b => b.addEventListener('click', async () => {
-      const detail = await api.get(`/courses/${b.dataset.editCourse}`);
-      openCourseModal(detail, categories, load);
-    }));
-    container.querySelectorAll('[data-del-course]').forEach(b => b.addEventListener('click', () => {
-      confirmDialog('Delete Course', `Permanently delete "${b.dataset.title}" and its modules/topics?`, async () => {
-        await api.del(`/courses/${b.dataset.delCourse}`);
-        toast('Course deleted', 'success');
-        await load();
-      });
-    }));
   };
 
   await load();
-}
-
-function openCourseModal(existing, categories, onSaved) {
-  openModal(existing ? 'Edit Course' : 'Create New Course', `
-    <form id="course-form" class="form-stack">
-      <label><span>Course Title</span><input type="text" name="title" required value="${esc(existing?.title || '')}" placeholder="e.g., Python FastAPI Backend, Docker Essentials" /></label>
-      <div class="form-row">
-        <label><span>Language / Technology</span><input type="text" name="technology" value="${esc(existing?.technology || '')}" placeholder="e.g., C#, Python, Go, SQL" /></label>
-        <label><span>Category</span>
-          <select name="categoryId">
-            <option value="">Uncategorized</option>
-            ${categories.map(cat => `<option value="${cat.id}" ${existing?.categoryId === cat.id ? 'selected' : ''}>${esc(cat.name)}</option>`).join('')}
-          </select>
-        </label>
-      </div>
-      <div class="form-row">
-        <label><span>Difficulty</span>
-          <select name="difficulty">
-            ${['Beginner', 'Intermediate', 'Advanced'].map(d => `<option value="${d}" ${existing?.difficulty === d ? 'selected' : ''}>${d}</option>`).join('')}
-          </select>
-        </label>
-        <label><span>Estimated Hours</span><input type="number" name="estimatedHours" min="0" step="0.5" value="${existing?.estimatedHours ?? 4}" /></label>
-      </div>
-      <label><span>Description</span><textarea name="description">${esc(existing?.description || '')}</textarea></label>
-      <label><span>Learning Objectives (one per line)</span><textarea name="objectives">${esc((existing?.learningObjectives || []).join('\n'))}</textarea></label>
-      <label><span>Prerequisites</span><input type="text" name="prerequisites" value="${esc(existing?.prerequisites || '')}" /></label>
-      <label><span>Personal Notes</span><textarea name="personalNotes">${esc(existing?.personalNotes || '')}</textarea></label>
-      ${existing ? `
-        <div class="form-row">
-          <label><span>Status</span>
-            <select name="status">
-              ${['NotStarted', 'Active', 'Paused', 'Completed', 'Archived'].map(s => `<option value="${s}" ${existing.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-            </select>
-          </label>
-          <label class="inline-check" style="margin-top:1.6rem"><input type="checkbox" name="isArchived" ${existing.isArchived ? 'checked' : ''} /> Archived</label>
-        </div>` : ''}
-      <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" id="m-cancel">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save Course</button>
-      </div>
-    </form>
-  `, (body) => {
-    body.querySelector('#m-cancel').addEventListener('click', closeModal);
-    body.querySelector('#course-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const objectives = String(fd.get('objectives') || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-      const payload = {
-        title: fd.get('title'),
-        technology: fd.get('technology'),
-        categoryId: fd.get('categoryId') || null,
-        difficulty: fd.get('difficulty'),
-        estimatedHours: Number(fd.get('estimatedHours')) || 0,
-        description: fd.get('description'),
-        learningObjectives: objectives,
-        prerequisites: fd.get('prerequisites'),
-        personalNotes: fd.get('personalNotes'),
-        status: fd.get('status') || 'Active',
-        isArchived: fd.get('isArchived') === 'on'
-      };
-      try {
-        if (existing) await api.put(`/courses/${existing.id}`, payload);
-        else await api.post('/courses', payload);
-        closeModal();
-        toast('Course saved', 'success');
-        await onSaved();
-      } catch (err) { toast(err.message, 'error'); }
-    });
-  });
 }
 
 // ================== LEARN CLASSROOM (DISTRACTION-FREE READER) ==================
@@ -463,10 +243,8 @@ export async function renderLearnClassroom(container, navigate, params = {}) {
         </div>
 
         <div class="toolbar-filters">
-          <button type="button" class="btn btn-sm ${authorMode ? 'btn-primary' : 'btn-ghost'}" id="toggle-author-btn" title="Show curriculum authoring buttons">
-            ${authorMode ? 'Done Editing' : 'Edit Curriculum'}
-          </button>
-          ${authorMode ? '<button type="button" class="btn btn-sm btn-primary" id="add-module-btn">+ Module</button>' : ''}
+          <span class="badge badge-primary">${esc(courseDetail.technology || 'Curated Track')}</span>
+          <span class="small muted">${courseDetail.progressPercent}% complete</span>
         </div>
       </div>
 

@@ -1,5 +1,5 @@
-import { api } from '../api.js?v=7';
-import { THEMES, normalizeThemeId, esc, safeUrl, renderMarkdown, stageBadge, formatDate, formatDateTime, toast, openModal, closeModal, confirmDialog } from '../utils.js?v=7';
+import { api } from '../api.js?v=8';
+import { THEMES, normalizeThemeId, esc, safeUrl, renderMarkdown, stageBadge, formatDate, formatDateTime, toast, openModal, closeModal, confirmDialog } from '../utils.js?v=8';
 
 // ================== DEBUGGING JOURNAL ==================
 export async function renderDebugging(container) {
@@ -553,19 +553,15 @@ export async function renderRevisions(container) {
   await load();
 }
 
-// ================== SETTINGS & DYNAMIC TAXONOMY ==================
+// ================== SETTINGS & CURRICULUM SYNC ==================
 export async function renderSettings(container, onProfileUpdated) {
-  const [profile, categories, technologies] = await Promise.all([
-    api.get('/auth/me'),
-    api.get('/categories'),
-    api.get('/technologies')
-  ]);
+  const profile = await api.get('/auth/me');
 
   container.innerHTML = `
     <div class="hub-header">
       <div>
         <h1 style="margin:0">Settings &amp; Preferences</h1>
-        <p>Customize your study timer, spaced-repetition intervals, theme, and custom learning domains.</p>
+        <p>Customize your focus timer, spaced-repetition intervals, theme, and sync official curriculum updates.</p>
       </div>
     </div>
     <div class="grid grid-2" style="margin-bottom:1.25rem">
@@ -597,35 +593,13 @@ export async function renderSettings(container, onProfileUpdated) {
       </section>
 
       <section class="card">
-        <h3>Extensible Learning Domains</h3>
-        <p class="small muted">Add new categories, languages, frameworks, or engineering disciplines without touching code or database schemas.</p>
-
-        <h4 class="small" style="margin-top:0.75rem">Course Categories</h4>
-        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:0.6rem">
-          ${categories.map(c => `<span class="badge">${esc(c.name)} (${c.courseCount})</span>`).join('')}
+        <h3>Official Curriculum &amp; Question Bank Updates</h3>
+        <p class="small muted">DAYRO Academy curricula and question banks are curated and deployed directly with platform updates. Click below after any new deployment to safely import newly added lessons, expanded topic quizzes, and updated Placement Diagnostic questions into your account.</p>
+        <div class="lesson-callout" style="margin:1rem 0">
+          <strong class="small">100% Safe &amp; Non-Destructive</strong>
+          <p class="xs muted" style="margin:0.35rem 0 0">Syncing never deletes or overwrites your existing progress, completed lessons, teach-back notes, or quiz attempt history.</p>
         </div>
-        <form id="cat-form" style="display:flex;gap:0.5rem;margin-bottom:1rem">
-          <input type="text" name="name" required placeholder="e.g., AI & Machine Learning, Cybersecurity" />
-          <button type="submit" class="btn btn-secondary">Add</button>
-        </form>
-
-        <h4 class="small">Technologies &amp; Languages</h4>
-        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:0.6rem">
-          ${technologies.map(t => `<span class="badge badge-primary">${esc(t.name)} (${esc(t.kind)})</span>`).join('')}
-        </div>
-        <form id="tech-form" style="display:flex;gap:0.5rem">
-          <input type="text" name="name" required placeholder="e.g., Python, Rust, Kubernetes" />
-          <select name="kind" style="width:140px">
-            ${['Language', 'Framework', 'Tool', 'Database', 'Cloud', 'Discipline'].map(k => `<option value="${k}">${k}</option>`).join('')}
-          </select>
-          <button type="submit" class="btn btn-secondary">Add</button>
-        </form>
-
-        <div style="margin-top:1.1rem;padding-top:0.9rem;border-top:1px solid var(--border)">
-          <h4 class="small">Starter Curriculum Updates</h4>
-          <p class="small muted">Safely import the redesigned 6-stage DAYRO Academy starter curriculum and newly authored lessons alongside your existing courses without modifying or deleting any progress.</p>
-          <button type="button" class="btn btn-secondary btn-sm" id="sync-starter-btn">Sync New Starter Lessons</button>
-        </div>
+        <button type="button" class="btn btn-primary" id="sync-starter-btn">Sync Latest Curriculum &amp; Question Bank</button>
       </section>
     </div>
   `;
@@ -654,33 +628,16 @@ export async function renderSettings(container, onProfileUpdated) {
     onProfileUpdated(updated);
   });
 
-  container.querySelector('#cat-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    try {
-      await api.post('/categories', { name: new FormData(e.target).get('name') });
-      toast('Category added', 'success');
-      await renderSettings(container, onProfileUpdated);
-    } catch (err) { toast(err.message, 'error'); }
-  });
-
-  container.querySelector('#tech-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    try {
-      await api.post('/technologies', { name: fd.get('name'), kind: fd.get('kind') });
-      toast('Technology added', 'success');
-      await renderSettings(container, onProfileUpdated);
-    } catch (err) { toast(err.message, 'error'); }
-  });
-
   container.querySelector('#sync-starter-btn')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
     btn.disabled = true;
     try {
       const res = await api.post('/curriculum/sync-starter-content');
-      toast(res.addedTopics > 0
-        ? `Imported ${res.addedTopics} newly authored starter topic(s) into empty modules!`
-        : 'Your starter curriculum is already up to date.', 'success');
+      const addedTopics = res.addedTopics || 0;
+      const addedQuestions = res.addedQuestions || 0;
+      toast(addedTopics > 0 || addedQuestions > 0
+        ? `Synced ${addedTopics} new topic(s) and ${addedQuestions} new quiz/diagnostic question(s)!`
+        : 'Your curriculum and question bank are already up to date.', 'success');
     } catch (err) { toast(err.message, 'error'); }
     finally { btn.disabled = false; }
   });

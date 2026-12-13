@@ -60,7 +60,12 @@
               "title": "Knowledge Check: Text vs Expression",
               "interactivePayload": {
                 "prompt": "What does `Console.WriteLine(\"5 + 5\");` print to the screen?",
-                "options": ["10", "5 + 5", "Nothing — it causes a compiler error", "55"],
+                "options": [
+                  "10",
+                  "5 + 5",
+                  "Nothing — it causes a compiler error",
+                  "55"
+                ],
                 "correctIndex": 1,
                 "hint": "Look closely at the quotation marks around `\"5 + 5\"`. Does C# calculate math inside quotation marks, or treat quoted characters as literal text?",
                 "explanation": "Anything inside double quotes `\"...\"` is a literal text string, so C# prints `5 + 5` verbatim. Without quotes (`Console.WriteLine(5 + 5);`), it computes and prints `10`."
@@ -121,9 +126,18 @@
             "points": 1,
             "explanationMarkdown": "The compiler checks syntax and type rules and translates C# source code into Intermediate Language (IL) inside an assembly.",
             "options": [
-              { "label": "Check syntax/types and translate C# source code into Intermediate Language (IL)", "isCorrect": true },
-              { "label": "Upload your code to the internet", "isCorrect": false },
-              { "label": "Automatically fix logic mistakes in your algorithm", "isCorrect": false }
+              {
+                "label": "Check syntax/types and translate C# source code into Intermediate Language (IL)",
+                "isCorrect": true
+              },
+              {
+                "label": "Upload your code to the internet",
+                "isCorrect": false
+              },
+              {
+                "label": "Automatically fix logic mistakes in your algorithm",
+                "isCorrect": false
+              }
             ]
           },
           {
@@ -133,9 +147,95 @@
             "points": 1,
             "explanationMarkdown": "Without quotes, `10 + 5` is evaluated as numeric addition and prints `15`.",
             "options": [
-              { "label": "10 + 5", "isCorrect": false },
-              { "label": "15", "isCorrect": true },
-              { "label": "105", "isCorrect": false }
+              {
+                "label": "10 + 5",
+                "isCorrect": false
+              },
+              {
+                "label": "15",
+                "isCorrect": true
+              },
+              {
+                "label": "105",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What is Intermediate Language (IL) in .NET?",
+            "explanationMarkdown": "Roslyn compiles C# source into IL inside a `.dll`, and the CLR JIT compiler translates IL to native machine instructions at runtime.",
+            "options": [
+              {
+                "label": "Platform-neutral bytecode produced by the C# compiler that the CLR JIT-compiles to native CPU instructions",
+                "isCorrect": true
+              },
+              {
+                "label": "A human-written pseudocode document",
+                "isCorrect": false
+              },
+              {
+                "label": "A PostgreSQL query language",
+                "isCorrect": false
+              },
+              {
+                "label": "Encrypted HTML sent to browsers",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What happens if you type `console.writeline(\"Hi\");` in C#?",
+            "explanationMarkdown": "C# is strictly case-sensitive; `Console` and `WriteLine` must match exact PascalCase spelling.",
+            "options": [
+              {
+                "label": "Compile-time error because C# identifiers are case-sensitive (`Console.WriteLine`)",
+                "isCorrect": true
+              },
+              {
+                "label": "Prints `Hi` in lowercase automatically",
+                "isCorrect": false
+              },
+              {
+                "label": "Prints nothing and exits with code 0",
+                "isCorrect": false
+              },
+              {
+                "label": "Only fails on Linux",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "CodeOutputPrediction",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does this C# snippet output?",
+            "codeSnippet": "Console.WriteLine(5 + 5);\nConsole.WriteLine(\"5 + 5\");",
+            "codeLanguage": "csharp",
+            "explanationMarkdown": "Without quotes `5 + 5` is evaluated as integer addition (`10`); inside quotes `\"5 + 5\"` is printed verbatim.",
+            "options": [
+              {
+                "label": "10\n5 + 5",
+                "isCorrect": true
+              },
+              {
+                "label": "5 + 5\n10",
+                "isCorrect": false
+              },
+              {
+                "label": "10\n10",
+                "isCorrect": false
+              },
+              {
+                "label": "55\n55",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -151,7 +251,9 @@
       "estimatedMinutes": 30,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s1-m01-t01"],
+      "prerequisiteTopicKeys": [
+        "s1-m01-t01"
+      ],
       "learningObjectives": [
         "Create, build, and run a .NET 10 console project from the command line",
         "Explain the purpose of Program.cs, the .csproj file, and namespaces",
@@ -263,9 +365,18 @@
             "points": 1,
             "explanationMarkdown": "The `.csproj` file declares the target framework, compiler settings, and package/project references.",
             "options": [
-              { "label": "Program.cs", "isCorrect": false },
-              { "label": "The .csproj file", "isCorrect": true },
-              { "label": "README.md", "isCorrect": false }
+              {
+                "label": "Program.cs",
+                "isCorrect": false
+              },
+              {
+                "label": "The .csproj file",
+                "isCorrect": true
+              },
+              {
+                "label": "README.md",
+                "isCorrect": false
+              }
             ]
           },
           {
@@ -275,8 +386,89 @@
             "points": 1,
             "explanationMarkdown": "True. Having top-level statements in two files causes compiler error `CS8802`.",
             "options": [
-              { "label": "True", "isCorrect": true },
-              { "label": "False", "isCorrect": false }
+              {
+                "label": "True",
+                "isCorrect": true
+              },
+              {
+                "label": "False",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which .NET CLI command compiles and executes the project in the current directory in one step?",
+            "explanationMarkdown": "`dotnet run` restores/builds if needed and launches the compiled application.",
+            "options": [
+              {
+                "label": "dotnet run",
+                "isCorrect": true
+              },
+              {
+                "label": "dotnet new",
+                "isCorrect": false
+              },
+              {
+                "label": "dotnet sln",
+                "isCorrect": false
+              },
+              {
+                "label": "dotnet restore",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What information does a C# compiler diagnostic like `Program.cs(14,22): error CS1002: ; expected` give you?",
+            "explanationMarkdown": "Reading file, line, column, and error code lets you pinpoint and fix syntax issues immediately.",
+            "options": [
+              {
+                "label": "File name (`Program.cs`), line 14, column 22, error code `CS1002`, and missing semicolon hint",
+                "isCorrect": true
+              },
+              {
+                "label": "That the computer ran out of RAM",
+                "isCorrect": false
+              },
+              {
+                "label": "That PostgreSQL rejected port 1422",
+                "isCorrect": false
+              },
+              {
+                "label": "A warning you can safely ignore",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Where are a C# project's target framework (`net10.0`) and NuGet package references declared?",
+            "explanationMarkdown": "The `.csproj` MSBuild file defines the target framework, build settings, and package/project references.",
+            "options": [
+              {
+                "label": "Inside the `.csproj` file",
+                "isCorrect": true
+              },
+              {
+                "label": "Inside `README.md`",
+                "isCorrect": false
+              },
+              {
+                "label": "Inside `bin/Debug`",
+                "isCorrect": false
+              },
+              {
+                "label": "Inside `Console.WriteLine`",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -292,7 +484,9 @@
       "estimatedMinutes": 35,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s1-m02-t01"],
+      "prerequisiteTopicKeys": [
+        "s1-m02-t01"
+      ],
       "learningObjectives": [
         "Choose the right C# data type for whole numbers, text, booleans, and exact currency (decimal)",
         "Use const for unchanging values and TryParse to convert user input without crashing",
@@ -338,7 +532,12 @@
               "title": "Knowledge Check: Division Precedence",
               "interactivePayload": {
                 "prompt": "What is printed by `Console.WriteLine(5 / 2 + 1.5);`?",
-                "options": ["4", "3.5", "4.0", "3"],
+                "options": [
+                  "4",
+                  "3.5",
+                  "4.0",
+                  "3"
+                ],
                 "correctIndex": 1,
                 "hint": "Remember operator precedence and operand types: `5 / 2` runs first. What type are BOTH `5` and `2`?",
                 "explanation": "`5 / 2` divides two `int` values first, producing `2` (remainder dropped). Then `2 + 1.5` promotes `2` to `double` and prints `3.5`."
@@ -399,9 +598,18 @@
             "points": 1,
             "explanationMarkdown": "`decimal` uses exact base-10 arithmetic, preventing binary floating-point rounding errors.",
             "options": [
-              { "label": "float", "isCorrect": false },
-              { "label": "double", "isCorrect": false },
-              { "label": "decimal", "isCorrect": true }
+              {
+                "label": "float",
+                "isCorrect": false
+              },
+              {
+                "label": "double",
+                "isCorrect": false
+              },
+              {
+                "label": "decimal",
+                "isCorrect": true
+              }
             ]
           },
           {
@@ -411,9 +619,95 @@
             "points": 1,
             "explanationMarkdown": "Both operands are integers, so C# performs integer division and truncates `2.25` to `2`.",
             "options": [
-              { "label": "2.25", "isCorrect": false },
-              { "label": "2", "isCorrect": true },
-              { "label": "3", "isCorrect": false }
+              {
+                "label": "2.25",
+                "isCorrect": false
+              },
+              {
+                "label": "2",
+                "isCorrect": true
+              },
+              {
+                "label": "3",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why should financial amounts like `$19.99` be stored in `decimal` rather than `double` in C#?",
+            "explanationMarkdown": "Binary floating-point (`double`) cannot represent many base-10 fractions exactly; `decimal` avoids cent-level rounding errors in billing.",
+            "options": [
+              {
+                "label": "`decimal` uses base-10 arithmetic and avoids binary floating-point rounding drift (`0.1 + 0.2 != 0.3`)",
+                "isCorrect": true
+              },
+              {
+                "label": "`double` cannot represent numbers with a decimal point",
+                "isCorrect": false
+              },
+              {
+                "label": "`decimal` uses less memory than `int`",
+                "isCorrect": false
+              },
+              {
+                "label": "`double` is deprecated in .NET 10",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does `17 % 5` evaluate to in C#?",
+            "explanationMarkdown": "The remainder (modulo) operator `%` returns what is left after integer division: `17 = 3 * 5 + 2`.",
+            "options": [
+              {
+                "label": "2",
+                "isCorrect": true
+              },
+              {
+                "label": "3",
+                "isCorrect": false
+              },
+              {
+                "label": "3.4",
+                "isCorrect": false
+              },
+              {
+                "label": "0",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "CodeOutputPrediction",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does this C# snippet output?",
+            "codeSnippet": "int a = 7, b = 2;\nConsole.WriteLine((double)a / b);",
+            "codeLanguage": "csharp",
+            "explanationMarkdown": "Casting `(double)a` promotes the division to floating-point before dividing, producing `3.5`.",
+            "options": [
+              {
+                "label": "3.5",
+                "isCorrect": true
+              },
+              {
+                "label": "3",
+                "isCorrect": false
+              },
+              {
+                "label": "4",
+                "isCorrect": false
+              },
+              {
+                "label": "Compiler error",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -429,7 +723,9 @@
       "estimatedMinutes": 30,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s1-m03-t01"],
+      "prerequisiteTopicKeys": [
+        "s1-m03-t01"
+      ],
       "learningObjectives": [
         "Write clear branching logic using if/else if/else and boolean operators",
         "Use short-circuit evaluation (`&&`, `||`) to prevent null-reference crashes",
@@ -540,9 +836,120 @@
             "points": 1,
             "explanationMarkdown": "Because `95 >= 50` is true, the first branch always wins and `\"Distinction\"` is unreachable.",
             "options": [
-              { "label": "Scores >= 90 always match the first branch and never reach Distinction", "isCorrect": true },
-              { "label": "It throws DivideByZeroException", "isCorrect": false },
-              { "label": "It returns Distinction for every score", "isCorrect": false }
+              {
+                "label": "Scores >= 90 always match the first branch and never reach Distinction",
+                "isCorrect": true
+              },
+              {
+                "label": "It throws DivideByZeroException",
+                "isCorrect": false
+              },
+              {
+                "label": "It returns Distinction for every score",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does the short-circuiting `&&` operator do in `if (user != null && user.IsActive)` when `user` is `null`?",
+            "explanationMarkdown": "`&&` short-circuits when the left side is `false`, making null-guard checks safe.",
+            "options": [
+              {
+                "label": "Stops immediately after `user != null` evaluates to `false` without evaluating `user.IsActive`",
+                "isCorrect": true
+              },
+              {
+                "label": "Evaluates `user.IsActive` anyway and throws `NullReferenceException`",
+                "isCorrect": false
+              },
+              {
+                "label": "Converts `user` into a default object",
+                "isCorrect": false
+              },
+              {
+                "label": "Always enters the `if` block",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why are early-return guard clauses preferred over 4–5 levels of nested `if` statements?",
+            "explanationMarkdown": "Guard clauses reduce cognitive load and make error conditions immediately visible at the top of a method.",
+            "options": [
+              {
+                "label": "They handle invalid/edge cases up front and keep the happy path flat and readable",
+                "isCorrect": true
+              },
+              {
+                "label": "Nested `if` statements do not compile in .NET 10",
+                "isCorrect": false
+              },
+              {
+                "label": "Guard clauses skip type checking",
+                "isCorrect": false
+              },
+              {
+                "label": "Early returns double CPU clock speed",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "CodeOutputPrediction",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does this switch expression output?",
+            "codeSnippet": "int age = 25;\nstring group = age switch\n{\n    < 13 => \"Child\",\n    < 18 => \"Teen\",\n    < 65 => \"Adult\",\n    _ => \"Senior\"\n};\nConsole.WriteLine(group);",
+            "codeLanguage": "csharp",
+            "explanationMarkdown": "Switch expression arms are checked top-to-bottom; `25` does not match `< 13` or `< 18`, and matches `< 65` -> `\"Adult\"`.",
+            "options": [
+              {
+                "label": "Adult",
+                "isCorrect": true
+              },
+              {
+                "label": "Teen",
+                "isCorrect": false
+              },
+              {
+                "label": "Senior",
+                "isCorrect": false
+              },
+              {
+                "label": "Child",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What happens if a C# switch expression omits the discard `_` arm and does not cover every possible input value?",
+            "explanationMarkdown": "Non-exhaustive switch expressions warn at compile time and throw `SwitchExpressionException` if no arm matches at runtime.",
+            "options": [
+              {
+                "label": "The compiler emits a warning and an unmatched runtime value throws `SwitchExpressionException`",
+                "isCorrect": true
+              },
+              {
+                "label": "It silently returns `0`",
+                "isCorrect": false
+              },
+              {
+                "label": "It always returns the first arm",
+                "isCorrect": false
+              },
+              {
+                "label": "It restarts the program",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -558,7 +965,9 @@
       "estimatedMinutes": 30,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s1-m04-t01"],
+      "prerequisiteTopicKeys": [
+        "s1-m04-t01"
+      ],
       "learningObjectives": [
         "Choose between foreach, for, and while based on the problem",
         "Trace loop variables step-by-step and prevent off-by-one boundary bugs",
@@ -604,7 +1013,12 @@
               "title": "Knowledge Check: Tracing continue",
               "interactivePayload": {
                 "prompt": "What does `int sum = 0; for (int i = 1; i <= 5; i++) { if (i % 2 == 0) continue; sum += i; } Console.WriteLine(sum);` print?",
-                "options": ["15", "6", "9", "10"],
+                "options": [
+                  "15",
+                  "6",
+                  "9",
+                  "10"
+                ],
                 "correctIndex": 2,
                 "hint": "Check which values of `i` between 1 and 5 have `i % 2 == 0` (even numbers). Those get skipped by `continue`—sum only the remaining numbers!",
                 "explanation": "Even numbers 2 and 4 are skipped by `continue`, leaving `1 + 3 + 5 = 9`."
@@ -665,9 +1079,120 @@
             "points": 1,
             "explanationMarkdown": "Valid indices run `0` to `arr.Length - 1`; accessing `arr[arr.Length]` throws `IndexOutOfRangeException`.",
             "options": [
-              { "label": "NullReferenceException", "isCorrect": false },
-              { "label": "IndexOutOfRangeException", "isCorrect": true },
-              { "label": "FormatException", "isCorrect": false }
+              {
+                "label": "NullReferenceException",
+                "isCorrect": false
+              },
+              {
+                "label": "IndexOutOfRangeException",
+                "isCorrect": true
+              },
+              {
+                "label": "FormatException",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "CodeOutputPrediction",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does this `for` loop output?",
+            "codeSnippet": "for (int i = 0; i < 6; i += 2)\n    Console.Write(i + \" \");",
+            "codeLanguage": "csharp",
+            "explanationMarkdown": "`i` starts at 0, increments by 2 each iteration (`0`, `2`, `4`), and stops before `6` because `6 < 6` is false.",
+            "options": [
+              {
+                "label": "0 2 4",
+                "isCorrect": true
+              },
+              {
+                "label": "0 1 2 3 4",
+                "isCorrect": false
+              },
+              {
+                "label": "2 4 6",
+                "isCorrect": false
+              },
+              {
+                "label": "0 2 4 6",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What is the difference between `break` and `continue` inside a loop?",
+            "explanationMarkdown": "`break` terminates the enclosing loop, whereas `continue` jumps straight to the next iteration check.",
+            "options": [
+              {
+                "label": "`break` exits the entire loop immediately; `continue` skips only the rest of the current iteration",
+                "isCorrect": true
+              },
+              {
+                "label": "`continue` exits the entire program; `break` pauses for 1 second",
+                "isCorrect": false
+              },
+              {
+                "label": "They are exact synonyms",
+                "isCorrect": false
+              },
+              {
+                "label": "`break` only works in `while` loops",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why does modifying a `List<T>` (adding/removing elements) inside a `foreach` loop throw `InvalidOperationException`?",
+            "explanationMarkdown": "Mutating a `List<T>` during `foreach` invalidates its enumerator; iterate backwards with `for`, use `RemoveAll`, or build a new filtered list.",
+            "options": [
+              {
+                "label": "The list enumerator detects version mutation during traversal to prevent skipped elements or corrupted iteration",
+                "isCorrect": true
+              },
+              {
+                "label": "`List<T>` is permanently read-only after creation",
+                "isCorrect": false
+              },
+              {
+                "label": "`foreach` only works on arrays",
+                "isCorrect": false
+              },
+              {
+                "label": "C# forbids deleting items from lists",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "When is a `do { ... } while (condition);` loop preferred over `while (condition)`?",
+            "explanationMarkdown": "`do/while` checks the condition *after* running the body, guaranteeing at least one execution.",
+            "options": [
+              {
+                "label": "When the loop body must execute at least once (such as prompting a user for menu input before checking exit)",
+                "isCorrect": true
+              },
+              {
+                "label": "When you want zero iterations on valid input",
+                "isCorrect": false
+              },
+              {
+                "label": "When iterating over a `Dictionary`",
+                "isCorrect": false
+              },
+              {
+                "label": "Only when writing async code",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -683,7 +1208,9 @@
       "estimatedMinutes": 35,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s1-m05-t01"],
+      "prerequisiteTopicKeys": [
+        "s1-m05-t01"
+      ],
       "learningObjectives": [
         "Split a long script into small, single-purpose methods with clear inputs and outputs",
         "Explain how arguments pass into parameters and how return values flow back",
@@ -794,8 +1321,116 @@
             "points": 1,
             "explanationMarkdown": "True. The C# compiler enforces definite assignment on every non-throwing return path.",
             "options": [
-              { "label": "True", "isCorrect": true },
-              { "label": "False", "isCorrect": false }
+              {
+                "label": "True",
+                "isCorrect": true
+              },
+              {
+                "label": "False",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does `int.TryParse(\"42\", out int value)` return and do?",
+            "explanationMarkdown": "The `Try*` + `out` pattern safely handles untrusted user input without exception overhead.",
+            "options": [
+              {
+                "label": "Returns `true` and assigns `42` to `value` without throwing exceptions on invalid strings",
+                "isCorrect": true
+              },
+              {
+                "label": "Throws `FormatException` if the input is valid",
+                "isCorrect": false
+              },
+              {
+                "label": "Always returns `42` as an integer",
+                "isCorrect": false
+              },
+              {
+                "label": "Modifies the original string in place",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "CodeOutputPrediction",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What is the output of this method-scope example?",
+            "codeSnippet": "int x = 10;\nx = DoubleIt(x);\nConsole.WriteLine(x);\n\nstatic int DoubleIt(int n) => n * 2;",
+            "codeLanguage": "csharp",
+            "explanationMarkdown": "`DoubleIt` returns `n * 2` (`20`), which is assigned back to `x` in the caller.",
+            "options": [
+              {
+                "label": "20",
+                "isCorrect": true
+              },
+              {
+                "label": "10",
+                "isCorrect": false
+              },
+              {
+                "label": "30",
+                "isCorrect": false
+              },
+              {
+                "label": "Compiler error",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does the `params` keyword allow on a method parameter like `int Sum(params int[] nums)`?",
+            "explanationMarkdown": "`params` lets callers supply a variable number of arguments cleanly without manually allocating an array.",
+            "options": [
+              {
+                "label": "Callers can pass a comma-separated list of arguments (`Sum(1, 2, 3)`) or an array directly",
+                "isCorrect": true
+              },
+              {
+                "label": "Forces the method to run asynchronously",
+                "isCorrect": false
+              },
+              {
+                "label": "Makes all parameters optional nulls",
+                "isCorrect": false
+              },
+              {
+                "label": "Prevents calling the method from another file",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why should each method have one clear responsibility and descriptive verb-noun name (e.g., `CalculateShippingFee`)?",
+            "explanationMarkdown": "Clear single-purpose methods make complex workflows readable and unit-testable.",
+            "options": [
+              {
+                "label": "It makes code self-documenting, easier to test in isolation, and safer to change without side effects",
+                "isCorrect": true
+              },
+              {
+                "label": "C# restricts methods to 5 lines maximum",
+                "isCorrect": false
+              },
+              {
+                "label": "Long method names run faster in the CLR",
+                "isCorrect": false
+              },
+              {
+                "label": "Because `Program.cs` cannot contain `if` statements",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -811,7 +1446,9 @@
       "estimatedMinutes": 30,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s1-m06-t01"],
+      "prerequisiteTopicKeys": [
+        "s1-m06-t01"
+      ],
       "learningObjectives": [
         "Apply a repeatable 5-step debugging process instead of random trial-and-error",
         "Read a C# runtime exception type, message, and stack trace to locate the exact failing line",
@@ -922,9 +1559,120 @@
             "points": 1,
             "explanationMarkdown": "Reading the exception type, message, and the first frame pointing to your own source file/line immediately narrows down where to inspect.",
             "options": [
-              { "label": "Read the exception type, message, and locate the first stack frame in your own code", "isCorrect": true },
-              { "label": "Restart your computer", "isCorrect": false },
-              { "label": "Wrap Main in try { } catch { }", "isCorrect": false }
+              {
+                "label": "Read the exception type, message, and locate the first stack frame in your own code",
+                "isCorrect": true
+              },
+              {
+                "label": "Restart your computer",
+                "isCorrect": false
+              },
+              {
+                "label": "Wrap Main in try { } catch { }",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "When debugging a failing method in VS Code / Visual Studio, what does **Step Over (`F10`)** do compared to **Step Into (`F11`)**?",
+            "explanationMarkdown": "Use Step Over (`F10`) to move cleanly through high-level flow and Step Into (`F11`) when you suspect a bug inside a helper method.",
+            "options": [
+              {
+                "label": "Step Over executes a called method as one unit; Step Into enters inside that method line-by-line",
+                "isCorrect": true
+              },
+              {
+                "label": "Step Over skips the line without running it",
+                "isCorrect": false
+              },
+              {
+                "label": "Step Into deletes the breakpoint",
+                "isCorrect": false
+              },
+              {
+                "label": "They behave identically",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Where should you look FIRST when reading a .NET exception stack trace?",
+            "explanationMarkdown": "The exception type + message explain *what* failed, and the topmost frame in your own code pinpoints *where* it triggered.",
+            "options": [
+              {
+                "label": "The exception type, message, and the topmost frame inside *your* own source files (file + line number)",
+                "isCorrect": true
+              },
+              {
+                "label": "Only the very last line of the framework runtime frames",
+                "isCorrect": false
+              },
+              {
+                "label": "Ignore the exception type and randomly rewrite code",
+                "isCorrect": false
+              },
+              {
+                "label": "Delete `try/catch` blocks until it compiles",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What is the single best first step when a bug happens intermittently?",
+            "explanationMarkdown": "Reproducing a bug reliably turns guesswork into systematic root-cause verification.",
+            "options": [
+              {
+                "label": "Create a minimal, reliable reproduction with exact inputs so you can observe and verify the fix",
+                "isCorrect": true
+              },
+              {
+                "label": "Change 10 unrelated files at once and hope it disappears",
+                "isCorrect": false
+              },
+              {
+                "label": "Disable compiler warnings",
+                "isCorrect": false
+              },
+              {
+                "label": "Wrap `Main` in an empty `catch {}` block",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "CodeCorrection",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which bug does this snippet have?",
+            "codeSnippet": "string[] items = [\"A\", \"B\", \"C\"];\nfor (int i = 0; i <= items.Length; i++)\n    Console.WriteLine(items[i]);",
+            "codeLanguage": "csharp",
+            "explanationMarkdown": "Valid array indices are `0` through `Length - 1`; `i <= items.Length` accesses index `3` on a 3-element array.",
+            "options": [
+              {
+                "label": "Off-by-one loop condition `i <= items.Length` throws `IndexOutOfRangeException` on the last iteration",
+                "isCorrect": true
+              },
+              {
+                "label": "`items` cannot hold strings",
+                "isCorrect": false
+              },
+              {
+                "label": "`Console.WriteLine` cannot print array elements",
+                "isCorrect": false
+              },
+              {
+                "label": "Missing `async` keyword",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -940,7 +1688,9 @@
       "estimatedMinutes": 40,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s1-m07-t01"],
+      "prerequisiteTopicKeys": [
+        "s1-m07-t01"
+      ],
       "learningObjectives": [
         "Store dynamic collections in List<T> and key-value lookups in Dictionary<TKey, TValue>",
         "Explain string immutability and use StringBuilder & OrdinalIgnoreCase safely",
@@ -986,7 +1736,11 @@
               "title": "Knowledge Check: String Immutability",
               "interactivePayload": {
                 "prompt": "What does `string s = \"  hello  \"; s.Trim(); Console.WriteLine($\"[{s}]\");` print?",
-                "options": ["[hello]", "[  hello  ]", "Compiler error"],
+                "options": [
+                  "[hello]",
+                  "[  hello  ]",
+                  "Compiler error"
+                ],
                 "correctIndex": 1,
                 "hint": "Remember that C# strings are immutable: calling `.Trim()` returns a brand-new string—was that returned value assigned back to `s`?",
                 "explanation": "Because `s.Trim()` wasn't assigned back to `s`, `s` still holds `\"  hello  \"`."
@@ -1048,9 +1802,120 @@
             "points": 1,
             "explanationMarkdown": "`TryGetValue` returns `false` safely when a key is absent instead of throwing `KeyNotFoundException`.",
             "options": [
-              { "label": "It safely returns false on missing keys instead of throwing KeyNotFoundException", "isCorrect": true },
-              { "label": "It automatically adds missing keys with value 100", "isCorrect": false },
-              { "label": "dict[key] is deprecated in .NET 10", "isCorrect": false }
+              {
+                "label": "It safely returns false on missing keys instead of throwing KeyNotFoundException",
+                "isCorrect": true
+              },
+              {
+                "label": "It automatically adds missing keys with value 100",
+                "isCorrect": false
+              },
+              {
+                "label": "dict[key] is deprecated in .NET 10",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does `dict.TryGetValue(\"SKU-9\", out decimal price)` prevent compared to `dict[\"SKU-9\"]`?",
+            "explanationMarkdown": "Indexer access `dict[key]` throws `KeyNotFoundException` on missing keys; `TryGetValue` safely returns `false`.",
+            "options": [
+              {
+                "label": "Prevents throwing `KeyNotFoundException` when the key does not exist",
+                "isCorrect": true
+              },
+              {
+                "label": "Prevents duplicate values in the dictionary",
+                "isCorrect": false
+              },
+              {
+                "label": "Automatically inserts `\"SKU-9\"` with price 100",
+                "isCorrect": false
+              },
+              {
+                "label": "Converts the dictionary into an array",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why is `StringBuilder` recommended when concatenating thousands of strings inside a loop?",
+            "explanationMarkdown": "Strings are immutable in .NET; `StringBuilder` appends into a reusable buffer efficiently.",
+            "options": [
+              {
+                "label": "C# `string` is immutable, so `+=` allocates a brand-new string copy on every iteration (`O(n²)` allocations)",
+                "isCorrect": true
+              },
+              {
+                "label": "`string` does not support the `+` operator in loops",
+                "isCorrect": false
+              },
+              {
+                "label": "`StringBuilder` automatically translates text to JSON",
+                "isCorrect": false
+              },
+              {
+                "label": "`string` is limited to 256 characters",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "CodeOutputPrediction",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does this string snippet output?",
+            "codeSnippet": "string s = \"hello\";\ns.ToUpper();\nConsole.WriteLine(s);",
+            "codeLanguage": "csharp",
+            "explanationMarkdown": "`s.ToUpper()` returns a *new* uppercase string without mutating `s` because strings are immutable.",
+            "options": [
+              {
+                "label": "hello",
+                "isCorrect": true
+              },
+              {
+                "label": "HELLO",
+                "isCorrect": false
+              },
+              {
+                "label": "Compiler error",
+                "isCorrect": false
+              },
+              {
+                "label": "Null",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which collection guarantees every stored element is unique and provides fast `O(1)` membership checks (`Contains`)?",
+            "explanationMarkdown": "`HashSet<T>` rejects duplicates automatically and checks membership in `O(1)` average time.",
+            "options": [
+              {
+                "label": "HashSet<T>",
+                "isCorrect": true
+              },
+              {
+                "label": "List<T>",
+                "isCorrect": false
+              },
+              {
+                "label": "Queue<T>",
+                "isCorrect": false
+              },
+              {
+                "label": "T[]",
+                "isCorrect": false
+              }
             ]
           }
         ]

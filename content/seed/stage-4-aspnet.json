@@ -152,6 +152,81 @@
                 "isCorrect": false
               }
             ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "In a 3-project solution (`Core`, `Infrastructure`, `Api`), why should `Core` have zero NuGet dependencies on ASP.NET Core or EF Core?",
+            "explanationMarkdown": "A clean inward dependency arrow (`Api -> Infrastructure -> Core`) prevents tight coupling to web or ORM frameworks.",
+            "options": [
+              {
+                "label": "Keeping domain entities and calculators framework-agnostic makes them fast to unit test and reusable across APIs, workers, or CLIs",
+                "isCorrect": true
+              },
+              {
+                "label": "Because `.NET 10` forbids NuGet packages in class libraries",
+                "isCorrect": false
+              },
+              {
+                "label": "Because `Api` cannot reference `Core` otherwise",
+                "isCorrect": false
+              },
+              {
+                "label": "To disable Swagger documentation",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What happens if you try to call `builder.Services.AddScoped<MyService>()` AFTER `var app = builder.Build();`?",
+            "explanationMarkdown": "Phase 1 (`builder.Services`) registers dependencies; Phase 2 (`app.Use...` / `app.Map...`) configures the HTTP pipeline.",
+            "options": [
+              {
+                "label": "Throws `InvalidOperationException` because the DI container is frozen once `Build()` completes",
+                "isCorrect": true
+              },
+              {
+                "label": "Registers the service dynamically on the next HTTP request",
+                "isCorrect": false
+              },
+              {
+                "label": "Automatically converts it to a Singleton",
+                "isCorrect": false
+              },
+              {
+                "label": "Compiles as a no-op",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What role does a cloud reverse proxy (Render, Nginx, Cloudflare) play in front of Kestrel in production?",
+            "explanationMarkdown": "Pairing Kestrel with a reverse proxy + `UseForwardedHeaders()` is the standard production hosting topology.",
+            "options": [
+              {
+                "label": "Terminates HTTPS/TLS certificates, handles public edge routing, and forwards HTTP requests to Kestrel on `0.0.0.0:$PORT`",
+                "isCorrect": true
+              },
+              {
+                "label": "Compiles C# code on every request",
+                "isCorrect": false
+              },
+              {
+                "label": "Replaces PostgreSQL as the primary database",
+                "isCorrect": false
+              },
+              {
+                "label": "Disables JWT authentication",
+                "isCorrect": false
+              }
+            ]
           }
         ]
       }
@@ -308,6 +383,81 @@
                 "isCorrect": false
               }
             ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What does \"short-circuiting\" the ASP.NET Core middleware pipeline mean?",
+            "explanationMarkdown": "Short-circuiting avoids running downstream middleware and controllers when a response is already decided.",
+            "options": [
+              {
+                "label": "A middleware writes an HTTP response (e.g., 401/429 or static file) and returns WITHOUT calling `await next(context)`",
+                "isCorrect": true
+              },
+              {
+                "label": "Throwing an unhandled exception to crash Kestrel",
+                "isCorrect": false
+              },
+              {
+                "label": "Calling `await next(context)` twice in a row",
+                "isCorrect": false
+              },
+              {
+                "label": "Skipping `Program.cs` at startup",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why does modifying `context.Response.Headers` AFTER `await next(context)` often throw `InvalidOperationException`?",
+            "explanationMarkdown": "Use `context.Response.OnStarting(...)` before `await next(context)` when you need to append response headers safely.",
+            "options": [
+              {
+                "label": "Once the controller starts writing the response body, HTTP headers have already been flushed to the client and become read-only",
+                "isCorrect": true
+              },
+              {
+                "label": "ASP.NET Core forbids custom response headers",
+                "isCorrect": false
+              },
+              {
+                "label": "Headers can only be added inside `DbContext`",
+                "isCorrect": false
+              },
+              {
+                "label": "`HttpContext` is null after `next`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why must `app.UseForwardedHeaders()` run early in `Program.cs` when deployed behind Render or Nginx?",
+            "explanationMarkdown": "Without `UseForwardedHeaders()`, ASP.NET Core behind a TLS-terminating proxy thinks every request arrived over plain HTTP from the proxy IP.",
+            "options": [
+              {
+                "label": "So ASP.NET Core respects `X-Forwarded-Proto` (HTTPS) and `X-Forwarded-For` (real client IP) for downstream middleware and redirects",
+                "isCorrect": true
+              },
+              {
+                "label": "So Kestrel can connect to SQLite",
+                "isCorrect": false
+              },
+              {
+                "label": "To enable CORS automatically for every origin",
+                "isCorrect": false
+              },
+              {
+                "label": "Because `MapControllers()` refuses to compile without it",
+                "isCorrect": false
+              }
+            ]
           }
         ]
       }
@@ -454,6 +604,81 @@
               },
               {
                 "label": "From a query string parameter `?userId=...`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why is returning an EF Core entity with navigation properties directly from a controller action risky?",
+            "explanationMarkdown": "Dedicated Response DTOs enforce a stable, safe, minimal JSON contract decoupled from internal database tables.",
+            "options": [
+              {
+                "label": "It can leak sensitive columns (`PasswordHash`), expose internal schema names, and trigger circular JSON serialization exceptions",
+                "isCorrect": true
+              },
+              {
+                "label": "EF Core entities cannot have `Guid` properties",
+                "isCorrect": false
+              },
+              {
+                "label": "`ActionResult<T>` only accepts strings",
+                "isCorrect": false
+              },
+              {
+                "label": "Kestrel blocks entities over HTTPS",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Given `[HttpGet(\"courses/{id:guid}\")]`, what happens when a client requests `GET /courses/featured`?",
+            "explanationMarkdown": "Route constraints disambiguate parameterized paths from literal route segments cleanly.",
+            "options": [
+              {
+                "label": "The `:guid` route constraint prevents matching `featured` as a GUID, allowing a separate `[HttpGet(\"courses/featured\")]` route to match cleanly",
+                "isCorrect": true
+              },
+              {
+                "label": "ASP.NET Core converts `\"featured\"` into `Guid.Empty`",
+                "isCorrect": false
+              },
+              {
+                "label": "It throws a 500 server error",
+                "isCorrect": false
+              },
+              {
+                "label": "It deletes all courses",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Which parameter binding attribute explicitly reads a filter like `?difficulty=Beginner` from the URL?",
+            "explanationMarkdown": "`[FromQuery]` binds query-string values, `[FromRoute]` binds path segments, and `[FromBody]` deserializes JSON payloads.",
+            "options": [
+              {
+                "label": "`[FromQuery]`",
+                "isCorrect": true
+              },
+              {
+                "label": "`[FromBody]`",
+                "isCorrect": false
+              },
+              {
+                "label": "`[FromHeader]`",
+                "isCorrect": false
+              },
+              {
+                "label": "`[FromServices]`",
                 "isCorrect": false
               }
             ]
@@ -606,6 +831,81 @@
                 "isCorrect": false
               }
             ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Which DI lifetime creates ONE shared instance for the entire application lifetime (meaning it MUST be thread-safe)?",
+            "explanationMarkdown": "Singletons live from first resolution until application shutdown and are accessed concurrently by every HTTP request.",
+            "options": [
+              {
+                "label": "Singleton (`AddSingleton`)",
+                "isCorrect": true
+              },
+              {
+                "label": "Scoped (`AddScoped`)",
+                "isCorrect": false
+              },
+              {
+                "label": "Transient (`AddTransient`)",
+                "isCorrect": false
+              },
+              {
+                "label": "PerThread",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why must you NOT store a logged-in user's `CurrentUserId` inside a `Singleton` service field?",
+            "explanationMarkdown": "Singletons must hold only immutable or thread-safe shared state—never per-request user data.",
+            "options": [
+              {
+                "label": "All concurrent HTTP requests share the same Singleton instance, causing race conditions and cross-user data leaks!",
+                "isCorrect": true
+              },
+              {
+                "label": "Singletons cannot hold `Guid` fields",
+                "isCorrect": false
+              },
+              {
+                "label": "ASP.NET Core clears all Singleton fields every second",
+                "isCorrect": false
+              },
+              {
+                "label": "`Guid` is not supported in Singletons",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "How does `Transient` differ from `Scoped` when Service A and Service B both request Service C within the SAME HTTP request?",
+            "explanationMarkdown": "Scoped shares one instance per HTTP request scope (ideal for `DbContext` + services participating in the same unit of work), while Transient creates a fresh instance per injection.",
+            "options": [
+              {
+                "label": "`Scoped` gives A and B the exact same instance of C; `Transient` constructs two separate instances of C",
+                "isCorrect": true
+              },
+              {
+                "label": "`Transient` shares one instance across all users forever",
+                "isCorrect": false
+              },
+              {
+                "label": "`Scoped` constructs a new instance on every method call",
+                "isCorrect": false
+              },
+              {
+                "label": "They behave identically inside controllers",
+                "isCorrect": false
+              }
+            ]
           }
         ]
       }
@@ -752,6 +1052,81 @@
               },
               {
                 "label": "Automatically restarts PostgreSQL",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "In ASP.NET Core's default configuration precedence, if `appsettings.json` sets `Jwt:Issuer = \"Local\"` and an environment variable sets `Jwt__Issuer = \"Prod\"`, which value wins?",
+            "explanationMarkdown": "Later configuration providers override earlier ones: appsettings.json -> appsettings.{Env}.json -> User Secrets -> Environment Variables -> CLI args.",
+            "options": [
+              {
+                "label": "`\"Prod\"` — environment variables override `appsettings.json`",
+                "isCorrect": true
+              },
+              {
+                "label": "`\"Local\"` — `appsettings.json` always has highest priority",
+                "isCorrect": false
+              },
+              {
+                "label": "ASP.NET Core concatenates both strings",
+                "isCorrect": false
+              },
+              {
+                "label": "Startup fails due to duplicate keys",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why is injecting `IOptions<JwtOptions>` cleaner than injecting `IConfiguration` into 12 different services?",
+            "explanationMarkdown": "The Options pattern centralizes binding and fail-fast validation at startup.",
+            "options": [
+              {
+                "label": "It gives strongly typed properties, centralized startup validation (`ValidateOnStart()`), and eliminates typo-prone magic string keys",
+                "isCorrect": true
+              },
+              {
+                "label": "`IConfiguration` cannot read environment variables",
+                "isCorrect": false
+              },
+              {
+                "label": "`IOptions<T>` encrypts PostgreSQL tables",
+                "isCorrect": false
+              },
+              {
+                "label": "`IConfiguration` is removed in .NET 10",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "If you accidentally commit a Neon database password into `appsettings.json` and push to GitHub, what is the FIRST required remediation step?",
+            "explanationMarkdown": "Public commits are scraped in seconds and remain in Git history; rotating the credential immediately invalidates the leak.",
+            "options": [
+              {
+                "label": "Rotate/reset the exposed password immediately on Neon (and then remove it from code/history)",
+                "isCorrect": true
+              },
+              {
+                "label": "Just add `appsettings.json` to `.gitignore` without rotating the password",
+                "isCorrect": false
+              },
+              {
+                "label": "Make one more commit deleting that line and assume it is safe",
+                "isCorrect": false
+              },
+              {
+                "label": "Rename the variable in C#",
                 "isCorrect": false
               }
             ]
@@ -904,6 +1279,81 @@
                 "isCorrect": false
               }
             ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why should you NEVER log `Authorization` headers, passwords, or raw connection strings via `ILogger`?",
+            "explanationMarkdown": "Treat logs as sensitive operational telemetry—log user IDs and request paths, never secrets or tokens.",
+            "options": [
+              {
+                "label": "Log aggregators and console streams are often readable by broader ops tooling, turning logs into a credential breach",
+                "isCorrect": true
+              },
+              {
+                "label": "`ILogger` crashes on strings containing `Bearer`",
+                "isCorrect": false
+              },
+              {
+                "label": "`ILogger` sends every message to the browser UI",
+                "isCorrect": false
+              },
+              {
+                "label": "Logging strings causes SQL injection",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Which log level is most appropriate for a handled `404 Not Found` vs an unhandled database crash (`500`)?",
+            "explanationMarkdown": "Using accurate log levels prevents alert fatigue and makes production incidents stand out immediately.",
+            "options": [
+              {
+                "label": "`Information` or `Warning` for expected client errors; `Error` (with the exception object) for unexpected `500` server failures",
+                "isCorrect": true
+              },
+              {
+                "label": "`Critical` for every `200 OK` request",
+                "isCorrect": false
+              },
+              {
+                "label": "`Trace` for unhandled production crashes",
+                "isCorrect": false
+              },
+              {
+                "label": "Use `Console.WriteLine` for everything",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why is Swagger/OpenAPI often restricted or carefully controlled in public Production APIs?",
+            "explanationMarkdown": "Control Swagger via environment configuration (`IsDevelopment()` or explicit `ENABLE_SWAGGER=true`) depending on your deployment needs.",
+            "options": [
+              {
+                "label": "While helpful for internal/personal APIs, publicly exposing interactive schema explorers can aid attackers in mapping admin endpoints if left unprotected",
+                "isCorrect": true
+              },
+              {
+                "label": "Swagger slows down every PostgreSQL `SELECT` query",
+                "isCorrect": false
+              },
+              {
+                "label": "Swagger disables JWT Bearer authentication",
+                "isCorrect": false
+              },
+              {
+                "label": "Swagger cannot run on Linux",
+                "isCorrect": false
+              }
+            ]
           }
         ]
       }
@@ -1045,6 +1495,81 @@
               },
               {
                 "label": "Only check that `moduleId != Guid.Empty`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why must `ValidateLifetime = true` ALWAYS remain enabled in `TokenValidationParameters`?",
+            "explanationMarkdown": "Enforcing token expiration (`exp`) limits the window of impact if an access token is ever exposed.",
+            "options": [
+              {
+                "label": "So expired or leaked JWT tokens are rejected automatically rather than remaining usable forever",
+                "isCorrect": true
+              },
+              {
+                "label": "To make tokens never expire",
+                "isCorrect": false
+              },
+              {
+                "label": "To enable password hashing",
+                "isCorrect": false
+              },
+              {
+                "label": "To skip signature checks",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why is returning `404 Not Found` (rather than `403 Forbidden`) common when User B queries User A's private record by GUID?",
+            "explanationMarkdown": "Querying `Where(x => x.Id == id && x.UserId == currentUserId)` naturally returns `404` and prevents object-existence enumeration.",
+            "options": [
+              {
+                "label": "It enforces strict ownership isolation without confirming to an attacker whether that foreign GUID exists in the database",
+                "isCorrect": true
+              },
+              {
+                "label": "Because ASP.NET Core has no `Forbid()` result",
+                "isCorrect": false
+              },
+              {
+                "label": "Because `404` automatically logs the user out",
+                "isCorrect": false
+              },
+              {
+                "label": "Because GUIDs cannot return `403`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What is the difference between `[Authorize(Roles = \"Admin\")]` and `[Authorize(Policy = \"CanGrade\")]`?",
+            "explanationMarkdown": "Policy-based authorization scales cleanly as business permissions grow beyond simple Admin/User roles.",
+            "options": [
+              {
+                "label": "Roles check a flat role claim; Policies compose reusable rules (claims, scopes, custom requirements, or ownership handlers) cleanly",
+                "isCorrect": true
+              },
+              {
+                "label": "Policies disable JWT verification",
+                "isCorrect": false
+              },
+              {
+                "label": "Roles only work with cookies, never JWTs",
+                "isCorrect": false
+              },
+              {
+                "label": "They are unrelated to authorization",
                 "isCorrect": false
               }
             ]

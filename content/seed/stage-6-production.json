@@ -145,6 +145,81 @@
                 "isCorrect": false
               }
             ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why should you run `git status` and `git diff` right before `git commit`?",
+            "explanationMarkdown": "Reviewing your own diff catches leaked credentials, accidental edits, and half-finished debug code in seconds.",
+            "options": [
+              {
+                "label": "To verify you are committing only intended, clean changes—and never accidental secrets, `.env` files, or debug leftovers",
+                "isCorrect": true
+              },
+              {
+                "label": "Because Git refuses to commit unless `git diff` ran first",
+                "isCorrect": false
+              },
+              {
+                "label": "To automatically push to Render",
+                "isCorrect": false
+              },
+              {
+                "label": "To compress C# `.dll` binaries",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What is the main benefit of keeping commits small and focused on one logical change?",
+            "explanationMarkdown": "Atomic, descriptive commits are one of the highest-leverage habits in professional team engineering.",
+            "options": [
+              {
+                "label": "Makes Pull Requests easy to review, `git bisect` fast for finding regressions, and `git revert` safe without undoing unrelated work",
+                "isCorrect": true
+              },
+              {
+                "label": "Git charges per line in large commits",
+                "isCorrect": false
+              },
+              {
+                "label": "Small commits skip CI tests",
+                "isCorrect": false
+              },
+              {
+                "label": "Required by `.csproj` XML syntax",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why is a short ADR (Architecture Decision Record) valuable even in a solo long-term project?",
+            "explanationMarkdown": "Code tells you *what* the system does; ADRs record *why* it was designed that way.",
+            "options": [
+              {
+                "label": "Six months later it reminds you *why* you chose an architecture (e.g., modular monolith + PostgreSQL) and what trade-offs you accepted",
+                "isCorrect": true
+              },
+              {
+                "label": "It replaces automated unit tests",
+                "isCorrect": false
+              },
+              {
+                "label": "ASP.NET Core executes ADR files at startup",
+                "isCorrect": false
+              },
+              {
+                "label": "GitHub requires an ADR to enable Actions",
+                "isCorrect": false
+              }
+            ]
           }
         ]
       }
@@ -289,6 +364,81 @@
                 "isCorrect": false
               }
             ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "In a `.NET` Dockerfile, why do we `COPY *.csproj` and `RUN dotnet restore` BEFORE `COPY . .`?",
+            "explanationMarkdown": "Ordering stable layers (`*.csproj` + `restore`) before frequently edited source code makes cloud Docker builds dramatically faster.",
+            "options": [
+              {
+                "label": "Docker caches the `dotnet restore` layer so rebuilding after changing a `.cs` file doesn't re-download all NuGet packages every deploy",
+                "isCorrect": true
+              },
+              {
+                "label": "Because `dotnet restore` deletes `.cs` files",
+                "isCorrect": false
+              },
+              {
+                "label": "Because Docker forbids copying folders",
+                "isCorrect": false
+              },
+              {
+                "label": "To reduce the `.NET 10` runtime version",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why should `EnsureCreated()` NOT be used in place of `Migrate()` for production PostgreSQL databases?",
+            "explanationMarkdown": "Use `EnsureCreated()` only for throwaway in-memory test databases; production PostgreSQL must always evolve via EF Core `Migrations` (`Migrate()`).",
+            "options": [
+              {
+                "label": "`EnsureCreated()` bypasses the `__EFMigrationsHistory` table and cannot apply incremental schema migrations later without dropping the database",
+                "isCorrect": true
+              },
+              {
+                "label": "`EnsureCreated()` only works on Windows",
+                "isCorrect": false
+              },
+              {
+                "label": "`Migrate()` deletes all existing tables on every startup",
+                "isCorrect": false
+              },
+              {
+                "label": "`EnsureCreated()` disables primary keys",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why does a `.dockerignore` file matter for both security and build speed?",
+            "explanationMarkdown": "A clean `.dockerignore` shrinks build uploads and prevents accidental secret leakage into container layers.",
+            "options": [
+              {
+                "label": "It prevents `.git/`, `bin/`, `obj/`, and local `.env` secret files from ever being copied into the Docker build context",
+                "isCorrect": true
+              },
+              {
+                "label": "It configures PostgreSQL connection pooling",
+                "isCorrect": false
+              },
+              {
+                "label": "It automatically sets `PORT=10000` on Render",
+                "isCorrect": false
+              },
+              {
+                "label": "It disables HTTPS",
+                "isCorrect": false
+              }
+            ]
           }
         ]
       }
@@ -430,6 +580,81 @@
               },
               {
                 "label": "To reset user passwords",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What is the key advantage of Neon's database branching or taking a snapshot BEFORE running a risky schema migration?",
+            "explanationMarkdown": "Testing migrations on a branch/staging clone catches constraint and default-value bugs before touching live production data.",
+            "options": [
+              {
+                "label": "You can test the exact migration against a full copy of production data safely with zero risk to live users",
+                "isCorrect": true
+              },
+              {
+                "label": "It eliminates the need for EF Core migrations",
+                "isCorrect": false
+              },
+              {
+                "label": "It automatically scales Render RAM to 64 GB",
+                "isCorrect": false
+              },
+              {
+                "label": "It disables SSL encryption",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "During a production `500 Internal Server Error` incident, what is the calmest, fastest first action?",
+            "explanationMarkdown": "Diagnose from real logs and metrics first, reproduce with a test, then ship the minimal verified fix.",
+            "options": [
+              {
+                "label": "Inspect live server logs (exact exception, stack trace, SQLSTATE, and timestamp) and check `/health` + recent deploys before changing code",
+                "isCorrect": true
+              },
+              {
+                "label": "Immediately reset the production database",
+                "isCorrect": false
+              },
+              {
+                "label": "Guess a fix and push straight to production without reading logs",
+                "isCorrect": false
+              },
+              {
+                "label": "Turn off logging so errors disappear",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why should CI run `dotnet test -c Release` rather than only `dotnet build`?",
+            "explanationMarkdown": "Running unit + integration tests automatically on every push/PR catches logic and security regressions early.",
+            "options": [
+              {
+                "label": "Compilation only checks syntax and types; automated tests verify actual runtime behavior, authorization boundaries, and domain rules",
+                "isCorrect": true
+              },
+              {
+                "label": "`dotnet build` does not check C# syntax",
+                "isCorrect": false
+              },
+              {
+                "label": "`Release` mode skips all assertions",
+                "isCorrect": false
+              },
+              {
+                "label": "GitHub Actions does not support `dotnet build`",
                 "isCorrect": false
               }
             ]
@@ -581,6 +806,81 @@
               },
               {
                 "label": "Because monoliths never need a database",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why should login and registration endpoints be protected with rate limiting (`429 Too Many Requests`) in production?",
+            "explanationMarkdown": "ASP.NET Core's built-in `AddRateLimiter()` middleware cleanly defends sensitive auth endpoints against abuse.",
+            "options": [
+              {
+                "label": "It throttles automated credential-stuffing, brute-force password guessing, and abusive traffic spikes before they exhaust DB or CPU resources",
+                "isCorrect": true
+              },
+              {
+                "label": "It replaces password hashing completely",
+                "isCorrect": false
+              },
+              {
+                "label": "It speeds up browser CSS rendering",
+                "isCorrect": false
+              },
+              {
+                "label": "It prevents users from ever logging in twice",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why should sending welcome emails or generating heavy PDF exports be offloaded to a background worker/queue instead of blocking `POST /api/v1/auth/register`?",
+            "explanationMarkdown": "Keeping request handlers focused on core state transitions and offloading slow side effects makes APIs snappy and resilient.",
+            "options": [
+              {
+                "label": "External SMTP/PDF work is slow and can fail transiently; offloading keeps HTTP responses fast (~50ms) and allows safe retries",
+                "isCorrect": true
+              },
+              {
+                "label": "ASP.NET Core cannot send HTTP requests from controllers",
+                "isCorrect": false
+              },
+              {
+                "label": "Background services never need error handling",
+                "isCorrect": false
+              },
+              {
+                "label": "Because `POST` requests time out after 10 milliseconds",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What is the golden rule of scaling a relational backend before introducing distributed caches or read replicas?",
+            "explanationMarkdown": "Eliminating query bottlenecks and indexing properly handles huge traffic cleanly before adding distributed-system complexity.",
+            "options": [
+              {
+                "label": "Fix N+1 queries, add proper PostgreSQL indexes, and use `.AsNoTracking()` + DTO projections first—often yielding 10x–100x gains with zero extra infrastructure",
+                "isCorrect": true
+              },
+              {
+                "label": "Add 5 Redis clusters before checking SQL query plans",
+                "isCorrect": false
+              },
+              {
+                "label": "Split every single table into its own microservice",
+                "isCorrect": false
+              },
+              {
+                "label": "Disable foreign keys to save CPU",
                 "isCorrect": false
               }
             ]

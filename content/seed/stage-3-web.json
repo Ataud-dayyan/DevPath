@@ -152,6 +152,81 @@
                 "isCorrect": false
               }
             ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Inside a Docker container or phone browser, what machine does `localhost` (`127.0.0.1`) point to?",
+            "explanationMarkdown": "`127.0.0.1` is always the local loopback interface of the current host/container.",
+            "options": [
+              {
+                "label": "The exact device or container running that process—NOT your laptop or another server",
+                "isCorrect": true
+              },
+              {
+                "label": "Always your Neon cloud database",
+                "isCorrect": false
+              },
+              {
+                "label": "Always Google DNS `8.8.8.8`",
+                "isCorrect": false
+              },
+              {
+                "label": "Every computer on your Wi-Fi network",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What happens immediately after DNS resolves a domain name to an IP address when visiting an `https://` site?",
+            "explanationMarkdown": "TCP establishes reliable transport and TLS negotiates encryption and authenticates the server before HTTP messages flow.",
+            "options": [
+              {
+                "label": "The client opens a TCP connection and completes a TLS handshake to encrypt traffic and verify the server certificate",
+                "isCorrect": true
+              },
+              {
+                "label": "The browser queries PostgreSQL directly",
+                "isCorrect": false
+              },
+              {
+                "label": "The server sends CSS before receiving any HTTP request",
+                "isCorrect": false
+              },
+              {
+                "label": "The browser compiles C# source code",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why should database passwords NEVER be placed in `wwwroot/js/app.js`?",
+            "explanationMarkdown": "Frontend static assets are completely public; secrets belong exclusively on the backend server.",
+            "options": [
+              {
+                "label": "Everything in `wwwroot/` is downloaded directly to every visitor's browser and publicly readable in DevTools",
+                "isCorrect": true
+              },
+              {
+                "label": "JavaScript strings cannot contain punctuation",
+                "isCorrect": false
+              },
+              {
+                "label": "Browsers strip passwords automatically",
+                "isCorrect": false
+              },
+              {
+                "label": "Only CSS files are secure in `wwwroot/`",
+                "isCorrect": false
+              }
+            ]
           }
         ]
       }
@@ -303,6 +378,81 @@
               },
               {
                 "label": "User-Agent: json",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why is `POST /api/v1/orders` NOT considered idempotent?",
+            "explanationMarkdown": "Retrying a non-idempotent `POST` can create duplicate records or double charges.",
+            "options": [
+              {
+                "label": "Sending the exact same `POST` twice creates two separate orders unless protected by an idempotency key",
+                "isCorrect": true
+              },
+              {
+                "label": "`POST` cannot carry a JSON body",
+                "isCorrect": false
+              },
+              {
+                "label": "`POST` only returns `404`",
+                "isCorrect": false
+              },
+              {
+                "label": "`POST` is read-only",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which HTTP verb best represents replacing an existing resource at a known URL `/api/v1/courses/{id}` idempotently?",
+            "explanationMarkdown": "`PUT` replaces the target resource so repeating the identical request results in the same final state.",
+            "options": [
+              {
+                "label": "PUT",
+                "isCorrect": true
+              },
+              {
+                "label": "GET",
+                "isCorrect": false
+              },
+              {
+                "label": "HEAD",
+                "isCorrect": false
+              },
+              {
+                "label": "OPTIONS",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What three security guarantees does HTTPS (HTTP over TLS) provide?",
+            "explanationMarkdown": "TLS protects data in transit against eavesdropping, impersonation, and man-in-the-middle tampering.",
+            "options": [
+              {
+                "label": "Encryption (confidentiality), server authentication (certificates), and integrity (tamper detection)",
+                "isCorrect": true
+              },
+              {
+                "label": "Automatic SQL indexing, JWT generation, and CSS minification",
+                "isCorrect": false
+              },
+              {
+                "label": "Hiding the URL from server logs only",
+                "isCorrect": false
+              },
+              {
+                "label": "Preventing all SQL injection bugs automatically",
                 "isCorrect": false
               }
             ]
@@ -460,6 +610,81 @@
                 "isCorrect": false
               }
             ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "A user tries to register with an email address that is already taken in PostgreSQL. Which HTTP status code best signals this?",
+            "explanationMarkdown": "`409 Conflict` communicates that the request conflicts with the current state of the target resource (like a duplicate unique email).",
+            "options": [
+              {
+                "label": "409 Conflict",
+                "isCorrect": true
+              },
+              {
+                "label": "201 Created",
+                "isCorrect": false
+              },
+              {
+                "label": "204 No Content",
+                "isCorrect": false
+              },
+              {
+                "label": "503 Service Unavailable",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which JSON snippet is 100% syntactically valid?",
+            "explanationMarkdown": "JSON strictly requires double quotes on keys/strings, lowercase `true`/`false`/`null`, and forbids trailing commas.",
+            "options": [
+              {
+                "label": "`{\"id\": 1, \"active\": true, \"tags\": [\"csharp\", \"sql\"]}`",
+                "isCorrect": true
+              },
+              {
+                "label": "`{'id': 1, 'active': true}`",
+                "isCorrect": false
+              },
+              {
+                "label": "`{\"id\": 1, \"tags\": [\"csharp\",],}`",
+                "isCorrect": false
+              },
+              {
+                "label": "`{id: 1, active: True}`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "When an API successfully deletes a resource and has no response body to return, which status code is standard?",
+            "explanationMarkdown": "`204 No Content` indicates success with an intentionally empty response body.",
+            "options": [
+              {
+                "label": "204 No Content",
+                "isCorrect": true
+              },
+              {
+                "label": "201 Created",
+                "isCorrect": false
+              },
+              {
+                "label": "400 Bad Request",
+                "isCorrect": false
+              },
+              {
+                "label": "302 Found",
+                "isCorrect": false
+              }
+            ]
           }
         ]
       }
@@ -613,6 +838,81 @@
               },
               {
                 "label": "So the server can decrypt the original password when the user forgets it",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What is the security advantage of storing a session token in an `HttpOnly` + `Secure` + `SameSite` cookie?",
+            "explanationMarkdown": "`HttpOnly` prevents XSS scripts from reading the cookie, `Secure` restricts it to HTTPS, and `SameSite` mitigates CSRF.",
+            "options": [
+              {
+                "label": "Client-side JavaScript (`document.cookie`) cannot read an `HttpOnly` cookie, defending against XSS token theft",
+                "isCorrect": true
+              },
+              {
+                "label": "The browser never sends the cookie to the server",
+                "isCorrect": false
+              },
+              {
+                "label": "It eliminates the need for HTTPS",
+                "isCorrect": false
+              },
+              {
+                "label": "It automatically hashes user passwords",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why is a slow, memory-hard or salted key-derivation algorithm (Argon2id, bcrypt, PBKDF2) used for passwords instead of plain SHA-256?",
+            "explanationMarkdown": "Slow salted password hashing drastically raises the cost of offline brute-force attacks against leaked hashes.",
+            "options": [
+              {
+                "label": "Plain SHA-256 is designed to be blazingly fast on GPUs, making offline brute-force cracking easy if the DB leaks",
+                "isCorrect": true
+              },
+              {
+                "label": "SHA-256 cannot hash strings longer than 8 characters",
+                "isCorrect": false
+              },
+              {
+                "label": "PBKDF2 allows decrypting the original password later",
+                "isCorrect": false
+              },
+              {
+                "label": "SHA-256 only runs on Windows",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which HTTP header is the standard way to send a stateless JWT access token to a REST API?",
+            "explanationMarkdown": "Sending `Authorization: Bearer <token>` over HTTPS keeps tokens out of URLs and follows RFC 6750.",
+            "options": [
+              {
+                "label": "`Authorization: Bearer <token>`",
+                "isCorrect": true
+              },
+              {
+                "label": "`X-Password: <token>`",
+                "isCorrect": false
+              },
+              {
+                "label": "`Content-Type: jwt/<token>`",
+                "isCorrect": false
+              },
+              {
+                "label": "Query string `?jwt=<token>`",
                 "isCorrect": false
               }
             ]

@@ -10,7 +10,9 @@
       "estimatedMinutes": 35,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s1-m08-t01"],
+      "prerequisiteTopicKeys": [
+        "s1-m08-t01"
+      ],
       "learningObjectives": [
         "Design classes that enforce business invariants via constructors and private setters",
         "Use auto-properties, init-only setters, and required members cleanly",
@@ -121,9 +123,118 @@
             "points": 1,
             "explanationMarkdown": "`IReadOnlyList<T>` exposes indexing and iteration without mutating methods.",
             "options": [
-              { "label": "public List<Item> Items => _items;", "isCorrect": false },
-              { "label": "public IReadOnlyList<Item> Items => _items.AsReadOnly();", "isCorrect": true },
-              { "label": "public Item[] Items { get; set; }", "isCorrect": false }
+              {
+                "label": "public List<Item> Items => _items;",
+                "isCorrect": false
+              },
+              {
+                "label": "public IReadOnlyList<Item> Items => _items.AsReadOnly();",
+                "isCorrect": true
+              },
+              {
+                "label": "public Item[] Items { get; set; }",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does an `init`-only setter (`public string Email { get; init; }`) allow in C#?",
+            "explanationMarkdown": "`init` enables clean object-initializer syntax while preserving immutability after creation.",
+            "options": [
+              {
+                "label": "Setting the property during object construction/initialization while preventing mutation afterward",
+                "isCorrect": true
+              },
+              {
+                "label": "Mutating the property freely from anywhere at runtime",
+                "isCorrect": false
+              },
+              {
+                "label": "Making the property invisible to JSON serializers",
+                "isCorrect": false
+              },
+              {
+                "label": "Preventing constructors from reading the property",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What happens if a class defines a parameterized constructor `public User(string email)` and no parameterless constructor?",
+            "explanationMarkdown": "Once any explicit constructor is declared, the implicit parameterless constructor is no longer synthesized.",
+            "options": [
+              {
+                "label": "Callers must supply `email` — the compiler no longer generates a default `new User()` constructor",
+                "isCorrect": true
+              },
+              {
+                "label": "The compiler still generates `new User()` automatically",
+                "isCorrect": false
+              },
+              {
+                "label": "The class becomes `static`",
+                "isCorrect": false
+              },
+              {
+                "label": "`email` defaults to `\"admin\"`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does the `required` modifier on a property (`public required string Title { get; init; }`) enforce?",
+            "explanationMarkdown": "`required` members produce a compile-time error if omitted in an object initializer.",
+            "options": [
+              {
+                "label": "Compile-time guarantee that callers initialize `Title` when constructing the object",
+                "isCorrect": true
+              },
+              {
+                "label": "Runtime PostgreSQL migration generation",
+                "isCorrect": false
+              },
+              {
+                "label": "Automatic string trimming",
+                "isCorrect": false
+              },
+              {
+                "label": "Preventing null values only in Debug builds",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why do C# primary constructors on classes (`public sealed class OrderService(AppDbContext db)`) simplify backend services?",
+            "explanationMarkdown": "Primary constructors cleanly capture constructor parameters for service classes and controllers.",
+            "options": [
+              {
+                "label": "They eliminate repetitive private field + constructor boilerplate while keeping dependencies explicit",
+                "isCorrect": true
+              },
+              {
+                "label": "They make all dependencies global static variables",
+                "isCorrect": false
+              },
+              {
+                "label": "They disable dependency injection",
+                "isCorrect": false
+              },
+              {
+                "label": "They automatically make classes structs",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -139,7 +250,9 @@
       "estimatedMinutes": 35,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s2-m01-t01"],
+      "prerequisiteTopicKeys": [
+        "s2-m01-t01"
+      ],
       "learningObjectives": [
         "Apply public, internal, protected, and private visibility intentionally",
         "Predict runtime behavior of virtual/override polymorphic dispatch",
@@ -185,7 +298,11 @@
               "title": "Knowledge Check: Virtual Dispatch",
               "interactivePayload": {
                 "prompt": "If `Animal` has `public virtual string Sound() => \"...\";` and `Dog : Animal` has `public override string Sound() => \"Woof\";`, what does `Animal a = new Dog(); Console.WriteLine(a.Sound());` print?",
-                "options": ["...", "Woof", "Compiler error"],
+                "options": [
+                  "...",
+                  "Woof",
+                  "Compiler error"
+                ],
                 "correctIndex": 1,
                 "hint": "With `virtual` and `override`, does C# use the variable's declared type (`Animal`) or the actual object's runtime type (`Dog`)?",
                 "explanation": "`virtual` + `override` uses runtime dispatch on the actual object (`Dog`), printing `Woof`."
@@ -244,9 +361,118 @@
             "points": 1,
             "explanationMarkdown": "`internal` limits visibility to the current assembly.",
             "options": [
-              { "label": "private", "isCorrect": false },
-              { "label": "internal", "isCorrect": true },
-              { "label": "protected", "isCorrect": false }
+              {
+                "label": "private",
+                "isCorrect": false
+              },
+              {
+                "label": "internal",
+                "isCorrect": true
+              },
+              {
+                "label": "protected",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why is \"favor composition over inheritance\" a core principle in backend C# design?",
+            "explanationMarkdown": "Composing interfaces/services lets you swap behaviors cleanly without fragile base-class hierarchies.",
+            "options": [
+              {
+                "label": "Deep inheritance chains tightly couple subclasses to base-class changes; composing focused collaborators stays flexible and testable",
+                "isCorrect": true
+              },
+              {
+                "label": "C# does not support class inheritance",
+                "isCorrect": false
+              },
+              {
+                "label": "Composition uses zero memory",
+                "isCorrect": false
+              },
+              {
+                "label": "Inheritance cannot have constructors",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which keyword pair enables runtime polymorphism when a derived class overrides a base class method?",
+            "explanationMarkdown": "Marking a base method `virtual` (or `abstract`) and overriding it with `override` enables dynamic dispatch.",
+            "options": [
+              {
+                "label": "`virtual` on the base method and `override` on the derived method",
+                "isCorrect": true
+              },
+              {
+                "label": "`static` on both methods",
+                "isCorrect": false
+              },
+              {
+                "label": "`private` on the base and `public` on the derived",
+                "isCorrect": false
+              },
+              {
+                "label": "`const` and `readonly`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does marking a class `sealed` in C# communicate and enable?",
+            "explanationMarkdown": "Sealing concrete leaf classes prevents fragile inheritance and enables JIT devirtualization optimizations.",
+            "options": [
+              {
+                "label": "Prevents unintended subclassing and allows the JIT compiler to devirtualize method calls safely",
+                "isCorrect": true
+              },
+              {
+                "label": "Prevents instantiating the class with `new`",
+                "isCorrect": false
+              },
+              {
+                "label": "Makes all fields private automatically",
+                "isCorrect": false
+              },
+              {
+                "label": "Prevents the class from implementing interfaces",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What happens if a derived class defines a method with the same signature using `new` instead of `override`?",
+            "explanationMarkdown": "`new` hides rather than overrides, so polymorphic calls via the base type dispatch to the base implementation.",
+            "options": [
+              {
+                "label": "Method hiding occurs — calling through a base-class reference invokes the BASE method, not the derived method",
+                "isCorrect": true
+              },
+              {
+                "label": "It behaves identically to `override`",
+                "isCorrect": false
+              },
+              {
+                "label": "It deletes the base class method",
+                "isCorrect": false
+              },
+              {
+                "label": "It throws a runtime exception on startup",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -262,7 +488,9 @@
       "estimatedMinutes": 35,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s2-m02-t01"],
+      "prerequisiteTopicKeys": [
+        "s2-m02-t01"
+      ],
       "learningObjectives": [
         "Define narrow behavioral interfaces for external dependencies",
         "Inject interfaces through constructors to decouple domain rules from I/O",
@@ -372,8 +600,114 @@
             "points": 1,
             "explanationMarkdown": "True. C# supports single class inheritance and multiple interface implementation.",
             "options": [
-              { "label": "True", "isCorrect": true },
-              { "label": "False", "isCorrect": false }
+              {
+                "label": "True",
+                "isCorrect": true
+              },
+              {
+                "label": "False",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "How does depending on `IEmailSender` instead of `SmtpEmailSender` directly improve unit testing?",
+            "explanationMarkdown": "Programming against focused interfaces decouples business logic from external I/O so tests stay fast and deterministic.",
+            "options": [
+              {
+                "label": "Tests can inject a fast in-memory fake `IEmailSender` without sending real emails over SMTP",
+                "isCorrect": true
+              },
+              {
+                "label": "Interfaces automatically execute unit tests",
+                "isCorrect": false
+              },
+              {
+                "label": "`IEmailSender` skips compilation",
+                "isCorrect": false
+              },
+              {
+                "label": "Concrete classes cannot be injected in ASP.NET Core",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Can a single C# class implement multiple interfaces (e.g., `IDisposable, IComparable<Order>`)?",
+            "explanationMarkdown": "A class can inherit from only one base class, but may implement any number of interfaces.",
+            "options": [
+              {
+                "label": "Yes — C# supports single class inheritance but multiple interface implementation",
+                "isCorrect": true
+              },
+              {
+                "label": "No — a class can implement at most one interface",
+                "isCorrect": false
+              },
+              {
+                "label": "Only if the class is `abstract`",
+                "isCorrect": false
+              },
+              {
+                "label": "Only for `struct` types",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "When should you avoid creating a `IFooService` interface for a class?",
+            "explanationMarkdown": "Avoid \"interface bloat\": add interfaces at genuine abstraction/I/O boundaries or polymorphism points.",
+            "options": [
+              {
+                "label": "When it is a pure internal domain helper with only one implementation and zero external I/O to mock",
+                "isCorrect": true
+              },
+              {
+                "label": "Whenever the class talks to an external payment gateway",
+                "isCorrect": false
+              },
+              {
+                "label": "Whenever you need multiple interchangeable strategies",
+                "isCorrect": false
+              },
+              {
+                "label": "Never — every single DTO must have an interface",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What is the main difference between an `abstract class` and an `interface` in C#?",
+            "explanationMarkdown": "Abstract classes share base state and constructors across a single family; interfaces define contracts across unrelated types.",
+            "options": [
+              {
+                "label": "An `abstract class` can hold instance state/fields and constructors; an `interface` defines a pure capability contract",
+                "isCorrect": true
+              },
+              {
+                "label": "Interfaces cannot define method signatures",
+                "isCorrect": false
+              },
+              {
+                "label": "Abstract classes can be instantiated directly with `new`",
+                "isCorrect": false
+              },
+              {
+                "label": "Interfaces cannot be used with generics",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -389,7 +723,9 @@
       "estimatedMinutes": 30,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s2-m01-t01"],
+      "prerequisiteTopicKeys": [
+        "s2-m01-t01"
+      ],
       "learningObjectives": [
         "Explain reference equality (classes) vs value equality (records and structs)",
         "Create concise immutable DTOs using positional records and `with` expressions",
@@ -435,7 +771,11 @@
               "title": "Knowledge Check: Non-Destructive Mutation",
               "interactivePayload": {
                 "prompt": "Given `record Tag(string Name); var a = new Tag(\"api\"); var b = a with { Name = \"sql\" };`, what is `a.Name`?",
-                "options": ["sql", "api", "null"],
+                "options": [
+                  "sql",
+                  "api",
+                  "null"
+                ],
                 "correctIndex": 1,
                 "hint": "Does a `with` expression modify the original record in place, or return a new copy?",
                 "explanation": "`with` creates a brand-new copy (`b`), leaving `a.Name` unchanged as `\"api\"`."
@@ -495,9 +835,120 @@
             "points": 1,
             "explanationMarkdown": "Records are ideal for immutable API DTOs and value objects, while regular classes fit mutable EF Core entities.",
             "options": [
-              { "label": "Immutable API DTOs and domain value objects", "isCorrect": true },
-              { "label": "Replacing DbContext", "isCorrect": false },
-              { "label": "Mutable global static caches", "isCorrect": false }
+              {
+                "label": "Immutable API DTOs and domain value objects",
+                "isCorrect": true
+              },
+              {
+                "label": "Replacing DbContext",
+                "isCorrect": false
+              },
+              {
+                "label": "Mutable global static caches",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does the `with` expression on a C# `record` do (`var updated = user with { Role = \"Admin\" };`)?",
+            "explanationMarkdown": "Non-destructive mutation with `with` makes immutable DTOs and state snapshots clean and bug-resistant.",
+            "options": [
+              {
+                "label": "Creates a new copy of the record with `Role` changed while leaving the original `user` untouched",
+                "isCorrect": true
+              },
+              {
+                "label": "Mutates `user.Role` in place",
+                "isCorrect": false
+              },
+              {
+                "label": "Deletes all other properties on `user`",
+                "isCorrect": false
+              },
+              {
+                "label": "Converts the record into a `struct`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "CodeOutputPrediction",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What does this code print for a `class` vs a `record`?",
+            "codeSnippet": "class C { public int X { get; init; } }\nrecord R(int X);\nConsole.WriteLine(new C { X = 5 }.Equals(new C { X = 5 }));\nConsole.WriteLine(new R(5).Equals(new R(5)));",
+            "codeLanguage": "csharp",
+            "explanationMarkdown": "Standard classes default to reference equality (`False` for two distinct instances), while records compare values (`True`).",
+            "options": [
+              {
+                "label": "False\nTrue",
+                "isCorrect": true
+              },
+              {
+                "label": "True\nTrue",
+                "isCorrect": false
+              },
+              {
+                "label": "False\nFalse",
+                "isCorrect": false
+              },
+              {
+                "label": "True\nFalse",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "When is a `readonly struct` (or `readonly record struct`) a good choice in C#?",
+            "explanationMarkdown": "Small immutable value objects benefit from stack/inline allocation without heap pressure; large mutable structs suffer expensive copying bugs.",
+            "options": [
+              {
+                "label": "For small, immutable, short-lived value types like `Money(decimal Amount, string Currency)` or coordinates",
+                "isCorrect": true
+              },
+              {
+                "label": "For large 20-property EF Core entities with navigation collections",
+                "isCorrect": false
+              },
+              {
+                "label": "Whenever you need class inheritance hierarchies",
+                "isCorrect": false
+              },
+              {
+                "label": "For ASP.NET Core controllers",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why are mutable `struct`s generally discouraged in C#?",
+            "explanationMarkdown": "Copying mutable structs causes notorious subtle bugs where edits affect a temporary copy instead of the real value.",
+            "options": [
+              {
+                "label": "Because structs are copied by value on assignment/method calls, mutating a copy silently leaves the original unchanged",
+                "isCorrect": true
+              },
+              {
+                "label": "Because structs cannot contain `int` fields",
+                "isCorrect": false
+              },
+              {
+                "label": "Because structs cannot be stored in arrays",
+                "isCorrect": false
+              },
+              {
+                "label": "Because structs throw exceptions on property getters",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -513,7 +964,9 @@
       "estimatedMinutes": 35,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s2-m04-t01"],
+      "prerequisiteTopicKeys": [
+        "s2-m04-t01"
+      ],
       "learningObjectives": [
         "Create reusable generic types and methods with `where` constraints",
         "Choose between List<T>, HashSet<T>, Dictionary<TKey,TValue>, and Queue<T> by lookup cost",
@@ -559,7 +1012,12 @@
               "title": "Knowledge Check: Choosing Fast Lookups",
               "interactivePayload": {
                 "prompt": "You need to check whether each of 20,000 order IDs exists in a 50,000-item blocklist. Which collection prevents an O(n²) slowdown?",
-                "options": ["List<Guid>", "Guid[]", "HashSet<Guid>", "Queue<Guid>"],
+                "options": [
+                  "List<Guid>",
+                  "Guid[]",
+                  "HashSet<Guid>",
+                  "Queue<Guid>"
+                ],
                 "correctIndex": 2,
                 "hint": "Which collection uses hashing to check membership in average O(1) instead of scanning item-by-item?",
                 "explanation": "`HashSet<Guid>` offers average O(1) `Contains`, keeping the total work linear O(n)."
@@ -619,9 +1077,118 @@
             "points": 1,
             "explanationMarkdown": "Linear O(n) scan repeated `n` times produces O(n²).",
             "options": [
-              { "label": "O(1)", "isCorrect": false },
-              { "label": "O(n)", "isCorrect": false },
-              { "label": "O(n²)", "isCorrect": true }
+              {
+                "label": "O(1)",
+                "isCorrect": false
+              },
+              {
+                "label": "O(n)",
+                "isCorrect": false
+              },
+              {
+                "label": "O(n²)",
+                "isCorrect": true
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why does `List<int>` outperform legacy non-generic `ArrayList` in .NET?",
+            "explanationMarkdown": "Generics preserve exact value types in contiguous memory with zero boxing allocations and full compile-time safety.",
+            "options": [
+              {
+                "label": "`List<int>` is compile-time type-safe and avoids boxing/unboxing value types to `object` on the heap",
+                "isCorrect": true
+              },
+              {
+                "label": "`ArrayList` cannot hold more than 10 items",
+                "isCorrect": false
+              },
+              {
+                "label": "`List<int>` automatically persists to disk",
+                "isCorrect": false
+              },
+              {
+                "label": "`List<int>` does not allow indexing by `[i]`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does the generic constraint `where T : class, new()` require?",
+            "explanationMarkdown": "Generic `where` constraints let your generic code safely call constructors, interfaces, or reference-type operations on `T`.",
+            "options": [
+              {
+                "label": "`T` must be a reference type with a public parameterless constructor",
+                "isCorrect": true
+              },
+              {
+                "label": "`T` must be a value type (`struct`)",
+                "isCorrect": false
+              },
+              {
+                "label": "`T` must inherit from `Exception`",
+                "isCorrect": false
+              },
+              {
+                "label": "`T` must be `static`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which collection interface should a public method accept when it only needs to iterate over items once without modifying them?",
+            "explanationMarkdown": "Accepting `IReadOnlyList<T>` or `IEnumerable<T>` gives callers flexibility (arrays, lists, spans) and communicates read-only intent.",
+            "options": [
+              {
+                "label": "`IEnumerable<T>` or `IReadOnlyList<T>`",
+                "isCorrect": true
+              },
+              {
+                "label": "`List<T>` always so callers can clear it",
+                "isCorrect": false
+              },
+              {
+                "label": "`ArrayList`",
+                "isCorrect": false
+              },
+              {
+                "label": "`HashSet<object>`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What is a practical use of a generic `Result<T>` wrapper in backend services?",
+            "explanationMarkdown": "Generic `Result<T>` types make expected business failures explicit in method signatures.",
+            "options": [
+              {
+                "label": "Returning either a strongly typed success value `T` or a structured domain failure without using exceptions for expected control flow",
+                "isCorrect": true
+              },
+              {
+                "label": "Replacing PostgreSQL tables",
+                "isCorrect": false
+              },
+              {
+                "label": "Bypassing HTTP authentication",
+                "isCorrect": false
+              },
+              {
+                "label": "Converting async methods to sync",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -637,7 +1204,9 @@
       "estimatedMinutes": 30,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s2-m05-t01"],
+      "prerequisiteTopicKeys": [
+        "s2-m05-t01"
+      ],
       "learningObjectives": [
         "Preserve original stack traces using `throw;` instead of `throw ex;`",
         "Guard public boundaries with ArgumentNullException/ArgumentOutOfRangeException",
@@ -683,7 +1252,11 @@
               "title": "Knowledge Check: Rethrowing Exceptions",
               "interactivePayload": {
                 "prompt": "Inside `catch (Exception ex)`, you log `ex` and want to rethrow it while keeping the original failing line number in the stack trace. Which statement is correct?",
-                "options": ["throw ex;", "throw;", "throw new Exception(ex.Message);"],
+                "options": [
+                  "throw ex;",
+                  "throw;",
+                  "throw new Exception(ex.Message);"
+                ],
                 "correctIndex": 1,
                 "hint": "One of these resets the stack trace to the current line; the bare keyword preserves the original trace.",
                 "explanation": "Bare `throw;` rethrows the exact exception with its original stack trace intact."
@@ -742,8 +1315,114 @@
             "points": 1,
             "explanationMarkdown": "True. `finally` runs on normal exit, early return, or exception unwinding.",
             "options": [
-              { "label": "True", "isCorrect": true },
-              { "label": "False", "isCorrect": false }
+              {
+                "label": "True",
+                "isCorrect": true
+              },
+              {
+                "label": "False",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why is an empty `catch (Exception) { }` block considered a severe anti-pattern?",
+            "explanationMarkdown": "Never swallow exceptions silently; either handle a specific recoverable exception meaningfully or let it bubble to centralized error handling/logging.",
+            "options": [
+              {
+                "label": "It silently hides failures and corrupted state, making production bugs nearly impossible to diagnose",
+                "isCorrect": true
+              },
+              {
+                "label": "It causes a C# syntax error",
+                "isCorrect": false
+              },
+              {
+                "label": "It deletes all local variables",
+                "isCorrect": false
+              },
+              {
+                "label": "It stops `finally` from running",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "When does the `finally` block execute in a `try / catch / finally` statement?",
+            "explanationMarkdown": "`finally` (and `using` blocks, which compile to `try/finally`) guarantees cleanup of resources even when exceptions occur.",
+            "options": [
+              {
+                "label": "Always — whether `try` succeeded, threw a caught exception, or returned early (except catastrophic process kill)",
+                "isCorrect": true
+              },
+              {
+                "label": "Only when an exception is thrown",
+                "isCorrect": false
+              },
+              {
+                "label": "Only when no exception is thrown",
+                "isCorrect": false
+              },
+              {
+                "label": "Only in Debug builds",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does an exception filter `catch (DbUpdateException ex) when (IsUniqueViolation(ex))` do?",
+            "explanationMarkdown": "Exception filters evaluate before unwinding the stack, making targeted error handling crisp and clean.",
+            "options": [
+              {
+                "label": "Only enters the catch block if the predicate is true, leaving the original stack untouched if false",
+                "isCorrect": true
+              },
+              {
+                "label": "Catches every exception regardless of type",
+                "isCorrect": false
+              },
+              {
+                "label": "Retries the `try` block automatically",
+                "isCorrect": false
+              },
+              {
+                "label": "Suppresses logging in ASP.NET Core",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which built-in .NET guard helper cleanly rejects null arguments in one line?",
+            "explanationMarkdown": "`ArgumentNullException.ThrowIfNull` (and `ArgumentException.ThrowIfNullOrWhiteSpace`) is concise and captures the parameter name automatically.",
+            "options": [
+              {
+                "label": "`ArgumentNullException.ThrowIfNull(arg);`",
+                "isCorrect": true
+              },
+              {
+                "label": "`Console.AssertNotNull(arg);`",
+                "isCorrect": false
+              },
+              {
+                "label": "`GC.Require(arg);`",
+                "isCorrect": false
+              },
+              {
+                "label": "`Task.NotNull(arg);`",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -759,7 +1438,9 @@
       "estimatedMinutes": 40,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s2-m05-t01"],
+      "prerequisiteTopicKeys": [
+        "s2-m05-t01"
+      ],
       "learningObjectives": [
         "Write clear pipelines with Where, Select, GroupBy, OrderBy, Any, and FirstOrDefault",
         "Predict deferred execution behavior and avoid accidental multiple enumeration",
@@ -805,7 +1486,11 @@
               "title": "Knowledge Check: Deferred Execution",
               "interactivePayload": {
                 "prompt": "You write `List<int> xs = [2, 4]; var big = xs.Where(x => x > 3); xs.Add(6); Console.WriteLine(big.Count());`. What prints?",
-                "options": ["1", "2", "0"],
+                "options": [
+                  "1",
+                  "2",
+                  "0"
+                ],
                 "correctIndex": 1,
                 "hint": "Does `xs.Where(...)` run immediately on line 2, or later when `big.Count()` executes?",
                 "explanation": "Because `Where` is deferred, it runs at `big.Count()` after `6` was added, matching both `4` and `6` (2)."
@@ -864,10 +1549,124 @@
             "points": 2,
             "explanationMarkdown": "`Where` and `Select` are deferred; `ToList` and `Any` execute immediately.",
             "options": [
-              { "label": "Where", "isCorrect": true },
-              { "label": "ToList", "isCorrect": false },
-              { "label": "Select", "isCorrect": true },
-              { "label": "Any", "isCorrect": false }
+              {
+                "label": "Where",
+                "isCorrect": true
+              },
+              {
+                "label": "ToList",
+                "isCorrect": false
+              },
+              {
+                "label": "Select",
+                "isCorrect": true
+              },
+              {
+                "label": "Any",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why is `items.Any()` preferred over `items.Count() > 0` when checking whether an `IEnumerable<T>` has at least one item?",
+            "explanationMarkdown": "`Any()` short-circuits on the first element (and translates to fast `EXISTS` in EF Core SQL).",
+            "options": [
+              {
+                "label": "`Any()` stops immediately after finding the very first matching element (`O(1)`), while `Count()` may enumerate the entire sequence",
+                "isCorrect": true
+              },
+              {
+                "label": "`Count()` does not work on `List<T>`",
+                "isCorrect": false
+              },
+              {
+                "label": "`Any()` sorts the sequence first",
+                "isCorrect": false
+              },
+              {
+                "label": "`Count()` always returns 0 on deferred queries",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What is the crucial difference between `IEnumerable<T>` and `IQueryable<T>` with EF Core?",
+            "explanationMarkdown": "Keeping queries as `IQueryable<T>` until `.ToListAsync()` ensures filtering, sorting, and `LIMIT` happen inside PostgreSQL.",
+            "options": [
+              {
+                "label": "`IQueryable<T>` builds an expression tree translated into SQL in PostgreSQL; `IEnumerable<T>` executes filters in C# memory",
+                "isCorrect": true
+              },
+              {
+                "label": "`IEnumerable<T>` runs inside PostgreSQL; `IQueryable<T>` runs in the browser",
+                "isCorrect": false
+              },
+              {
+                "label": "They are identical at runtime",
+                "isCorrect": false
+              },
+              {
+                "label": "`IQueryable<T>` cannot use `.Where()`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does `FirstOrDefault()` return vs `SingleOrDefault()` when TWO matching items exist?",
+            "explanationMarkdown": "Use `SingleOrDefault()` only when > 1 match indicates a data-integrity violation; use `FirstOrDefault()` when taking the top match.",
+            "options": [
+              {
+                "label": "`FirstOrDefault()` returns the first match; `SingleOrDefault()` throws `InvalidOperationException`",
+                "isCorrect": true
+              },
+              {
+                "label": "Both return `null`",
+                "isCorrect": false
+              },
+              {
+                "label": "`FirstOrDefault()` throws; `SingleOrDefault()` returns both",
+                "isCorrect": false
+              },
+              {
+                "label": "Both merge the two items",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "CodeOutputPrediction",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What does this LINQ pipeline print?",
+            "codeSnippet": "int[] nums = [1, 2, 3, 4];\nint result = nums.Where(n => n % 2 == 0).Select(n => n * 2).Sum();\nConsole.WriteLine(result);",
+            "codeLanguage": "csharp",
+            "explanationMarkdown": "`Where(n => n % 2 == 0)` selects `[2, 4]`, `Select(n => n * 2)` projects `[4, 8]`, and `Sum()` totals `12`.",
+            "options": [
+              {
+                "label": "12",
+                "isCorrect": true
+              },
+              {
+                "label": "6",
+                "isCorrect": false
+              },
+              {
+                "label": "20",
+                "isCorrect": false
+              },
+              {
+                "label": "4",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -883,7 +1682,9 @@
       "estimatedMinutes": 30,
       "sortOrder": 1,
       "isRequired": false,
-      "prerequisiteTopicKeys": ["s2-m07-t01"],
+      "prerequisiteTopicKeys": [
+        "s2-m07-t01"
+      ],
       "learningObjectives": [
         "Use Func<T, TResult> and Action<T> to parameterize reusable helpers like retry loops",
         "Spot closure loop-variable capture traps",
@@ -929,7 +1730,12 @@
               "title": "Knowledge Check: Func Return Type",
               "interactivePayload": {
                 "prompt": "In `Func<string, decimal, bool>`, what is the return type?",
-                "options": ["string", "decimal", "bool", "void"],
+                "options": [
+                  "string",
+                  "decimal",
+                  "bool",
+                  "void"
+                ],
                 "correctIndex": 2,
                 "hint": "In `Func<...>`, where does the return type always appear?",
                 "explanation": "The last type parameter in `Func<...>` (`bool`) is always the return type."
@@ -988,9 +1794,120 @@
             "points": 1,
             "explanationMarkdown": "`Action<int>` takes an `int` and returns `void`.",
             "options": [
-              { "label": "Func<int>", "isCorrect": false },
-              { "label": "Action<int>", "isCorrect": true },
-              { "label": "Predicate<int>", "isCorrect": false }
+              {
+                "label": "Func<int>",
+                "isCorrect": false
+              },
+              {
+                "label": "Action<int>",
+                "isCorrect": true
+              },
+              {
+                "label": "Predicate<int>",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What is the difference between `Func<int, bool>` and `Action<int>` in C#?",
+            "explanationMarkdown": "In .NET built-in delegates, `Func<..., TResult>` always returns a value while `Action<...>` has a `void` return type.",
+            "options": [
+              {
+                "label": "`Func<int, bool>` returns a `bool` (its last type parameter); `Action<int>` returns `void`",
+                "isCorrect": true
+              },
+              {
+                "label": "`Action<int>` returns a `bool`; `Func` returns `void`",
+                "isCorrect": false
+              },
+              {
+                "label": "`Func` only works with `async` methods",
+                "isCorrect": false
+              },
+              {
+                "label": "`Action` cannot accept parameters",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "How do you safely invoke a nullable event `event EventHandler? Completed;` without risking a race-condition `NullReferenceException`?",
+            "explanationMarkdown": "The null-conditional `?.Invoke(...)` atomically copies the delegate reference before checking for null and invoking.",
+            "options": [
+              {
+                "label": "`Completed?.Invoke(this, EventArgs.Empty);`",
+                "isCorrect": true
+              },
+              {
+                "label": "`if (Completed != null) Completed(this, EventArgs.Empty);` only",
+                "isCorrect": false
+              },
+              {
+                "label": "`Completed.ForceInvoke();`",
+                "isCorrect": false
+              },
+              {
+                "label": "`new EventHandler(Completed);`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What classic closure bug happens if you subscribe an event on a long-lived publisher and forget to unsubscribe a short-lived subscriber?",
+            "explanationMarkdown": "Always unsubscribe (`-=`) when a short-lived object attaches to a long-lived event publisher.",
+            "options": [
+              {
+                "label": "The publisher keeps a strong reference to the subscriber, preventing garbage collection (memory leak)",
+                "isCorrect": true
+              },
+              {
+                "label": "The compiler automatically unsubscribes on exit",
+                "isCorrect": false
+              },
+              {
+                "label": "The event fires in reverse order",
+                "isCorrect": false
+              },
+              {
+                "label": "It causes a SQL syntax error",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "CodeOutputPrediction",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What does this lambda snippet print?",
+            "codeSnippet": "int factor = 3;\nFunc<int, int> multiply = x => x * factor;\nConsole.WriteLine(multiply(5));",
+            "codeLanguage": "csharp",
+            "explanationMarkdown": "The lambda captures `factor = 3` from its enclosing scope and evaluates `5 * 3 = 15`.",
+            "options": [
+              {
+                "label": "15",
+                "isCorrect": true
+              },
+              {
+                "label": "5",
+                "isCorrect": false
+              },
+              {
+                "label": "10",
+                "isCorrect": false
+              },
+              {
+                "label": "Compiler error",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -1006,7 +1923,9 @@
       "estimatedMinutes": 45,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s2-m06-t01"],
+      "prerequisiteTopicKeys": [
+        "s2-m06-t01"
+      ],
       "learningObjectives": [
         "Explain how async I/O releases ASP.NET Core ThreadPool threads while waiting for PostgreSQL or HTTP",
         "Use async/await, Task.WhenAll, and CancellationToken end-to-end",
@@ -1121,9 +2040,118 @@
             "points": 1,
             "explanationMarkdown": "`DbContext` is not thread-safe and throws `InvalidOperationException: A second operation was started on this context instance`.",
             "options": [
-              { "label": "EF Core throws InvalidOperationException because DbContext does not allow concurrent operations", "isCorrect": true },
-              { "label": "PostgreSQL merges both queries into one automatically", "isCorrect": false },
-              { "label": "It runs twice as fast with zero risk", "isCorrect": false }
+              {
+                "label": "EF Core throws InvalidOperationException because DbContext does not allow concurrent operations",
+                "isCorrect": true
+              },
+              {
+                "label": "PostgreSQL merges both queries into one automatically",
+                "isCorrect": false
+              },
+              {
+                "label": "It runs twice as fast with zero risk",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why does `async/await` improve scalability in an ASP.NET Core Web API?",
+            "explanationMarkdown": "Asynchronous I/O avoids blocking scarce thread-pool threads during network/DB waits, preventing thread-pool starvation under load.",
+            "options": [
+              {
+                "label": "It releases the thread-pool thread back to serve other HTTP requests while waiting on database or network I/O",
+                "isCorrect": true
+              },
+              {
+                "label": "It makes PostgreSQL execute SQL queries with zero disk I/O",
+                "isCorrect": false
+              },
+              {
+                "label": "It spawns 100 OS threads per HTTP request",
+                "isCorrect": false
+              },
+              {
+                "label": "It disables garbage collection during requests",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What happens if you block synchronously with `task.Result` or `.Wait()` inside an ASP.NET Core request?",
+            "explanationMarkdown": "Never sync-over-async (`.Result`/`.Wait()`); keep `async/await` all the way from controller to database.",
+            "options": [
+              {
+                "label": "It blocks the thread-pool thread (causing thread-pool starvation and potential deadlocks in synchronization contexts)",
+                "isCorrect": true
+              },
+              {
+                "label": "It converts the I/O into faster non-blocking async automatically",
+                "isCorrect": false
+              },
+              {
+                "label": "It cancels the `CancellationToken`",
+                "isCorrect": false
+              },
+              {
+                "label": "It is identical to `await task`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "How do you run two independent async I/O operations concurrently and wait for both to finish?",
+            "explanationMarkdown": "`Task.WhenAll` runs independent I/O calls concurrently so total latency equals the slower call rather than their sum.",
+            "options": [
+              {
+                "label": "Start both tasks and `await Task.WhenAll(taskA, taskB);`",
+                "isCorrect": true
+              },
+              {
+                "label": "Await `taskA`, then start and await `taskB`",
+                "isCorrect": false
+              },
+              {
+                "label": "Call `Thread.Sleep(1000)`",
+                "isCorrect": false
+              },
+              {
+                "label": "Mark both methods `async void`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why should ASP.NET Core controller actions accept `CancellationToken ct` and pass it to EF Core `.ToListAsync(ct)`?",
+            "explanationMarkdown": "Propagating `CancellationToken` allows graceful cancellation of abandoned requests across DB and HTTP calls.",
+            "options": [
+              {
+                "label": "If the client disconnects or cancels the HTTP request, the server stops wasted DB work promptly",
+                "isCorrect": true
+              },
+              {
+                "label": "EF Core throws an error if `CancellationToken` is omitted",
+                "isCorrect": false
+              },
+              {
+                "label": "It speeds up JSON formatting by 10x",
+                "isCorrect": false
+              },
+              {
+                "label": "It disables SQL transactions",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -1139,7 +2167,9 @@
       "estimatedMinutes": 30,
       "sortOrder": 1,
       "isRequired": true,
-      "prerequisiteTopicKeys": ["s2-m09-t01"],
+      "prerequisiteTopicKeys": [
+        "s2-m09-t01"
+      ],
       "learningObjectives": [
         "Use `string` vs `string?`, `?.`, and `??` cleanly without abusing `!`",
         "Build cross-platform paths with `Path.Combine` so Windows code runs identically in Linux Docker containers",
@@ -1249,9 +2279,118 @@
             "points": 1,
             "explanationMarkdown": "`x?.Length` is `null`, so `??` evaluates to `-1`.",
             "options": [
-              { "label": "0", "isCorrect": false },
-              { "label": "-1", "isCorrect": true },
-              { "label": "Throws NullReferenceException", "isCorrect": false }
+              {
+                "label": "0",
+                "isCorrect": false
+              },
+              {
+                "label": "-1",
+                "isCorrect": true
+              },
+              {
+                "label": "Throws NullReferenceException",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does the null-coalescing operator `name ?? \"Anonymous\"` evaluate to when `name` is `null` vs `\"\"` (empty string)?",
+            "explanationMarkdown": "`??` only triggers on `null`; use `string.IsNullOrWhiteSpace(name)` when empty/whitespace should also fall back.",
+            "options": [
+              {
+                "label": "`\"Anonymous\"` when `null`, and `\"\"` when empty string (because `\"\"` is not `null`)",
+                "isCorrect": true
+              },
+              {
+                "label": "`\"Anonymous\"` for both `null` and `\"\"`",
+                "isCorrect": false
+              },
+              {
+                "label": "`null` for both",
+                "isCorrect": false
+              },
+              {
+                "label": "Throws `NullReferenceException` when `null`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why should you use `Path.Combine(\"content\", \"seed\", \"stage-1.json\")` instead of `\"content\\\\seed\\\\stage-1.json\"`?",
+            "explanationMarkdown": "Hardcoded Windows backslashes break when deployed to Linux Docker containers (like Render).",
+            "options": [
+              {
+                "label": "`Path.Combine` uses the correct directory separator on both Windows (`\\`) and Linux/Docker (`/`)",
+                "isCorrect": true
+              },
+              {
+                "label": "Hardcoded backslashes do not compile on Windows",
+                "isCorrect": false
+              },
+              {
+                "label": "`Path.Combine` automatically creates the file on disk",
+                "isCorrect": false
+              },
+              {
+                "label": "`Path.Combine` encrypts file contents",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What does `await using var stream = File.OpenRead(path);` guarantee?",
+            "explanationMarkdown": "`using` / `await using` compiles to `try/finally` disposal, preventing leaked OS file handles.",
+            "options": [
+              {
+                "label": "The file stream is deterministically closed and disposed asynchronously when leaving scope, even if an exception occurs",
+                "isCorrect": true
+              },
+              {
+                "label": "The entire file is loaded into RAM immediately",
+                "isCorrect": false
+              },
+              {
+                "label": "The file is deleted when the method exits",
+                "isCorrect": false
+              },
+              {
+                "label": "Only works for JSON files",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why should you avoid blindly slapping the null-forgiving operator `!` (`user!.Name`) everywhere?",
+            "explanationMarkdown": "`!` only suppresses static analysis; prefer real null checks, pattern matching (`if (user is not null)`), or safe defaults.",
+            "options": [
+              {
+                "label": "It silences the compiler warning without adding any runtime safety—so if `user` is actually `null`, it still crashes with `NullReferenceException`",
+                "isCorrect": true
+              },
+              {
+                "label": "It adds an automatic `if (user == null)` check at runtime",
+                "isCorrect": false
+              },
+              {
+                "label": "It converts `user` into a value type",
+                "isCorrect": false
+              },
+              {
+                "label": "It disables HTTPS",
+                "isCorrect": false
+              }
             ]
           }
         ]
@@ -1267,7 +2406,9 @@
       "estimatedMinutes": 35,
       "sortOrder": 1,
       "isRequired": false,
-      "prerequisiteTopicKeys": ["s2-m10-t01"],
+      "prerequisiteTopicKeys": [
+        "s2-m10-t01"
+      ],
       "learningObjectives": [
         "Explain generational GC (Gen 0, Gen 1, Gen 2, LOH) and GC roots",
         "Identify real managed memory leaks (unbounded static caches, unsubscribed Singleton events)",
@@ -1364,9 +2505,118 @@
             "points": 1,
             "explanationMarkdown": "Objects of 85,000 bytes or larger are placed on the LOH.",
             "options": [
-              { "label": "85,000 bytes", "isCorrect": true },
-              { "label": "4,096 bytes", "isCorrect": false },
-              { "label": "50 MB", "isCorrect": false }
+              {
+                "label": "85,000 bytes",
+                "isCorrect": true
+              },
+              {
+                "label": "4,096 bytes",
+                "isCorrect": false
+              },
+              {
+                "label": "50 MB",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "In the .NET generational garbage collector, why are most newly allocated objects placed in Generation 0?",
+            "explanationMarkdown": "The generational hypothesis holds that young objects die quickly; compact Gen 0 sweeps keep GC pauses tiny.",
+            "options": [
+              {
+                "label": "Most objects in web requests are short-lived, so fast Gen 0 collections reclaim them cheaply without scanning long-lived Gen 2 objects",
+                "isCorrect": true
+              },
+              {
+                "label": "Gen 0 objects are never collected",
+                "isCorrect": false
+              },
+              {
+                "label": "Gen 0 is stored on disk instead of RAM",
+                "isCorrect": false
+              },
+              {
+                "label": "Because Gen 2 only holds integers",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "What objects are placed directly on the Large Object Heap (LOH) in .NET?",
+            "explanationMarkdown": "Allocating repeated >= 85 KB buffers causes expensive Gen 2 pauses; use streaming or `ArrayPool<byte>.Shared` instead.",
+            "options": [
+              {
+                "label": "Single objects >= 85,000 bytes (such as huge byte buffers or giant strings), collected only during full Gen 2 GC",
+                "isCorrect": true
+              },
+              {
+                "label": "Every `string` longer than 10 characters",
+                "isCorrect": false
+              },
+              {
+                "label": "All `int` and `bool` variables",
+                "isCorrect": false
+              },
+              {
+                "label": "All `async` methods",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Why do objects wrapping unmanaged OS handles (streams, DB connections, sockets) implement `IDisposable`?",
+            "explanationMarkdown": "The GC tracks managed heap memory, not OS file/socket handles; `Dispose()` releases unmanaged resources deterministically.",
+            "options": [
+              {
+                "label": "So callers can release scarce OS handles immediately via `using` rather than waiting unpredictably for GC finalizers",
+                "isCorrect": true
+              },
+              {
+                "label": "Because the GC cannot collect C# classes",
+                "isCorrect": false
+              },
+              {
+                "label": "To make them serializable to JSON",
+                "isCorrect": false
+              },
+              {
+                "label": "To convert them into Gen 0 objects",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Beginner",
+            "points": 1,
+            "promptMarkdown": "Which is a common cause of a managed memory leak in a long-running ASP.NET Core service?",
+            "explanationMarkdown": "Anything reachable from a GC root (like a `static` collection or Singleton service) can never be collected.",
+            "options": [
+              {
+                "label": "Storing unbounded data in a `static` dictionary or Singleton cache without eviction, or un-unsubscribed event handlers",
+                "isCorrect": true
+              },
+              {
+                "label": "Using local `int` variables inside a controller action",
+                "isCorrect": false
+              },
+              {
+                "label": "Calling `.AsNoTracking()` on EF Core queries",
+                "isCorrect": false
+              },
+              {
+                "label": "Returning DTOs from controllers",
+                "isCorrect": false
+              }
             ]
           }
         ]

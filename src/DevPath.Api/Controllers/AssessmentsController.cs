@@ -504,31 +504,80 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
             .Distinct()
             .ToList();
 
+        var refreshCourseIds = result.PlacementBreakdown
+            .Where(s => s.Recommendation == "TargetedRefresh" && s.CourseId.HasValue)
+            .Select(s => s.CourseId!.Value)
+            .Distinct()
+            .ToList();
+
+        var missedRefreshTopicIds = result.TargetedRefreshTopics
+            .Select(t => t.TopicId)
+            .ToHashSet();
+
         int creditedTopics = 0;
-        if (skippableCourseIds.Count > 0)
+        var allCreditableCourseIds = skippableCourseIds.Concat(refreshCourseIds).Distinct().ToList();
+        if (allCreditableCourseIds.Count > 0)
         {
             var topicsToCredit = await db.Topics
                 .Include(t => t.Module)
-                .Where(t => skippableCourseIds.Contains(t.Module.CourseId) && t.Tier == TopicTier.Essential)
+                .Where(t => allCreditableCourseIds.Contains(t.Module.CourseId) && t.Tier == TopicTier.Essential)
                 .ToListAsync(ct);
 
             foreach (var topic in topicsToCredit)
             {
+                // Keep missed targeted-refresh topics open so the learner can do a quick focused refresh
+                if (missedRefreshTopicIds.Contains(topic.Id))
+                    continue;
+
                 var comp = await competencyService.GetOrCreateAsync(userId, topic.Id, ct);
                 if (comp.EffectiveStage < CompetencyStage.Proficient)
                 {
                     comp.ManualOverrideStage = CompetencyStage.Proficient;
-                    comp.ManualOverrideReason = $"Diagnostic placement credit ({result.ScorePercent}% overall; stage >= 80%).";
+                    comp.ManualOverrideReason = $"Diagnostic placement credit ({result.ScorePercent}% overall; demonstrated stage readiness).";
                     comp.ManualOverrideAtUtc = DateTime.UtcNow;
                     creditedTopics++;
                 }
             }
-            await db.SaveChangesAsync(ct);
         }
+
+        // Queue any isolated missed lower-stage topics into Revision so the learner can refresh ONLY those topics
+        int refreshTopicsQueued = 0;
+        if (missedRefreshTopicIds.Count > 0)
+        {
+            var existingSchedules = await db.RevisionSchedules
+                .Where(r => r.UserId == userId && missedRefreshTopicIds.Contains(r.TopicId))
+                .ToDictionaryAsync(r => r.TopicId, ct);
+
+            var now = DateTime.UtcNow;
+            foreach (var tid in missedRefreshTopicIds)
+            {
+                if (existingSchedules.TryGetValue(tid, out var existing))
+                {
+                    existing.NextDueAtUtc = now;
+                    existing.Status = RevisionStatus.Due;
+                }
+                else
+                {
+                    db.RevisionSchedules.Add(new RevisionSchedule
+                    {
+                        UserId = userId,
+                        TopicId = tid,
+                        CurrentStepIndex = 0,
+                        IntervalsDaysJson = "[1,3,7,14,30]",
+                        NextDueAtUtc = now,
+                        Status = RevisionStatus.Due
+                    });
+                }
+                refreshTopicsQueued++;
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
 
         return Ok(new
         {
             creditedTopics,
+            refreshTopicsQueued,
             recommendedStartingStage = result.RecommendedStartingStage
         });
     }
@@ -550,13 +599,15 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
             .ToList();
 
         var placementBreakdown = new List<PlacementStageRecommendationDto>();
+        var targetedRefreshTopics = new List<PlacementRefreshTopicDto>();
         string? recommendedStage = null;
+        string? placementSummary = null;
 
         if (attempt.Assessment.IsDiagnosticPlacement)
         {
-            placementBreakdown = attempt.Answers
+            var stageGroups = attempt.Answers
                 .Where(a => a.PointsAwarded.HasValue && a.Question.Topic?.Module?.Course != null)
-                .GroupBy(a => new { a.Question.Topic.Module.Course.Id, a.Question.Topic.Module.Course.Title, a.Question.Topic.Module.Course.CreatedAtUtc })
+                .GroupBy(a => new { a.Question.Topic.Module.Course.Id, a.Question.Topic.Module.Course.Title })
                 .OrderBy(g => g.Key.Title)
                 .Select(g =>
                 {
@@ -565,13 +616,97 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
                     var poss = g.Sum(x => x.Question.Points);
                     var earn = g.Sum(x => x.PointsAwarded ?? 0);
                     var acc = poss > 0 ? Math.Round(earn / poss * 100.0, 1) : 0;
-                    var rec = acc >= 80.0 ? "ReadyToSkip" : acc >= 50.0 ? "ReviewRecommended" : "StartHere";
-                    return new PlacementStageRecommendationDto(g.Key.Title, g.Key.Id, acc, total, correct, rec);
+                    var rawRec = acc >= 80.0 ? "ReadyToSkip" : acc >= 60.0 ? "ReviewRecommended" : "StartHere";
+                    return new
+                    {
+                        g.Key.Id,
+                        g.Key.Title,
+                        Accuracy = acc,
+                        Total = total,
+                        Correct = correct,
+                        RawRec = rawRec,
+                        MissedAnswers = g.Where(x => x.IsCorrect != true).ToList()
+                    };
                 })
                 .ToList();
 
-            recommendedStage = placementBreakdown.FirstOrDefault(s => s.Recommendation != "ReadyToSkip")?.StageTitle
-                ?? "Stage 6: Production and Professional Engineering";
+            // Smart evaluation: if a learner passes higher stages (>= 80%) cleanly, do NOT force them to restart
+            // at an earlier stage where they slipped on 1–2 questions; flag that stage for TargetedRefresh instead!
+            int frontierIdx = stageGroups.Count; // default: past Stage 5 -> Stage 6
+            var refinedRecs = new string[stageGroups.Count];
+
+            for (int i = 0; i < stageGroups.Count; i++)
+            {
+                var st = stageGroups[i];
+                if (st.RawRec == "ReadyToSkip")
+                {
+                    refinedRecs[i] = "ReadyToSkip";
+                    continue;
+                }
+
+                var laterStages = stageGroups.Skip(i + 1).ToList();
+                var laterReadyCount = laterStages.Count(x => x.RawRec == "ReadyToSkip");
+                var allLaterReady = laterStages.Count > 0 && laterReadyCount == laterStages.Count;
+
+                if (allLaterReady || laterReadyCount >= 2)
+                {
+                    // Learner proved strong competence in higher stages -> targeted refresh only, no full restart!
+                    refinedRecs[i] = "TargetedRefresh";
+                }
+                else
+                {
+                    refinedRecs[i] = st.RawRec;
+                    if (frontierIdx == stageGroups.Count)
+                        frontierIdx = i;
+                }
+            }
+
+            for (int i = 0; i < stageGroups.Count; i++)
+            {
+                var st = stageGroups[i];
+                var rec = refinedRecs[i];
+                var note = rec switch
+                {
+                    "ReadyToSkip" => $"Strong command ({st.Correct}/{st.Total} correct). Eligible for placement credit so you don't repeat basics.",
+                    "TargetedRefresh" => $"You passed higher stages strongly ({st.Correct}/{st.Total} here). No need to restart this whole stage — just refresh the {st.MissedAnswers.Count} missed topic(s) below.",
+                    "ReviewRecommended" => $"Partial familiarity ({st.Correct}/{st.Total}). Skim key lessons and reinforce missed topics before moving on.",
+                    _ => $"Core growth area ({st.Correct}/{st.Total}). Best place to build step-by-step foundations."
+                };
+
+                placementBreakdown.Add(new PlacementStageRecommendationDto(
+                    st.Title, st.Id, st.Accuracy, st.Total, st.Correct, rec, note));
+
+                if (rec == "TargetedRefresh")
+                {
+                    var missedByTopic = st.MissedAnswers
+                        .GroupBy(a => new { a.Question.TopicId, a.Question.Topic.Title })
+                        .Select(mg => new PlacementRefreshTopicDto(
+                            mg.Key.TopicId, st.Id, st.Title, mg.Key.Title, mg.Count()));
+                    targetedRefreshTopics.AddRange(missedByTopic);
+                }
+            }
+
+            recommendedStage = frontierIdx < stageGroups.Count
+                ? stageGroups[frontierIdx].Title
+                : "Stage 6: Production and Professional Engineering";
+
+            var readyCount = placementBreakdown.Count(s => s.Recommendation == "ReadyToSkip");
+            if (targetedRefreshTopics.Count > 0)
+            {
+                placementSummary = $"Strong performance ({attempt.ScorePercent}% overall, {readyCount} stage(s) ready to skip)! Because you aced higher stages, you do NOT need to restart from an earlier stage — start at {recommendedStage} and take a quick targeted refresher on the {targetedRefreshTopics.Count} specific topic(s) you missed.";
+            }
+            else if (readyCount == stageGroups.Count && stageGroups.Count > 0)
+            {
+                placementSummary = $"Outstanding ({attempt.ScorePercent}% overall)! You demonstrated readiness across all Stages 1–5. Apply placement credit to jump directly into {recommendedStage}.";
+            }
+            else if (readyCount > 0)
+            {
+                placementSummary = $"Solid foundation ({attempt.ScorePercent}% overall, {readyCount} stage(s) ready to skip). Apply placement credit for the stages you already know and start learning at {recommendedStage}.";
+            }
+            else
+            {
+                placementSummary = $"Great starting baseline ({attempt.ScorePercent}% overall). Begin at {recommendedStage} — every lesson starts from plain-English fundamentals and builds step by step.";
+            }
         }
 
         var answerDtos = attempt.Answers.Select(a => new AttemptAnswerResultDto(
@@ -588,6 +723,6 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
             attempt.Id, attempt.AssessmentId, attempt.Assessment.Title, attempt.Assessment.IsDiagnosticPlacement,
             attempt.StartedAtUtc, attempt.SubmittedAtUtc, attempt.Status, attempt.ScorePercent,
             attempt.Assessment.PassingScorePercent, attempt.TotalPointsEarned, attempt.TotalPointsPossible,
-            attempt.Passed, recommendedStage, placementBreakdown, weakTopics, answerDtos);
+            attempt.Passed, recommendedStage, placementSummary, placementBreakdown, targetedRefreshTopics, weakTopics, answerDtos);
     }
 }

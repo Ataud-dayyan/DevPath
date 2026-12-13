@@ -80,10 +80,15 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         Assert.NotEmpty(topicDetail.CodingExercises);
         Assert.NotEmpty(topicDetail.Assessments);
 
-        // Verify cross-stage Placement Diagnostic assessment is seeded
+        // Verify cross-stage Placement Diagnostic assessment is seeded (25 questions: 5 per stage across Stages 1-5)
+        // AND every single one of the 40 topic quizzes has >= 5 questions!
         var assessments = await _client.GetFromJsonAsync<List<AssessmentSummaryDto>>("/api/v1/assessments", JsonOpts);
         var diagnostic = assessments!.Single(a => a.IsDiagnosticPlacement);
-        Assert.Equal(10, diagnostic.TotalQuestionsInBank);
+        Assert.Equal(25, diagnostic.TotalQuestionsInBank);
+
+        var topicQuizzes = assessments!.Where(a => !a.IsDiagnosticPlacement).ToList();
+        Assert.Equal(40, topicQuizzes.Count);
+        Assert.All(topicQuizzes, q => Assert.True(q.TotalQuestionsInBank >= 5, $"Quiz '{q.Title}' only has {q.TotalQuestionsInBank} questions."));
 
         // Verify login works with the registered credentials
         var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest(
@@ -527,5 +532,60 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         // Stage 3 remains NotStarted
         var stage3CompAfter = await _client.GetFromJsonAsync<TopicCompetencyDto>($"/api/v1/competencies/topic/{stage3QuestionTopicId}", JsonOpts);
         Assert.Equal(CompetencyStage.NotStarted, stage3CompAfter!.EffectiveStage);
+    }
+
+    [Fact]
+    public async Task PlacementDiagnostic_HighHigherStageScores_RecommendsTargetedRefreshInsteadOfRestartingFromStage1()
+    {
+        await RegisterAndAuthenticateAsync("smartplace");
+
+        var assessments = await _client.GetFromJsonAsync<List<AssessmentSummaryDto>>("/api/v1/assessments", JsonOpts);
+        var diagnostic = assessments!.Single(a => a.IsDiagnosticPlacement);
+
+        // First quick probe to grab answer key post-submission
+        var probeAttempt = await (await _client.PostAsync($"/api/v1/assessments/{diagnostic.Id}/attempts", null))
+            .Content.ReadFromJsonAsync<ActiveAttemptDto>(JsonOpts);
+        var probeRes = await (await _client.PostAsJsonAsync($"/api/v1/attempts/{probeAttempt!.AttemptId}/submit",
+            new SubmitAttemptRequest(probeAttempt.Questions.Select(q => new SubmitAnswerInput(q.QuestionId, [], "")).ToList())))
+            .Content.ReadFromJsonAsync<AssessmentAttemptResultDto>(JsonOpts);
+
+        // Learner scores 3/5 (60%) on Stage 1 (misses 2 Stage 1 questions) and 5/5 (100%) on Stages 2, 3, 4, and 5!
+        var smartAttempt = await (await _client.PostAsync($"/api/v1/assessments/{diagnostic.Id}/attempts", null))
+            .Content.ReadFromJsonAsync<ActiveAttemptDto>(JsonOpts);
+        int missedStage1Count = 0;
+        var smartAnswers = smartAttempt!.Questions.Select(q =>
+        {
+            var key = probeRes!.Answers.First(a => a.QuestionId == q.QuestionId);
+            bool shouldMiss = q.PromptMarkdown.Contains("[Stage 1]") && missedStage1Count < 2;
+            if (shouldMiss)
+            {
+                missedStage1Count++;
+                return new SubmitAnswerInput(q.QuestionId, [], "");
+            }
+            var correctIds = key.OptionsWithKey.Where(o => o.IsCorrect == true).Select(o => o.Id).ToList();
+            return new SubmitAnswerInput(q.QuestionId, correctIds, "");
+        }).ToList();
+
+        var smartRes = await (await _client.PostAsJsonAsync($"/api/v1/attempts/{smartAttempt.AttemptId}/submit",
+            new SubmitAttemptRequest(smartAnswers))).Content.ReadFromJsonAsync<AssessmentAttemptResultDto>(JsonOpts);
+
+        // Must NOT force restarting at Stage 1! Should advance to Stage 6 and isolate the 2 missed Stage 1 topics for TargetedRefresh
+        Assert.Equal("Stage 6: Production and Professional Engineering", smartRes!.RecommendedStartingStage);
+        Assert.Equal("TargetedRefresh", smartRes.PlacementBreakdown.First(s => s.StageTitle.StartsWith("Stage 1")).Recommendation);
+        Assert.Equal(2, smartRes.TargetedRefreshTopics.Count);
+        Assert.False(string.IsNullOrWhiteSpace(smartRes.PlacementSummary));
+
+        // Applying placement credit must credit Stages 2-5 + passed Stage 1 topics AND queue the 2 missed Stage 1 topics in Revision!
+        var applyRes = await _client.PostAsync($"/api/v1/assessments/placement/{smartAttempt.AttemptId}/apply", null);
+        applyRes.EnsureSuccessStatusCode();
+        var applyJson = await applyRes.Content.ReadAsStringAsync();
+        Assert.Contains("\"refreshTopicsQueued\":2", applyJson);
+
+        var revisions = await _client.GetFromJsonAsync<List<RevisionItemDto>>("/api/v1/revisions?dueOnly=true", JsonOpts);
+        Assert.True(revisions!.Count >= 2);
+        foreach (var missed in smartRes.TargetedRefreshTopics)
+        {
+            Assert.Contains(revisions, r => r.TopicId == missed.TopicId);
+        }
     }
 }

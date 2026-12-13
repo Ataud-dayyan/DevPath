@@ -145,6 +145,81 @@
                 "isCorrect": false
               }
             ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What happens if you accidentally run `UPDATE users SET display_name = 'Test';` without a `WHERE` clause?",
+            "explanationMarkdown": "Always double-check (or test with `SELECT` first) your `WHERE` predicate before running `UPDATE` or `DELETE`.",
+            "options": [
+              {
+                "label": "Every single row in the `users` table gets overwritten with `'Test'`!",
+                "isCorrect": true
+              },
+              {
+                "label": "PostgreSQL only updates the first row",
+                "isCorrect": false
+              },
+              {
+                "label": "PostgreSQL rejects any `UPDATE` without `WHERE` by default",
+                "isCorrect": false
+              },
+              {
+                "label": "Nothing changes until you restart the server",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What does `ON DELETE CASCADE` on `courses.user_id REFERENCES users(id)` do when a user row is deleted?",
+            "explanationMarkdown": "Choose `CASCADE` when child rows cannot exist without the parent, or `RESTRICT`/`SET NULL` when preserving historical records.",
+            "options": [
+              {
+                "label": "Automatically deletes all child `courses` belonging to that user so no orphaned foreign keys remain",
+                "isCorrect": true
+              },
+              {
+                "label": "Blocks deleting the user forever",
+                "isCorrect": false
+              },
+              {
+                "label": "Deletes all users in the table",
+                "isCorrect": false
+              },
+              {
+                "label": "Sets `title` to `NULL`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why should you avoid `SELECT *` in production backend queries?",
+            "explanationMarkdown": "Selecting only the columns required by your DTO minimizes network payload and memory overhead.",
+            "options": [
+              {
+                "label": "It transfers unnecessary large columns (like long markdown/blobs), breaks column-order assumptions, and defeats index-only scans",
+                "isCorrect": true
+              },
+              {
+                "label": "`SELECT *` is invalid syntax in PostgreSQL 17",
+                "isCorrect": false
+              },
+              {
+                "label": "`SELECT *` bypasses `WHERE` clauses",
+                "isCorrect": false
+              },
+              {
+                "label": "`SELECT *` locks the entire database permanently",
+                "isCorrect": false
+              }
+            ]
           }
         ]
       }
@@ -286,6 +361,81 @@
               },
               {
                 "label": "Indexes break `SELECT` queries",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Given a composite B-tree index `ON study_sessions (user_id, started_at_utc DESC)`, which query can use that index most effectively?",
+            "explanationMarkdown": "A composite B-tree index satisfies equality on the leftmost column (`user_id`) combined with range/ordering on the second column (`started_at_utc DESC`).",
+            "options": [
+              {
+                "label": "`WHERE user_id = $1 ORDER BY started_at_utc DESC LIMIT 10`",
+                "isCorrect": true
+              },
+              {
+                "label": "`WHERE LOWER(notes) LIKE '%bug%'`",
+                "isCorrect": false
+              },
+              {
+                "label": "`WHERE duration_minutes > 20` (without `user_id`)",
+                "isCorrect": false
+              },
+              {
+                "label": "`SELECT COUNT(*) FROM courses`",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "In PostgreSQL `EXPLAIN ANALYZE`, what does `Seq Scan` on a 500,000-row table filtered by `email = $1` typically indicate?",
+            "explanationMarkdown": "`EXPLAIN ANALYZE` reveals actual execution times and whether PostgreSQL chose an Index Scan or a full Sequential Scan.",
+            "options": [
+              {
+                "label": "PostgreSQL is scanning every single row sequentially—likely because `email` is missing an index (or wrapped in a non-sargable function)",
+                "isCorrect": true
+              },
+              {
+                "label": "The query used the fastest possible primary key lookup",
+                "isCorrect": false
+              },
+              {
+                "label": "PostgreSQL cached the query in the browser",
+                "isCorrect": false
+              },
+              {
+                "label": "The table is empty",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What happens if you put `WHERE m.is_required = true` on the right-hand table of `courses c LEFT JOIN modules m ON m.course_id = c.id`?",
+            "explanationMarkdown": "Move optional-side filters into the `ON` clause (`LEFT JOIN modules m ON m.course_id = c.id AND m.is_required = true`) to preserve zero-match parent rows.",
+            "options": [
+              {
+                "label": "It filters out unmatched `NULL` rows, silently turning your `LEFT JOIN` into an `INNER JOIN`!",
+                "isCorrect": true
+              },
+              {
+                "label": "It keeps courses with 0 modules automatically",
+                "isCorrect": false
+              },
+              {
+                "label": "It speeds up the join by 50x",
+                "isCorrect": false
+              },
+              {
+                "label": "PostgreSQL ignores the `WHERE` clause",
                 "isCorrect": false
               }
             ]
@@ -438,6 +588,81 @@
                 "isCorrect": false
               }
             ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why is `.Select(c => new CourseDto(...))` projection even better than `.Include(c => c.Modules)` for summary list endpoints?",
+            "explanationMarkdown": "DTO projections reduce SQL data transfer, avoid over-fetching, and skip ChangeTracker snapshots automatically.",
+            "options": [
+              {
+                "label": "EF Core generates SQL fetching ONLY the exact DTO columns and counts instead of hydrating full entity graphs into memory",
+                "isCorrect": true
+              },
+              {
+                "label": "`.Select()` disables parameterized queries",
+                "isCorrect": false
+              },
+              {
+                "label": "`.Include()` does not work with PostgreSQL",
+                "isCorrect": false
+              },
+              {
+                "label": "`.Select()` automatically caches responses in localStorage",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "When adding a new non-nullable enum column (like `Topics.Tier`) via an EF Core migration to a live PostgreSQL database that ALREADY has rows, what must you verify?",
+            "explanationMarkdown": "Always inspect generated `Up()` migrations—especially `defaultValue` on new non-nullable columns—before deploying to production.",
+            "options": [
+              {
+                "label": "That the migration specifies a valid safe `defaultValue` (e.g., `1` for `Essential`, not `0`) so existing rows remain valid without losing data",
+                "isCorrect": true
+              },
+              {
+                "label": "Drop the `Topics` table first and recreate it",
+                "isCorrect": false
+              },
+              {
+                "label": "Delete all existing user accounts before migrating",
+                "isCorrect": false
+              },
+              {
+                "label": "Disable `Npgsql` SSL mode",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why does EF Core warn about `MultipleCollectionIncludeWarning` when calling `.Include(a => a.B).Include(a => a.C)`?",
+            "explanationMarkdown": "Use `.AsSplitQuery()` or targeted DTO projections when loading multiple sibling collections.",
+            "options": [
+              {
+                "label": "Joining multiple 1-to-many collections in one SQL query causes a Cartesian explosion (duplicate rows); `.AsSplitQuery()` solves it cleanly",
+                "isCorrect": true
+              },
+              {
+                "label": "PostgreSQL only allows one `JOIN` per query",
+                "isCorrect": false
+              },
+              {
+                "label": "It means the foreign key is missing",
+                "isCorrect": false
+              },
+              {
+                "label": "It indicates a syntax error in C#",
+                "isCorrect": false
+              }
+            ]
           }
         ]
       }
@@ -584,6 +809,81 @@
               },
               {
                 "label": "PostgreSQL automatically closes HTTP sockets",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What does Optimistic Concurrency (e.g., PostgreSQL `xmin` or a `RowVersion` token) protect against?",
+            "explanationMarkdown": "Optimistic concurrency checks that the row version hasn't changed since read, throwing `DbUpdateConcurrencyException` so you can return `409 Conflict`.",
+            "options": [
+              {
+                "label": "Two users editing the same record simultaneously where the second save would silently overwrite the first user's changes (lost update)",
+                "isCorrect": true
+              },
+              {
+                "label": "SQL injection in `WHERE` clauses",
+                "isCorrect": false
+              },
+              {
+                "label": "Missing JWT signing keys",
+                "isCorrect": false
+              },
+              {
+                "label": "Browser CSS caching",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why does a single `await db.SaveChangesAsync()` NOT require manually calling `BeginTransactionAsync()`?",
+            "explanationMarkdown": "Use explicit `BeginTransactionAsync()` specifically when multiple `SaveChangesAsync()` calls or raw SQL commands must commit or roll back as one atomic unit.",
+            "options": [
+              {
+                "label": "EF Core already wraps all pending changes inside a single `SaveChangesAsync()` call in one atomic database transaction automatically",
+                "isCorrect": true
+              },
+              {
+                "label": "Because `SaveChangesAsync()` cannot run inside a transaction",
+                "isCorrect": false
+              },
+              {
+                "label": "Because PostgreSQL does not support transactions",
+                "isCorrect": false
+              },
+              {
+                "label": "Because EF Core only inserts 1 row per call",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why do many experienced .NET engineers avoid wrapping `DbContext` in a generic `IRepository<T>` with `GetAll()`?",
+            "explanationMarkdown": "Keep architecture pragmatic: pure domain calculators in `Core`, focused application services using `DbContext`, and thin HTTP controllers.",
+            "options": [
+              {
+                "label": "`DbContext`/`DbSet<T>` already implements Repository + Unit of Work; generic wrappers hide projections/async queries or leak `IQueryable<T>` anyway",
+                "isCorrect": true
+              },
+              {
+                "label": "C# forbids generic interfaces",
+                "isCorrect": false
+              },
+              {
+                "label": "`DbContext` cannot be injected via DI",
+                "isCorrect": false
+              },
+              {
+                "label": "Repositories do not work with PostgreSQL",
                 "isCorrect": false
               }
             ]
@@ -736,6 +1036,81 @@
                 "isCorrect": false
               }
             ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "What does the Arrange-Act-Assert (AAA) structure make clearer in every unit test?",
+            "explanationMarkdown": "Clear AAA structure makes tests serve as executable documentation for your domain rules.",
+            "options": [
+              {
+                "label": "Separates test setup (Arrange), the single operation under test (Act), and expected outcome verification (Assert) so failures are immediately readable",
+                "isCorrect": true
+              },
+              {
+                "label": "Runs every test three times automatically",
+                "isCorrect": false
+              },
+              {
+                "label": "Connects to Neon production database safely",
+                "isCorrect": false
+              },
+              {
+                "label": "Replaces xUnit with Postman",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why should you NEVER point `dotnet test` at your production Neon PostgreSQL connection string?",
+            "explanationMarkdown": "Always isolate automated tests against a dedicated disposable test database (in-memory SQLite relational or a separate local `devpath_test` Postgres DB).",
+            "options": [
+              {
+                "label": "Integration tests create, mutate, and wipe test data—pointing them at production risks corrupting or destroying real user data",
+                "isCorrect": true
+              },
+              {
+                "label": "xUnit cannot connect to PostgreSQL",
+                "isCorrect": false
+              },
+              {
+                "label": "Tests run slower on local SQLite",
+                "isCorrect": false
+              },
+              {
+                "label": "Neon blocks `SELECT` statements from xUnit",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Which integration test gives you the highest security confidence in a multi-user API?",
+            "explanationMarkdown": "End-to-end cross-user isolation tests catch real IDOR/BOLA regressions before they ever reach production.",
+            "options": [
+              {
+                "label": "Registering User A and User B and asserting User B gets `404`/`401` when attempting to read, modify, or link User A's private IDs",
+                "isCorrect": true
+              },
+              {
+                "label": "Checking only that `GET /health` returns 200",
+                "isCorrect": false
+              },
+              {
+                "label": "Checking that `Program.cs` compiles",
+                "isCorrect": false
+              },
+              {
+                "label": "Mocking every single controller method",
+                "isCorrect": false
+              }
+            ]
           }
         ]
       }
@@ -877,6 +1252,81 @@
               },
               {
                 "label": "Forgetting to compress CSS files",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "Why is hiding quiz answer keys only in frontend JavaScript (`if (!submitted) hide()`) NOT real assessment security?",
+            "explanationMarkdown": "Never transmit `correctIndex`, `isCorrect`, `referenceAnswer`, or `explanation` in learner-facing GET responses before submission.",
+            "options": [
+              {
+                "label": "Any learner can open DevTools Network tab and inspect the raw JSON payload sent by the API—secrets must be stripped on the backend server",
+                "isCorrect": true
+              },
+              {
+                "label": "JavaScript `if` statements do not work on mobile",
+                "isCorrect": false
+              },
+              {
+                "label": "JSON cannot store booleans",
+                "isCorrect": false
+              },
+              {
+                "label": "ASP.NET Core cannot remove fields from DTOs",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "In PostgreSQL, what does `PostgresException.SqlState == \"23505\"` signify?",
+            "explanationMarkdown": "Recognizing Postgres SQLSTATE codes (`23505` unique violation, `23503` FK violation, `22001` string truncation) turns cryptic `DbUpdateException`s into instant root-cause answers.",
+            "options": [
+              {
+                "label": "A `UNIQUE` constraint violation (e.g., duplicate email or duplicate slug) — ideal to translate cleanly into HTTP `409 Conflict`",
+                "isCorrect": true
+              },
+              {
+                "label": "A missing `appsettings.json` file",
+                "isCorrect": false
+              },
+              {
+                "label": "A network DNS timeout",
+                "isCorrect": false
+              },
+              {
+                "label": "Successful migration completion",
+                "isCorrect": false
+              }
+            ]
+          },
+          {
+            "questionType": "MultipleChoice",
+            "difficulty": "Intermediate",
+            "points": 1,
+            "promptMarkdown": "When an API endpoint suddenly takes 3.5 seconds under load, what should you do FIRST?",
+            "explanationMarkdown": "Always measure first—90% of backend slowness comes from N+1 queries, missing indexes, or unprojected huge entity graphs.",
+            "options": [
+              {
+                "label": "Measure and profile (inspect server timings, EF Core SQL logs, N+1 loops, and `EXPLAIN ANALYZE`) before guessing or rewriting random code",
+                "isCorrect": true
+              },
+              {
+                "label": "Immediately rewrite the whole app into 8 microservices",
+                "isCorrect": false
+              },
+              {
+                "label": "Disable authentication middleware",
+                "isCorrect": false
+              },
+              {
+                "label": "Delete all indexes from PostgreSQL",
                 "isCorrect": false
               }
             ]

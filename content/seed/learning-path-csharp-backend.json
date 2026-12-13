@@ -185,10 +185,10 @@
     }
   ],
   "placementDiagnostic": {
-    "title": "Placement Diagnostic: Find Your Starting Stage (Stages 1–5)",
-    "description": "Not sure whether to start at Stage 1 or skip ahead? Take this 10-question diagnostic spanning Programming Foundations, C# Fundamentals, Web/HTTP, ASP.NET Core, and Databases. Experienced learners scoring >= 80% on a stage can apply placement credit and start right where they need growth.",
+    "title": "Placement Diagnostic: Find Your Exact Starting Stage (Stages 1–5)",
+    "description": "Take this comprehensive 25-question diagnostic (5 questions per stage across Programming Foundations, C# Fundamentals, Web/HTTP, ASP.NET Core, and Databases). You receive a detailed stage-by-stage evaluation: strong higher-stage scores let you advance cleanly while targeting only the specific lower-stage topics you missed for a quick refresher.",
     "passingScorePercent": 70,
-    "timeLimitMinutes": 15,
+    "timeLimitMinutes": 25,
     "questions": [
       {
         "topicKey": "s1-m03-t01",
@@ -207,6 +207,22 @@
         ]
       },
       {
+        "topicKey": "s1-m04-t01",
+        "questionType": "CodeOutputPrediction",
+        "difficulty": "Beginner",
+        "points": 1,
+        "promptMarkdown": "[Stage 1] What does this conditional snippet print?",
+        "codeSnippet": "int score = 82;\nstring grade = score switch\n{\n    >= 90 => \"A\",\n    >= 80 => \"B\",\n    >= 70 => \"C\",\n    _ => \"F\"\n};\nConsole.WriteLine(grade);",
+        "codeLanguage": "csharp",
+        "explanationMarkdown": "Switch expressions evaluate patterns top-to-bottom and return the first matching arm: `82 >= 80` matches `\"B\"`.",
+        "options": [
+          { "label": "A", "isCorrect": false },
+          { "label": "B", "isCorrect": true },
+          { "label": "C", "isCorrect": false },
+          { "label": "BC", "isCorrect": false }
+        ]
+      },
+      {
         "topicKey": "s1-m05-t01",
         "questionType": "MultipleChoice",
         "difficulty": "Beginner",
@@ -216,7 +232,82 @@
         "options": [
           { "label": "for (int i = 0; i <= nums.Length; i++)", "isCorrect": false },
           { "label": "for (int i = 0; i < nums.Length; i++)", "isCorrect": true },
-          { "label": "for (int i = 1; i <= nums.Length; i++)", "isCorrect": false }
+          { "label": "for (int i = 1; i <= nums.Length; i++)", "isCorrect": false },
+          { "label": "for (int i = nums.Length; i >= 0; i--)", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s1-m06-t01",
+        "questionType": "CodeOutputPrediction",
+        "difficulty": "Beginner",
+        "points": 1,
+        "promptMarkdown": "[Stage 1] What does this program print when passing an `int` by value?",
+        "codeSnippet": "int x = 10;\nAddFive(x);\nConsole.WriteLine(x);\n\nstatic void AddFive(int n) => n += 5;",
+        "codeLanguage": "csharp",
+        "explanationMarkdown": "`int` is passed by value, so `AddFive` only modifies its local copy `n`; `x` in the caller stays `10`.",
+        "options": [
+          { "label": "15", "isCorrect": false },
+          { "label": "10", "isCorrect": true },
+          { "label": "5", "isCorrect": false },
+          { "label": "Compiler error", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s1-m08-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Beginner",
+        "points": 1,
+        "promptMarkdown": "[Stage 1] Why is `Dictionary<string, decimal>` preferred over `List<(string Key, decimal Price)>` when looking up a product by SKU repeatedly?",
+        "explanationMarkdown": "A `Dictionary` uses hash-based lookup (`O(1)` average time), whereas searching a `List` linearly scans up to every item (`O(n)`).",
+        "options": [
+          { "label": "Dictionary provides O(1) average key lookup instead of O(n) linear scanning", "isCorrect": true },
+          { "label": "List cannot store decimal values in C#", "isCorrect": false },
+          { "label": "Dictionary automatically saves data to PostgreSQL", "isCorrect": false },
+          { "label": "Dictionary sorts all keys alphabetically on every read", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s2-m01-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 2] Why should a `BankAccount` class expose `decimal Balance { get; private set; }` with a `Deposit(decimal amount)` method instead of a public mutable `Balance { get; set; }`?",
+        "explanationMarkdown": "Encapsulating mutations behind a validated method guarantees domain invariants (such as rejecting negative deposits) can never be bypassed.",
+        "options": [
+          { "label": "To protect invariants so callers cannot bypass validation and set invalid negative balances", "isCorrect": true },
+          { "label": "Because public setters cannot be used with `decimal` properties", "isCorrect": false },
+          { "label": "To allow `Balance` to be serialized as XML", "isCorrect": false },
+          { "label": "Because C# forbids more than one public property per class", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s2-m04-t01",
+        "questionType": "CodeOutputPrediction",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 2] What does this C# `record` comparison print?",
+        "codeSnippet": "public sealed record Point(int X, int Y);\nvar a = new Point(3, 4);\nvar b = new Point(3, 4);\nConsole.WriteLine(a == b);",
+        "codeLanguage": "csharp",
+        "explanationMarkdown": "C# `record` types generate value-based equality (`==` and `Equals`), comparing `X` and `Y` rather than memory references.",
+        "options": [
+          { "label": "True", "isCorrect": true },
+          { "label": "False", "isCorrect": false },
+          { "label": "Compiler error: == cannot be used on records", "isCorrect": false },
+          { "label": "Throws NullReferenceException", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s2-m06-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 2] Inside a `catch (Exception ex)` block, what is the difference between `throw;` and `throw ex;`?",
+        "explanationMarkdown": "`throw;` preserves the original stack trace showing the exact line where the error occurred; `throw ex;` resets the stack trace to the catch block.",
+        "options": [
+          { "label": "`throw;` preserves the original stack trace, while `throw ex;` resets it to the catch line", "isCorrect": true },
+          { "label": "`throw ex;` is faster and preserves more stack frames", "isCorrect": false },
+          { "label": "They compile to identical IL instructions", "isCorrect": false },
+          { "label": "`throw;` swallows the exception without propagating it", "isCorrect": false }
         ]
       },
       {
@@ -231,7 +322,8 @@
         "options": [
           { "label": "1", "isCorrect": false },
           { "label": "2", "isCorrect": true },
-          { "label": "0", "isCorrect": false }
+          { "label": "0", "isCorrect": false },
+          { "label": "Throws InvalidOperationException", "isCorrect": false }
         ]
       },
       {
@@ -244,7 +336,36 @@
         "options": [
           { "label": "Exceptions cannot be caught by the caller and completion cannot be awaited", "isCorrect": true },
           { "label": "It prevents using `await` inside the method", "isCorrect": false },
-          { "label": "It blocks the CPU synchronously", "isCorrect": false }
+          { "label": "It blocks the CPU synchronously", "isCorrect": false },
+          { "label": "It is deprecated in .NET 10 and will not compile", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s3-m01-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Beginner",
+        "points": 1,
+        "promptMarkdown": "[Stage 3] Why must order totals and permission checks be enforced on the backend server rather than trusting values calculated in frontend JavaScript?",
+        "explanationMarkdown": "Anything running in the browser or mobile app is under the user's control and can be tampered with via DevTools or curl.",
+        "options": [
+          { "label": "Clients are untrusted and users can tamper with any request payload before it reaches the server", "isCorrect": true },
+          { "label": "Browsers cannot parse JSON integers accurately", "isCorrect": false },
+          { "label": "HTTP strips decimal fields sent from JavaScript", "isCorrect": false },
+          { "label": "Frontend code cannot run over HTTPS", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s3-m02-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Beginner",
+        "points": 1,
+        "promptMarkdown": "[Stage 3] Which HTTP method is strictly safe (read-only) and must NEVER mutate database state?",
+        "explanationMarkdown": "Per RFC 9110, `GET` is safe and idempotent—browsers, caches, and prefetchers may issue GET requests automatically.",
+        "options": [
+          { "label": "GET", "isCorrect": true },
+          { "label": "POST", "isCorrect": false },
+          { "label": "PUT", "isCorrect": false },
+          { "label": "PATCH", "isCorrect": false }
         ]
       },
       {
@@ -253,11 +374,26 @@
         "difficulty": "Beginner",
         "points": 1,
         "promptMarkdown": "[Stage 3] A client sends `POST /api/v1/courses` with a missing required `Title` field. Which HTTP status code should the backend return?",
-        "explanationMarkdown": "`400 Bad Request` signals invalid client input; `500` is reserved for server bugs.",
+        "explanationMarkdown": "`400 Bad Request` signals invalid client input; `500` is reserved for unhandled server bugs.",
         "options": [
           { "label": "200 OK", "isCorrect": false },
           { "label": "400 Bad Request", "isCorrect": true },
+          { "label": "403 Forbidden", "isCorrect": false },
           { "label": "500 Internal Server Error", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s3-m03-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Beginner",
+        "points": 1,
+        "promptMarkdown": "[Stage 3] An authenticated regular learner (valid JWT) tries to call an Admin-only endpoint. Which HTTP status code is semantically correct?",
+        "explanationMarkdown": "`401 Unauthorized` means not logged in; `403 Forbidden` means authenticated identity lacks permission.",
+        "options": [
+          { "label": "401 Unauthorized", "isCorrect": false },
+          { "label": "403 Forbidden", "isCorrect": true },
+          { "label": "409 Conflict", "isCorrect": false },
+          { "label": "204 No Content", "isCorrect": false }
         ]
       },
       {
@@ -265,25 +401,13 @@
         "questionType": "MultipleChoice",
         "difficulty": "Beginner",
         "points": 1,
-        "promptMarkdown": "[Stage 3] What is the exact difference between Authentication (AuthN) and Authorization (AuthZ)?",
-        "explanationMarkdown": "Authentication verifies *who* the caller is; authorization checks *what* that identity is permitted to access.",
+        "promptMarkdown": "[Stage 3] Is the payload section of a standard signed JWT encrypted by default?",
+        "explanationMarkdown": "No—JWT payloads are only Base64Url-encoded (readable by anyone). The signature protects against tampering, not reading.",
         "options": [
-          { "label": "Authentication verifies identity; authorization verifies permissions", "isCorrect": true },
-          { "label": "Authentication encrypts SQL; authorization compresses JSON", "isCorrect": false },
-          { "label": "They are two names for the same step", "isCorrect": false }
-        ]
-      },
-      {
-        "topicKey": "s4-m04-t01",
-        "questionType": "MultipleChoice",
-        "difficulty": "Intermediate",
-        "points": 1,
-        "promptMarkdown": "[Stage 4] What happens if you inject a `Scoped` EF Core `DbContext` directly into a `Singleton` service constructor in ASP.NET Core?",
-        "explanationMarkdown": "That creates a captive dependency: a non-thread-safe Scoped DbContext held permanently across concurrent requests, rejected by scope validation.",
-        "options": [
-          { "label": "It creates a captive dependency bug (rejected by ASP.NET Core scope validation)", "isCorrect": true },
-          { "label": "EF Core automatically converts the Singleton into Transient", "isCorrect": false },
-          { "label": "Nothing — DbContext is designed to be shared as a Singleton", "isCorrect": false }
+          { "label": "No — it is Base64Url-encoded (readable) and cryptographically signed against tampering", "isCorrect": true },
+          { "label": "Yes — AES-256 encrypts every claim automatically", "isCorrect": false },
+          { "label": "Only when sent in an Authorization Bearer header", "isCorrect": false },
+          { "label": "Yes — only PostgreSQL can decode JWT payloads", "isCorrect": false }
         ]
       },
       {
@@ -296,7 +420,92 @@
         "options": [
           { "label": "UseAuthorization() then UseAuthentication()", "isCorrect": false },
           { "label": "UseAuthentication() then UseAuthorization() then MapControllers()", "isCorrect": true },
-          { "label": "MapControllers() then UseAuthentication()", "isCorrect": false }
+          { "label": "MapControllers() then UseAuthentication()", "isCorrect": false },
+          { "label": "Middleware order does not affect authentication", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s4-m03-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 4] What security vulnerability occurs when a controller binds `[FromBody] UserEntity user` directly to an EF Core entity that has an `IsAdmin` column?",
+        "explanationMarkdown": "Over-posting (mass assignment): an attacker can send `\"isAdmin\": true` in JSON and escalate privileges. Always bind to explicit Request DTOs.",
+        "options": [
+          { "label": "Over-posting / mass assignment allowing callers to modify restricted entity fields", "isCorrect": true },
+          { "label": "DNS spoofing", "isCorrect": false },
+          { "label": "Socket exhaustion", "isCorrect": false },
+          { "label": "Deadlock in Kestrel", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s4-m04-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 4] What happens if you inject a `Scoped` EF Core `DbContext` directly into a `Singleton` service constructor in ASP.NET Core?",
+        "explanationMarkdown": "That creates a captive dependency: a non-thread-safe Scoped DbContext held permanently across concurrent requests, rejected by scope validation.",
+        "options": [
+          { "label": "It creates a captive dependency bug (rejected by ASP.NET Core scope validation)", "isCorrect": true },
+          { "label": "EF Core automatically converts the Singleton into Transient", "isCorrect": false },
+          { "label": "Nothing — DbContext is designed to be shared as a Singleton", "isCorrect": false },
+          { "label": "Kestrel silently creates a new PostgreSQL database per call", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s4-m05-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 4] Which Linux/cloud environment variable name overrides nested config key `Jwt:SigningKey` in ASP.NET Core?",
+        "explanationMarkdown": "Double underscores (`__`) replace `:` across platforms so `Jwt__SigningKey` maps cleanly to `Jwt:SigningKey`.",
+        "options": [
+          { "label": "Jwt__SigningKey", "isCorrect": true },
+          { "label": "Jwt.SigningKey", "isCorrect": false },
+          { "label": "Jwt-SigningKey", "isCorrect": false },
+          { "label": "ASPNET_JWT_KEY", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s4-m06-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 4] When an unexpected database exception happens in Production, what should global exception middleware do?",
+        "explanationMarkdown": "Log full exception details server-side via `ILogger.LogError` and return a safe generic HTTP `500 ProblemDetails` without exposing stack traces or SQL details.",
+        "options": [
+          { "label": "Log the full exception server-side via ILogger and return a generic 500 ProblemDetails response", "isCorrect": true },
+          { "label": "Return `ex.ToString()` and the connection string in the JSON response", "isCorrect": false },
+          { "label": "Return 200 OK with an empty JSON object", "isCorrect": false },
+          { "label": "Swallow the exception without logging", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s5-m01-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 5] In PostgreSQL, why does `WHERE completed_at_utc = NULL` return zero rows even when rows have `NULL` in that column?",
+        "explanationMarkdown": "In SQL three-valued logic, comparing any value with `= NULL` evaluates to UNKNOWN (falsy). You must use `IS NULL`.",
+        "options": [
+          { "label": "Comparing with `= NULL` evaluates to UNKNOWN; SQL requires `IS NULL`", "isCorrect": true },
+          { "label": "PostgreSQL does not allow NULL timestamps", "isCorrect": false },
+          { "label": "`NULL` is only valid inside `ORDER BY` clauses", "isCorrect": false },
+          { "label": "You must write `== null` in PostgreSQL", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s5-m02-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 5] Course X has 0 modules. What does `SELECT c.title, COUNT(*) FROM courses c LEFT JOIN modules m ON m.course_id = c.id GROUP BY c.id, c.title` return for Course X?",
+        "explanationMarkdown": "`LEFT JOIN` still emits 1 row for Course X with NULL module columns, so `COUNT(*)` returns `1`; use `COUNT(m.id)` to get `0`.",
+        "options": [
+          { "label": "0", "isCorrect": false },
+          { "label": "1 (use `COUNT(m.id)` to count actual matching child rows)", "isCorrect": true },
+          { "label": "Course X is omitted completely", "isCorrect": false },
+          { "label": "NULL", "isCorrect": false }
         ]
       },
       {
@@ -309,7 +518,22 @@
         "options": [
           { "label": "It skips ChangeTracker snapshot overhead on entities that won't be modified", "isCorrect": true },
           { "label": "It disables PostgreSQL indexes", "isCorrect": false },
-          { "label": "It bypasses database constraints", "isCorrect": false }
+          { "label": "It bypasses database foreign key constraints", "isCorrect": false },
+          { "label": "It enables updating entities without calling SaveChangesAsync", "isCorrect": false }
+        ]
+      },
+      {
+        "topicKey": "s5-m04-t01",
+        "questionType": "MultipleChoice",
+        "difficulty": "Intermediate",
+        "points": 1,
+        "promptMarkdown": "[Stage 5] An endpoint calls `await db.SaveChangesAsync()` to save an Order, then updates Inventory and calls a SECOND `await db.SaveChangesAsync()` which throws. Without an explicit transaction, what happens?",
+        "explanationMarkdown": "Each `SaveChangesAsync()` commits its own implicit transaction immediately, leaving a saved Order with undeducted Inventory unless wrapped in `BeginTransactionAsync()`.",
+        "options": [
+          { "label": "The Order stays committed while Inventory failed, leaving inconsistent partial state", "isCorrect": true },
+          { "label": "EF Core automatically rolls back the first SaveChangesAsync call", "isCorrect": false },
+          { "label": "PostgreSQL retries the HTTP request automatically", "isCorrect": false },
+          { "label": "Both tables are locked permanently", "isCorrect": false }
         ]
       },
       {
@@ -322,7 +546,8 @@
         "options": [
           { "label": "Having [Authorize] on the controller is sufficient", "isCorrect": false },
           { "label": "Enforcing `c.UserId == User.GetUserId()` in the database query before mutating", "isCorrect": true },
-          { "label": "Using GUIDs instead of integer IDs", "isCorrect": false }
+          { "label": "Using GUIDs instead of integer IDs", "isCorrect": false },
+          { "label": "Hiding the Delete button in JavaScript", "isCorrect": false }
         ]
       }
     ]
