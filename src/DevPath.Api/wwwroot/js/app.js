@@ -1,9 +1,10 @@
-import { api } from './api.js?v=8';
-import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=8';
-import { renderHome, renderProgressHub } from './views/dashboard.js?v=8';
-import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=8';
-import { renderPracticeHub } from './views/assessments.js?v=8';
-import { renderSettings } from './views/productivity.js?v=8';
+import { api } from './api.js?v=9';
+import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=9';
+import { renderHome, renderProgressHub } from './views/dashboard.js?v=9';
+import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=9';
+import { renderPracticeHub } from './views/assessments.js?v=9';
+import { renderSettings } from './views/productivity.js?v=9';
+import { startAuthCanvas, stopAuthCanvas, setAuthCanvasTheme } from './auth-bg.js?v=9';
 
 const state = {
   user: null,
@@ -58,6 +59,7 @@ function applyTheme(themeId) {
   const meta = document.querySelector('meta[name="theme-color"]');
   const info = THEMES.find(t => t.id === normalized);
   if (meta && info) meta.setAttribute('content', info.metaColor);
+  setAuthCanvasTheme(normalized);
   renderThemeSwatches();
 }
 
@@ -83,9 +85,11 @@ function showAuth() {
   document.getElementById('auth-screen').classList.remove('hidden');
   if (state.timerInterval) clearInterval(state.timerInterval);
   renderThemeSwatches();
+  startAuthCanvas(state.theme);
 }
 
 function showApp() {
+  stopAuthCanvas();
   document.getElementById('auth-screen').classList.add('hidden');
   document.getElementById('app-shell').classList.remove('hidden');
   const displayName = state.user.displayName || state.user.username;
