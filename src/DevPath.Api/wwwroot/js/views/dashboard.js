@@ -1,8 +1,8 @@
-import { api } from '../api.js?v=8';
-import { esc, stageBadge, formatMinutes, formatDateTime, renderBarChart, renderDailySparkBars, renderProgressRing, renderSegmentedTabs } from '../utils.js?v=8';
-import { renderProjects } from './productivity.js?v=8';
+import { api } from '../api.js?v=10';
+import { esc, humanizeLabel, stageBadge, statusDot, formatMinutes, formatDateTime, renderBarChart, renderDailySparkBars, renderSegmentedTabs } from '../utils.js?v=10';
+import { renderProjects } from './productivity.js?v=10';
 
-// ================== HOME (BEGINNER-FIRST LEARNING HUB) ==================
+// ================== HOME (ARCHITECTURAL LEARNING WORKSPACE) ==================
 export async function renderHome(container, navigate, user) {
   const [data, assessments, paths] = await Promise.all([
     api.get('/dashboard'),
@@ -19,129 +19,132 @@ export async function renderHome(container, navigate, user) {
 
   const heroCourseId = nextRec?.courseId || currentCourse?.courseId || '';
   const heroTopicId = nextRec?.topicId || '';
-  const heroTitle = nextRec?.title || currentCourse?.courseTitle || 'Start Your Engineering Journey';
+  const heroTitle = nextRec?.title || currentCourse?.courseTitle || 'Start Your Engineering Track';
   const heroSubtitle = nextRec?.reason || (currentCourse
     ? `${currentCourse.technology || 'Course'} · ${currentCourse.masteredTopics}/${currentCourse.totalTopics} topics mastered`
-    : 'Pick a course in the Catalog or launch your interactive lessons.');
+    : 'Select a stage below or open the curriculum to start.');
   const heroCtaLabel = data.topicsCompletedOrMasteredCount > 0 ? 'Continue Learning' : 'Start First Lesson';
 
   container.innerHTML = `
-    <!-- Greeting -->
-    <div style="margin-bottom:1.15rem">
-      <h1 style="margin-bottom:0.2rem">Welcome back, ${esc(firstName)}</h1>
-      <p class="muted" style="margin:0">Pick up right where you left off, or explore your learning stages below.</p>
+    <!-- Clean Left-Aligned Workspace Header -->
+    <div class="hub-header">
+      <div>
+        <h1>Welcome back, ${esc(firstName)}</h1>
+        <p>Resume your current lesson or inspect stage-by-stage progress below.</p>
+      </div>
+      <div class="focus-actions">
+        ${untakenDiagnostic ? `
+          <button type="button" class="btn btn-secondary" id="hero-placement-btn">
+            Placement Diagnostic
+          </button>` : ''}
+        <button type="button" class="btn btn-primary" id="hero-continue-btn"
+          data-course="${esc(heroCourseId)}" data-topic="${esc(heroTopicId)}" data-rectype="${esc(nextRec?.recommendationType || '')}">
+          ${esc(heroCtaLabel)} &rarr;
+        </button>
+      </div>
     </div>
 
-    <!-- Primary Hero: Continue Learning -->
-    <section class="hero-card">
-      <div class="hero-content">
-        <div class="hero-eyebrow">${nextRec ? esc(nextRec.recommendationType) : 'Up Next'}</div>
-        <h2 class="hero-title">${esc(heroTitle)}</h2>
-        <p class="muted" style="margin:0">${esc(heroSubtitle)}</p>
-        <div class="hero-actions">
-          <button type="button" class="btn btn-primary btn-lg" id="hero-continue-btn"
-            data-course="${esc(heroCourseId)}" data-topic="${esc(heroTopicId)}" data-rectype="${esc(nextRec?.recommendationType || '')}">
-            ${esc(heroCtaLabel)} &rarr;
-          </button>
-          ${untakenDiagnostic ? `
-            <button type="button" class="btn btn-secondary btn-lg" id="hero-placement-btn">
-              Take Placement Test
-            </button>` : ''}
-        </div>
+    <!-- Flat Architectural Current Focus Strip -->
+    <section class="focus-banner">
+      <div class="focus-banner-body">
+        <div class="focus-kicker">${nextRec ? esc(humanizeLabel(nextRec.recommendationType)) : 'UP NEXT'}</div>
+        <h2 class="focus-title">${esc(heroTitle)}</h2>
+        <p class="small muted" style="margin:0">${esc(heroSubtitle)}</p>
       </div>
-      <div style="display:flex;align-items:center;gap:1rem">
-        ${renderProgressRing(data.overallProgressPercent)}
-        <div>
-          <div class="small muted">Overall Progress</div>
-          <div style="font-weight:700;font-size:1.05rem">${data.topicsCompletedOrMasteredCount} / ${data.totalTopicsCount} topics</div>
-          <div class="xs muted">Verified mastery: ${data.verifiedMasteryPercent}%</div>
+      <div style="min-width:210px;max-width:260px;flex:0 0 auto">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+          <span class="mono muted">OVERALL TRACK</span>
+          <strong class="tabular">${data.overallProgressPercent}%</strong>
         </div>
+        <div class="progress-track" style="margin-bottom:6px">
+          <div class="progress-fill ${data.overallProgressPercent >= 100 ? 'success' : ''}" style="width:${data.overallProgressPercent}%"></div>
+        </div>
+        <div class="xs muted tabular">${data.topicsCompletedOrMasteredCount} of ${data.totalTopicsCount} topics &middot; Verified ${data.verifiedMasteryPercent}%</div>
       </div>
     </section>
 
-    <!-- Compact 3-Metric Strip -->
-    <div class="metric-strip">
-      <div class="metric-tile">
-        <div>
-          <div class="metric-label">Learning Streak</div>
-          <div class="metric-value">${data.currentStreakDays} day${data.currentStreakDays === 1 ? '' : 's'}</div>
-        </div>
-        <span class="badge badge-primary">${formatMinutes(data.totalFocusedStudyMinutes)} studied</span>
+    <!-- Unified 4-Cell Hairline KPI Bar -->
+    <div class="kpi-bar">
+      <div class="kpi-cell">
+        <div class="kpi-label">Progress</div>
+        <div class="kpi-val">${data.overallProgressPercent}%</div>
+        <div class="kpi-sub tabular">${data.topicsCompletedOrMasteredCount} / ${data.totalTopicsCount} topics</div>
       </div>
-      <div class="metric-tile">
-        <div>
-          <div class="metric-label">Active Courses</div>
-          <div class="metric-value">${data.enrolledCoursesCount}</div>
-        </div>
-        <span class="badge badge-success">${data.completedCoursesCount} completed</span>
+      <div class="kpi-cell">
+        <div class="kpi-label">Verified Mastery</div>
+        <div class="kpi-val">${data.verifiedMasteryPercent}%</div>
+        <div class="kpi-sub">${data.enrolledCoursesCount} active &middot; ${data.completedCoursesCount} complete</div>
       </div>
-      <div class="metric-tile" style="cursor:pointer" data-go-route="practice" data-go-tab="revisions">
-        <div>
-          <div class="metric-label">Due for Review</div>
-          <div class="metric-value">${data.topicsAwaitingRevisionCount}</div>
-        </div>
-        <span class="badge ${data.topicsAwaitingRevisionCount > 0 ? 'badge-warning' : ''}">${data.topicsAwaitingRevisionCount > 0 ? 'Review now' : 'All caught up'}</span>
+      <div class="kpi-cell">
+        <div class="kpi-label">Study Focus</div>
+        <div class="kpi-val">${formatMinutes(data.totalFocusedStudyMinutes)}</div>
+        <div class="kpi-sub">${data.currentStreakDays} day${data.currentStreakDays === 1 ? '' : 's'} streak</div>
+      </div>
+      <div class="kpi-cell clickable" data-go-route="practice" data-go-tab="revisions">
+        <div class="kpi-label">Due for Review</div>
+        <div class="kpi-val">${data.topicsAwaitingRevisionCount}</div>
+        <div class="kpi-sub">${data.topicsAwaitingRevisionCount > 0 ? statusDot('Action needed', 'warning') : statusDot('Caught up', 'success')}</div>
       </div>
     </div>
 
-    <!-- Visual Learning Roadmap (Boot.dev / Coursera Style) -->
+    <!-- Numbered 01-06 Learning Path Directory -->
     ${primaryPath && primaryPath.courses.length > 0 ? `
-      <section style="margin-bottom:1.75rem">
+      <section>
         <div class="section-head">
           <div>
-            <h2 style="margin:0">${esc(primaryPath.title)}</h2>
-            <div class="small muted">${primaryPath.progressPercent}% complete &middot; Est. ${primaryPath.estimatedHours}h total</div>
+            <h2>${esc(primaryPath.title)}</h2>
+            <div class="xs muted tabular">${primaryPath.progressPercent}% complete &middot; Est. ${primaryPath.estimatedHours}h total</div>
           </div>
-          <button type="button" class="btn btn-sm btn-ghost" data-go-route="catalog" data-go-tab="paths">All Paths &rarr;</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-go-route="catalog" data-go-tab="paths">Full Catalog &rarr;</button>
         </div>
 
-        <div class="stage-grid">
+        <div class="index-list">
           ${primaryPath.courses.map((c, idx) => {
             const isDone = c.courseProgressPercent >= 100;
             const isCurrent = currentCourse && c.courseId === currentCourse.courseId;
+            const num = String(idx + 1).padStart(2, '0');
             return `
-              <article class="stage-card ${isCurrent ? 'is-current' : ''}" data-open-stage="${c.courseId}">
-                <div>
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.65rem">
-                    <span class="stage-num ${isDone ? 'done' : ''}">${isDone ? '&#10003;' : idx + 1}</span>
-                    <div style="display:flex;gap:4px;align-items:center">
-                      ${isCurrent ? '<span class="badge badge-primary">Current</span>' : ''}
-                      <span class="badge">${esc(c.technology || c.difficulty)}</span>
-                    </div>
-                  </div>
-                  <h3 style="margin-bottom:0.25rem;font-size:1rem">${esc(c.courseTitle)}</h3>
-                  <div class="small muted">${c.masteredTopics} of ${c.totalTopics} topics mastered</div>
+              <div class="index-row ${isCurrent ? 'is-current' : ''}" data-open-stage="${c.courseId}" role="button" tabindex="0">
+                <div class="index-num">${num}</div>
+                <div style="min-width:0">
+                  <div class="index-title truncate">${esc(c.courseTitle)}</div>
+                  <div class="index-meta">${esc(c.technology || c.difficulty)} &middot; ${c.masteredTopics} / ${c.totalTopics} topics</div>
                 </div>
-                <div>
-                  <div style="display:flex;justify-content:space-between;margin-bottom:5px" class="xs muted">
-                    <span>Progress</span><strong>${c.courseProgressPercent}%</strong>
+                <div class="index-status-col">
+                  ${isDone ? statusDot('Complete', 'success') : isCurrent ? statusDot('In Progress', 'accent') : statusDot('Queued', '')}
+                </div>
+                <div class="index-prog">
+                  <div class="index-prog-head">
+                    <span class="muted">Completion</span>
+                    <strong>${c.courseProgressPercent}%</strong>
                   </div>
                   <div class="progress-track"><div class="progress-fill ${isDone ? 'success' : ''}" style="width:${c.courseProgressPercent}%"></div></div>
                 </div>
-              </article>`;
+                <div class="index-action">Study &rarr;</div>
+              </div>`;
           }).join('')}
         </div>
       </section>` : ''}
 
-    <!-- Calm 2-Column Bottom: Up Next & Upcoming Reviews -->
+    <!-- Clean 2-Column Bottom Split -->
     <div class="grid grid-2">
       <section class="card">
         <div class="card-header">
           <div>
-            <h3 style="margin:0">Recommended Next Steps</h3>
-            <div class="xs muted">Tailored to your real quiz &amp; practice results</div>
+            <h3>Recommended Next Steps</h3>
+            <div class="xs muted">Derived from your assessment and exercise records</div>
           </div>
         </div>
         ${data.recommendations.length === 0
-          ? '<p class="small muted" style="margin:0">Start your first lesson to unlock adaptive recommendations.</p>'
-          : `<div class="form-stack">${data.recommendations.slice(0, 4).map(r => `
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border)">
+          ? '<p class="small muted" style="margin:0">Complete your first lesson or placement check to generate targeted recommendations.</p>'
+          : `<div class="list-rows">${data.recommendations.slice(0, 4).map(r => `
+              <div class="list-row">
                 <div style="min-width:0">
-                  <div style="display:flex;gap:0.4rem;align-items:center;margin-bottom:2px">
-                    <span class="badge ${r.priority === 'High' ? 'badge-danger' : r.priority === 'Medium' ? 'badge-warning' : 'badge-info'}">${esc(r.recommendationType)}</span>
-                    <strong class="truncate">${esc(r.title)}</strong>
+                  <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:2px;flex-wrap:wrap">
+                    ${statusDot(humanizeLabel(r.recommendationType), r.priority === 'High' ? 'danger' : r.priority === 'Medium' ? 'warning' : 'accent')}
+                    <strong class="truncate" style="font-size:13.5px">${esc(r.title)}</strong>
                   </div>
-                  <div class="small muted">${esc(r.reason)}</div>
+                  <div class="xs muted">${esc(r.reason)}</div>
                 </div>
                 <button type="button" class="btn btn-sm btn-secondary" data-rec-type="${esc(r.recommendationType)}" data-course="${esc(r.courseId || '')}" data-topic="${esc(r.topicId || '')}">Open</button>
               </div>`).join('')}
@@ -152,31 +155,32 @@ export async function renderHome(container, navigate, user) {
       <section class="card">
         <div class="card-header">
           <div>
-            <h3 style="margin:0">Upcoming Reviews &amp; Recent Activity</h3>
-            <div class="xs muted">Spaced-repetition retention &amp; latest sessions</div>
+            <h3>Reviews &amp; Recent Activity</h3>
+            <div class="xs muted">Spaced-repetition queue and latest focus blocks</div>
           </div>
           <button type="button" class="btn btn-sm btn-ghost" data-go-route="practice" data-go-tab="revisions">Revision Queue &rarr;</button>
         </div>
         ${data.upcomingRevisions.length === 0 && data.recentStudySessions.length === 0
-          ? '<p class="small muted" style="margin:0">Complete lessons or start the Focus Timer in the top bar — your retention schedule and study log will appear here.</p>'
-          : `<div class="form-stack">
+          ? '<p class="small muted" style="margin:0">Complete lessons or run the Focus Timer to populate your retention queue and study log.</p>'
+          : `<div class="list-rows">
               ${data.upcomingRevisions.slice(0, 3).map(r => `
-                <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center;padding-bottom:0.65rem;border-bottom:1px solid var(--border)">
+                <div class="list-row">
                   <div style="min-width:0">
-                    <div class="truncate" style="font-weight:600">${esc(r.topicTitle)}</div>
+                    <div class="truncate" style="font-weight:550;font-size:13.5px">${esc(r.topicTitle)}</div>
                     <div class="xs muted">${esc(r.courseTitle)}</div>
                   </div>
-                  <span class="badge ${r.isOverdue ? 'badge-danger' : r.isDueNow ? 'badge-warning' : 'badge-info'}">
-                    ${r.isOverdue ? 'Overdue' : r.isDueNow ? 'Due Now' : formatDateTime(r.nextDueAtUtc)}
-                  </span>
+                  ${statusDot(
+                    r.isOverdue ? 'Overdue' : r.isDueNow ? 'Due Now' : formatDateTime(r.nextDueAtUtc),
+                    r.isOverdue ? 'danger' : r.isDueNow ? 'warning' : ''
+                  )}
                 </div>`).join('')}
               ${data.recentStudySessions.slice(0, 2).map(s => `
-                <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center">
+                <div class="list-row">
                   <div style="min-width:0">
-                    <div class="truncate" style="font-weight:500">${esc(s.topicTitle || s.courseTitle || s.category)}</div>
+                    <div class="truncate" style="font-weight:500;font-size:13.5px">${esc(s.topicTitle || s.courseTitle || s.category)}</div>
                     <div class="xs muted">${esc(s.category)} &middot; ${formatDateTime(s.startedAtUtc)}</div>
                   </div>
-                  <span class="badge badge-primary">${s.isActive ? 'Live' : formatMinutes(s.durationMinutes)}</span>
+                  <span class="mono muted tabular">${s.isActive ? statusDot('Live', 'success') : formatMinutes(s.durationMinutes)}</span>
                 </div>`).join('')}
             </div>`
         }
@@ -196,8 +200,14 @@ export async function renderHome(container, navigate, user) {
     navigate('practice', { tab: 'quizzes' });
   });
 
-  container.querySelectorAll('[data-open-stage]').forEach(card => {
-    card.addEventListener('click', () => navigate('learn', { courseId: card.dataset.openStage }));
+  container.querySelectorAll('[data-open-stage]').forEach(row => {
+    row.addEventListener('click', () => navigate('learn', { courseId: row.dataset.openStage }));
+    row.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        navigate('learn', { courseId: row.dataset.openStage });
+      }
+    });
   });
 
   container.querySelectorAll('[data-go-route]').forEach(el => {
@@ -226,8 +236,8 @@ export async function renderProgressHub(container, navigate, params = {}) {
     container.innerHTML = `
       <div class="hub-header">
         <div>
-          <h1 style="margin:0">Progress &amp; Portfolio</h1>
-          <p>Measure real verified mastery and showcase the projects you've built.</p>
+          <h1>Progress &amp; Portfolio</h1>
+          <p>Evidence-based mastery metrics and real engineering software you have shipped.</p>
         </div>
         ${renderSegmentedTabs([
           { id: 'analytics', label: 'Analytics & Mastery' },
@@ -261,73 +271,63 @@ async function renderAnalyticsBody(container) {
   const indepPct = totalSubs > 0 ? Math.round((data.independentSubmissionsCount / totalSubs) * 100) : 0;
 
   container.innerHTML = `
-    <div class="grid grid-4" style="margin-bottom:1.25rem">
-      <div class="stat-card">
-        <div>
-          <div class="stat-label">Revision Rate</div>
-          <div class="stat-value">${data.revisionSuccessRatePercent}%</div>
-          <div class="stat-sub">${data.totalRevisionsCompleted} reviews done</div>
-        </div>
-        ${renderProgressRing(data.revisionSuccessRatePercent, 'success')}
+    <div class="kpi-bar" style="margin-bottom:1.35rem">
+      <div class="kpi-cell">
+        <div class="kpi-label">Revision Retention</div>
+        <div class="kpi-val">${data.revisionSuccessRatePercent}%</div>
+        <div class="kpi-sub">${data.totalRevisionsCompleted} reviews completed</div>
       </div>
-      <div class="stat-card">
-        <div>
-          <div class="stat-label">30-Day Consistency</div>
-          <div class="stat-value">${data.studyDaysActiveLast30Days} / 30d</div>
-          <div class="stat-sub">Avg ${data.averageDailyStudyMinutesLast30Days} min/day</div>
-        </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">30-Day Consistency</div>
+        <div class="kpi-val">${data.studyDaysActiveLast30Days} / 30d</div>
+        <div class="kpi-sub">Avg ${data.averageDailyStudyMinutesLast30Days} min / day</div>
       </div>
-      <div class="stat-card">
-        <div>
-          <div class="stat-label">Coding Labs Passed</div>
-          <div class="stat-value">${data.practicalExercisesPassed} / ${data.practicalExercisesTotal}</div>
-          <div class="stat-sub">${indepPct}% independent</div>
-        </div>
-        ${renderProgressRing(indepPct)}
+      <div class="kpi-cell">
+        <div class="kpi-label">Coding Labs Passed</div>
+        <div class="kpi-val">${data.practicalExercisesPassed} / ${data.practicalExercisesTotal}</div>
+        <div class="kpi-sub">${indepPct}% independent</div>
       </div>
-      <div class="stat-card">
-        <div>
-          <div class="stat-label">Debug Independence</div>
-          <div class="stat-value">${data.independentDebuggingCount} : ${data.assistedDebuggingCount}</div>
-          <div class="stat-sub">Independent vs Assisted</div>
-        </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Debug Ratio</div>
+        <div class="kpi-val">${data.independentDebuggingCount} : ${data.assistedDebuggingCount}</div>
+        <div class="kpi-sub">Independent vs Assisted</div>
       </div>
     </div>
 
-    <div class="grid grid-2" style="margin-bottom:1.25rem">
+    <div class="grid grid-2" style="margin-bottom:1rem">
       <section class="card">
-        <div class="card-header"><h3 style="margin:0">Course Progress</h3></div>
+        <div class="card-header"><h3>Stage Completion</h3></div>
         ${renderBarChart(data.courseCompletionTrends, 100, '%')}
       </section>
       <section class="card">
-        <div class="card-header"><h3 style="margin:0">Competency Stage Breakdown</h3></div>
+        <div class="card-header"><h3>Competency Stage Breakdown</h3></div>
         ${renderBarChart(data.masteryDistribution)}
       </section>
     </div>
 
-    <div class="grid grid-2" style="margin-bottom:1.25rem">
+    <div class="grid grid-2" style="margin-bottom:1rem">
       <section class="card">
-        <div class="card-header"><h3 style="margin:0">Quiz Score Trend</h3></div>
+        <div class="card-header"><h3>Assessment Score Trend</h3></div>
         ${renderBarChart(data.assessmentPerformanceTrend, 100, '%')}
       </section>
       <section class="card">
-        <div class="card-header"><h3 style="margin:0">30-Day Study Activity</h3></div>
+        <div class="card-header"><h3>30-Day Study Activity</h3></div>
         ${renderDailySparkBars(data.studyConsistencyLast30Days)}
       </section>
     </div>
 
     <div class="grid grid-2">
       <section class="card">
-        <div class="card-header"><h3 style="margin:0">Topics Needing Attention</h3></div>
+        <div class="card-header"><h3>Topics Needing Attention</h3></div>
         ${data.weakestSubjects.length === 0
-          ? '<p class="muted small">Complete lessons, quizzes, or coding exercises to identify weak areas.</p>'
+          ? '<p class="muted small">Complete lessons, quizzes, or coding exercises to surface weaker areas.</p>'
           : `<div class="table-wrap"><table>
               <thead><tr><th>Topic</th><th>Stage</th><th>Quiz Avg</th></tr></thead>
               <tbody>${data.weakestSubjects.map(s => `
                 <tr>
                   <td><strong>${esc(s.topicTitle)}</strong><div class="xs muted">${esc(s.courseTitle)}</div></td>
                   <td>${stageBadge(s.stage)}</td>
-                  <td>${s.averageAssessmentScore !== null ? `${s.averageAssessmentScore}%` : '—'}</td>
+                  <td class="tabular">${s.averageAssessmentScore !== null ? `${s.averageAssessmentScore}%` : '—'}</td>
                 </tr>`).join('')}
               </tbody>
             </table></div>`
@@ -335,16 +335,16 @@ async function renderAnalyticsBody(container) {
       </section>
 
       <section class="card">
-        <div class="card-header"><h3 style="margin:0">Strongest Verified Topics</h3></div>
+        <div class="card-header"><h3>Strongest Verified Topics</h3></div>
         ${data.strongestSubjects.length === 0
-          ? '<p class="muted small">Earn competency evidence to see your strongest skills here.</p>'
+          ? '<p class="muted small">Earn verified competency evidence to populate your strongest topics.</p>'
           : `<div class="table-wrap"><table>
-              <thead><tr><th>Topic</th><th>Stage</th><th>Strength</th></tr></thead>
+              <thead><tr><th>Topic</th><th>Stage</th><th>Score</th></tr></thead>
               <tbody>${data.strongestSubjects.map(s => `
                 <tr>
                   <td><strong>${esc(s.topicTitle)}</strong><div class="xs muted">${esc(s.courseTitle)}</div></td>
                   <td>${stageBadge(s.stage)}</td>
-                  <td><strong>${s.strengthScore}</strong></td>
+                  <td class="tabular"><strong>${s.strengthScore}</strong></td>
                 </tr>`).join('')}
               </tbody>
             </table></div>`

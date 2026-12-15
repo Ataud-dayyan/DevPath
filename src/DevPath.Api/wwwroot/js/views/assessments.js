@@ -1,6 +1,6 @@
-import { api } from '../api.js?v=8';
-import { esc, safeUrl, renderMarkdown, renderCodeBlock, bindCopyButtons, formatDateTime, renderSegmentedTabs, toast, openModal, closeModal } from '../utils.js?v=8';
-import { renderRevisions, renderDebugging } from './productivity.js?v=8';
+import { api } from '../api.js?v=10';
+import { esc, humanizeLabel, safeUrl, renderMarkdown, renderCodeBlock, bindCopyButtons, formatDateTime, statusDot, renderSegmentedTabs, toast, openModal, closeModal } from '../utils.js?v=10';
+import { renderRevisions, renderDebugging } from './productivity.js?v=10';
 
 // ================== PRACTICE HUB (QUIZZES · CODING LAB · REVISION · DEBUG LOG) ==================
 export async function renderPracticeHub(container, navigate, params = {}) {
@@ -11,8 +11,8 @@ export async function renderPracticeHub(container, navigate, params = {}) {
     container.innerHTML = `
       <div class="hub-header">
         <div>
-          <h1 style="margin:0">Practice &amp; Skill Checks</h1>
-          <p>Test your knowledge, log hands-on code, review spaced flashcards, and record debugging cases.</p>
+          <h1>Practice &amp; Skill Checks</h1>
+          <p>Assess real understanding, log coding lab solutions, review spaced retention, and track debugging investigations.</p>
         </div>
         ${renderSegmentedTabs([
           { id: 'quizzes', label: 'Quizzes & Placement' },
@@ -102,60 +102,58 @@ async function renderQuizzesBody(container, navigate, initialCourseId = '') {
       : topicQuizzes;
 
     container.innerHTML = `
-      <!-- Placement Diagnostic Spotlight -->
+      <!-- Flat Architectural Placement Diagnostic Panel -->
       ${diagnostics.map(d => `
-        <section class="hero-card" style="padding:1.45rem 1.65rem;margin-bottom:1.35rem">
-          <div class="hero-content">
-            <div class="hero-eyebrow">Placement Diagnostic</div>
-            <h2 style="margin-bottom:0.35rem">${esc(d.title)}</h2>
-            <p class="small muted" style="margin:0">${esc(d.description)}</p>
-            <div class="xs muted" style="margin-top:0.5rem">
-              ${d.totalQuestionsInBank} questions &middot; ${d.timeLimitMinutes ? `${d.timeLimitMinutes} min` : 'Untimed'} &middot;
-              ${d.bestScorePercent !== null ? `Best score: <strong>${d.bestScorePercent}%</strong>` : 'Recommended if you already know some programming'}
+        <section class="focus-banner" style="margin-bottom:1.35rem">
+          <div class="focus-banner-body">
+            <div class="focus-kicker">PLACEMENT DIAGNOSTIC</div>
+            <h2 class="focus-title">${esc(d.title)}</h2>
+            <p class="small muted" style="margin:0 0 0.55rem">${esc(d.description)}</p>
+            <div class="xs mono muted tabular">
+              ${d.totalQuestionsInBank} QUESTIONS &middot; ${d.timeLimitMinutes ? `${d.timeLimitMinutes} MIN` : 'UNTIMED'} &middot;
+              ${d.bestScorePercent !== null ? `BEST SCORE ${d.bestScorePercent}%` : 'ADAPTIVE STAGE PLACEMENT'}
             </div>
           </div>
-          <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <div>
             <button type="button" class="btn btn-primary btn-lg" data-start-ass="${d.id}" ${d.totalQuestionsInBank === 0 ? 'disabled' : ''}>
-              ${d.attemptCount > 0 ? 'Retake Placement Test' : 'Start Placement Test'} &rarr;
+              ${d.attemptCount > 0 ? 'Retake Diagnostic' : 'Start Placement Test'} &rarr;
             </button>
           </div>
         </section>`).join('')}
 
-      <!-- Clean Stage Filter Bar (No 40-Card Wall!) -->
+      <!-- Clean Stage Filter Bar -->
       <div class="toolbar">
         <div class="toolbar-filters">
-          <select id="quiz-course-filter" style="min-width:250px">
+          <select id="quiz-course-filter" style="min-width:260px">
             ${courses.map(c => `<option value="${c.id}" ${c.id === selectedCourseFilter ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}
-            <option value="" ${selectedCourseFilter === '' ? 'selected' : ''}>All Courses (${topicQuizzes.length} quizzes)</option>
+            <option value="" ${selectedCourseFilter === '' ? 'selected' : ''}>All Stages (${topicQuizzes.length} quizzes)</option>
           </select>
-          <span class="small muted">Showing ${visibleQuizzes.length} quiz${visibleQuizzes.length === 1 ? '' : 'zes'}</span>
         </div>
-        <div class="toolbar-filters">
-          <span class="small muted">Showing ${visibleQuizzes.length} topic quiz${visibleQuizzes.length === 1 ? '' : 'zes'}</span>
-        </div>
+        <span class="xs mono muted tabular">${visibleQuizzes.length} QUIZ${visibleQuizzes.length === 1 ? '' : 'ZES'}</span>
       </div>
 
       <div class="grid grid-2" style="margin-bottom:1.35rem">
         ${visibleQuizzes.length === 0
-          ? '<div class="card empty-state" style="grid-column:1/-1">No quizzes in this course yet.</div>'
+          ? '<div class="card empty-state" style="grid-column:1/-1">No quizzes in this stage yet.</div>'
           : visibleQuizzes.map(a => `
-              <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.8rem">
+              <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.85rem">
                 <div>
-                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;margin-bottom:0.35rem">
-                    <div class="xs muted">${esc(a.topicTitle || a.courseTitle || '')}</div>
-                    <span class="badge ${a.hasPassed ? 'badge-success' : a.bestScorePercent !== null ? 'badge-warning' : ''}">
-                      ${a.hasPassed ? `Passed (${a.bestScorePercent}%)` : a.bestScorePercent !== null ? `Best: ${a.bestScorePercent}%` : 'Not Taken'}
-                    </span>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.4rem">
+                    <span class="xs muted truncate">${esc(a.topicTitle || a.courseTitle || '')}</span>
+                    ${a.hasPassed
+                      ? statusDot(`Passed ${a.bestScorePercent}%`, 'success')
+                      : a.bestScorePercent !== null
+                        ? statusDot(`Best ${a.bestScorePercent}%`, 'warning')
+                        : statusDot('Not Taken', '')}
                   </div>
                   <h3 style="margin-bottom:0.3rem">${esc(a.title)}</h3>
-                  <div class="xs muted">
-                    ${a.totalQuestionsInBank} question${a.totalQuestionsInBank === 1 ? '' : 's'} &middot; Pass &ge; ${a.passingScorePercent}%
-                    ${a.timeLimitMinutes ? ` &middot; ${a.timeLimitMinutes}m` : ''}
+                  <div class="xs mono muted tabular">
+                    ${a.totalQuestionsInBank} Q &middot; PASS &ge; ${a.passingScorePercent}%${a.timeLimitMinutes ? ` &middot; ${a.timeLimitMinutes}M` : ''}
                   </div>
                 </div>
-                <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
-                  <button type="button" class="btn btn-sm btn-primary" data-start-ass="${a.id}" ${a.totalQuestionsInBank === 0 ? 'disabled' : ''}>
-                    ${a.attemptCount > 0 ? 'Retake Quiz' : 'Start Quiz'}
+                <div style="display:flex;justify-content:flex-end;padding-top:0.65rem;border-top:1px solid var(--border)">
+                  <button type="button" class="btn btn-sm ${a.hasPassed ? 'btn-secondary' : 'btn-primary'}" data-start-ass="${a.id}" ${a.totalQuestionsInBank === 0 ? 'disabled' : ''}>
+                    ${a.attemptCount > 0 ? 'Retake Quiz' : 'Start Quiz'} &rarr;
                   </button>
                 </div>
               </article>
@@ -165,16 +163,16 @@ async function renderQuizzesBody(container, navigate, initialCourseId = '') {
 
       ${attempts.length > 0 ? `
         <section class="card">
-          <div class="card-header"><h3 style="margin:0">Recent Attempts</h3></div>
+          <div class="card-header"><h3>Recent Attempts</h3></div>
           <div class="table-wrap"><table>
-            <thead><tr><th>Quiz</th><th>Date</th><th>Status</th><th>Score</th><th></th></tr></thead>
+            <thead><tr><th>Assessment</th><th>Date</th><th>Status</th><th>Score</th><th></th></tr></thead>
             <tbody>${attempts.slice(0, 12).map(at => `
               <tr>
                 <td><strong>${esc(at.assessmentTitle)}</strong><div class="xs muted">${esc(at.topicTitle || '')}</div></td>
                 <td class="small muted">${formatDateTime(at.submittedAtUtc || at.startedAtUtc)}</td>
-                <td><span class="badge ${at.status === 'PendingReview' ? 'badge-warning' : at.passed ? 'badge-success' : 'badge-danger'}">${esc(at.status)}</span></td>
-                <td><strong>${at.scorePercent}%</strong></td>
-                <td>
+                <td>${statusDot(humanizeLabel(at.status), at.status === 'PendingReview' ? 'warning' : at.passed ? 'success' : 'danger')}</td>
+                <td class="tabular"><strong>${at.scorePercent}%</strong></td>
+                <td style="text-align:right">
                   ${at.status !== 'InProgress'
                     ? `<button type="button" class="btn btn-sm btn-secondary" data-review-attempt="${at.attemptId}">${at.status === 'PendingReview' ? 'Grade' : 'Review'}</button>`
                     : '<span class="xs muted">In Progress</span>'}
@@ -210,81 +208,18 @@ async function renderQuizzesBody(container, navigate, initialCourseId = '') {
   await drawMain();
 }
 
-function openAddQuestionModal(assessmentId, defaultTopicId, topics, onSaved) {
-  openModal('Add Question to Bank', `
-    <form id="q-form" class="form-stack">
-      <div class="form-row">
-        <label><span>Question Type</span>
-          <select name="questionType">
-            ${['MultipleChoice', 'MultipleAnswer', 'TrueFalse', 'ShortAnswer', 'CodeOutputPrediction', 'CodeCorrection', 'PracticalCodingChallenge', 'ScenarioBased', 'DebuggingExercise', 'WrittenExplanation']
-              .map(t => `<option value="${t}">${t}</option>`).join('')}
-          </select>
-        </label>
-        <label><span>Topic</span>
-          <select name="topicId" required>
-            ${topics.map(t => `<option value="${t.id}" ${t.id === defaultTopicId ? 'selected' : ''}>${esc(t.title)}</option>`).join('')}
-          </select>
-        </label>
-      </div>
-      <div class="form-row">
-        <label><span>Difficulty</span><select name="difficulty"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label>
-        <label><span>Points</span><input type="number" name="points" value="1" step="0.5" min="0.5" /></label>
-      </div>
-      <label><span>Question Prompt</span><textarea name="promptMarkdown" required></textarea></label>
-      <label><span>Code Snippet (optional)</span><textarea name="codeSnippet" class="code-input"></textarea></label>
-      <label><span>Options (one per line; prefix correct option(s) with *)</span>
-        <textarea name="optionsText" placeholder="*Correct option&#10;Distractor A&#10;Distractor B"></textarea>
-      </label>
-      <label><span>Reference Answer (for written/code answers)</span><textarea name="referenceAnswer"></textarea></label>
-      <label><span>Explanation (revealed only after submission)</span><textarea name="explanationMarkdown"></textarea></label>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" id="m-cancel">Cancel</button>
-        <button type="submit" class="btn btn-primary">Add Question</button>
-      </div>
-    </form>
-  `, (body) => {
-    body.querySelector('#m-cancel').addEventListener('click', closeModal);
-    body.querySelector('#q-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const optLines = String(fd.get('optionsText') || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const options = optLines.map((line, i) => ({
-        label: line.startsWith('*') ? line.slice(1).trim() : line,
-        isCorrect: line.startsWith('*'),
-        sortOrder: i + 1
-      }));
-      try {
-        await api.post('/questions', {
-          assessmentId,
-          topicId: fd.get('topicId'),
-          questionType: fd.get('questionType'),
-          difficulty: fd.get('difficulty'),
-          points: Number(fd.get('points')) || 1,
-          promptMarkdown: fd.get('promptMarkdown'),
-          codeSnippet: fd.get('codeSnippet'),
-          referenceAnswer: fd.get('referenceAnswer'),
-          explanationMarkdown: fd.get('explanationMarkdown'),
-          options
-        });
-        closeModal();
-        toast('Question added', 'success');
-        await onSaved();
-      } catch (err) { toast(err.message, 'error'); }
-    });
-  });
-}
-
 function drawActiveAttempt(container, attempt, onSubmitted, onCancel, setTimer) {
   container.innerHTML = `
     <div style="max-width:820px;margin:0 auto">
       <div class="card" style="margin-bottom:1.15rem">
         <div class="card-header" style="margin-bottom:0">
           <div>
+            <div class="xs mono muted" style="margin-bottom:0.25rem">ASSESSMENT IN PROGRESS</div>
             <h2 style="margin-bottom:0.2rem">${esc(attempt.assessmentTitle)}</h2>
-            <div class="small muted">Passing score: ${attempt.passingScorePercent}% &middot; Answers and explanations remain hidden until submission.</div>
+            <div class="small muted">Passing threshold: ${attempt.passingScorePercent}% &middot; Answer keys and explanations unlock after submission.</div>
           </div>
           <div style="display:flex;gap:0.5rem;align-items:center">
-            ${attempt.timeLimitMinutes ? `<span class="badge badge-warning" id="attempt-countdown">${attempt.timeLimitMinutes}:00</span>` : ''}
+            ${attempt.timeLimitMinutes ? `<span class="badge badge-warning mono tabular" id="attempt-countdown">${attempt.timeLimitMinutes}:00</span>` : ''}
             <button type="button" class="btn btn-sm btn-secondary" id="cancel-attempt-btn">Exit</button>
           </div>
         </div>
@@ -293,18 +228,18 @@ function drawActiveAttempt(container, attempt, onSubmitted, onCancel, setTimer) 
       <form id="attempt-form" class="form-stack">
         ${attempt.questions.map((q, idx) => `
           <div class="card">
-            <div style="display:flex;justify-content:space-between;gap:0.5rem;margin-bottom:0.65rem">
-              <strong>Question ${idx + 1} of ${attempt.questions.length}</strong>
-              <div style="display:flex;gap:4px">
-                <span class="badge">${esc(q.questionType)}</span>
-                <span class="badge">${q.points} pt</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.65rem">
+              <span class="mono muted">QUESTION ${String(idx + 1).padStart(2, '0')} / ${String(attempt.questions.length).padStart(2, '0')}</span>
+              <div style="display:flex;gap:5px">
+                <span class="badge">${esc(humanizeLabel(q.questionType))}</span>
+                <span class="badge tabular">${q.points} pt</span>
               </div>
             </div>
             ${renderMarkdown(q.promptMarkdown)}
-            ${q.codeSnippet ? renderCodeBlock(q.codeSnippet) : ''}
+            ${q.codeSnippet ? renderCodeBlock(q.codeSnippet, 'csharp') : ''}
 
             ${q.options.length > 0
-              ? `<div class="form-stack" style="gap:0.55rem;margin-top:0.75rem">
+              ? `<div class="form-stack" style="gap:0.5rem;margin-top:0.75rem">
                   ${q.options.map(o => `
                     <label class="kc-option">
                       <input type="${q.questionType === 'MultipleAnswer' ? 'checkbox' : 'radio'}" name="q-${q.questionId}" value="${o.id}" />
@@ -330,7 +265,7 @@ function drawActiveAttempt(container, attempt, onSubmitted, onCancel, setTimer) 
       remaining--;
       if (remaining <= 0) {
         clearInterval(iv);
-        el.textContent = 'Time up!';
+        el.textContent = 'Time up';
         return;
       }
       const m = Math.floor(remaining / 60);
@@ -354,7 +289,7 @@ function drawActiveAttempt(container, attempt, onSubmitted, onCancel, setTimer) 
 
     try {
       const result = await api.post(`/attempts/${attempt.attemptId}/submit`, { answers });
-      toast('Submitted!', 'success');
+      toast('Assessment submitted', 'success');
       onSubmitted(result);
     } catch (err) { toast(err.message, 'error'); }
   });
@@ -364,11 +299,11 @@ function drawAttemptReview(container, res, navigate, onGraded, onBack) {
   const needsManual = res.answers.filter(a => a.requiresManualGrading && a.pointsAwarded === null);
   const canApplyCredit = res.placementBreakdown?.some(s => s.recommendation === 'ReadyToSkip' || s.recommendation === 'TargetedRefresh');
 
-  const recBadge = (rec) => {
-    if (rec === 'ReadyToSkip') return '<span class="badge badge-success">Ready to Skip (&ge;80%)</span>';
-    if (rec === 'TargetedRefresh') return '<span class="badge badge-info">Quick Refresh Only</span>';
-    if (rec === 'ReviewRecommended') return '<span class="badge badge-warning">Quick Review</span>';
-    return '<span class="badge badge-primary">Start Here</span>';
+  const recStatus = (rec) => {
+    if (rec === 'ReadyToSkip') return statusDot('Ready to Skip', 'success');
+    if (rec === 'TargetedRefresh') return statusDot('Quick Refresh', 'accent');
+    if (rec === 'ReviewRecommended') return statusDot('Quick Review', 'warning');
+    return statusDot('Start Here', '');
   };
 
   container.innerHTML = `
@@ -376,28 +311,29 @@ function drawAttemptReview(container, res, navigate, onGraded, onBack) {
       <div class="card" style="margin-bottom:1.15rem">
         <div class="card-header">
           <div>
-            <h2 style="margin-bottom:0.2rem">${esc(res.assessmentTitle)} — Evaluation</h2>
-            <div class="small muted">Score: <strong>${res.scorePercent}%</strong> (${res.totalPointsEarned} / ${res.totalPointsPossible} pts) &middot; Passing: ${res.passingScorePercent}%</div>
+            <div class="xs mono muted" style="margin-bottom:0.25rem">EVALUATION REPORT</div>
+            <h2 style="margin-bottom:0.2rem">${esc(res.assessmentTitle)}</h2>
+            <div class="small muted tabular">Score: <strong>${res.scorePercent}%</strong> (${res.totalPointsEarned} / ${res.totalPointsPossible} pts) &middot; Passing: ${res.passingScorePercent}%</div>
           </div>
-          <button type="button" class="btn btn-secondary" id="back-assessments-btn">&larr; Back to Quizzes</button>
+          <button type="button" class="btn btn-sm btn-secondary" id="back-assessments-btn">&larr; Back to Quizzes</button>
         </div>
 
         ${res.status === 'PendingReview'
           ? '<div class="alert alert-warning">Contains written/code answers awaiting honest self-evaluation below.</div>'
           : res.isDiagnosticPlacement
             ? `<div class="alert alert-info">
-                <div style="font-weight:700;margin-bottom:4px">Recommended Starting Stage: ${esc(res.recommendedStartingStage || 'Stage 1: Programming Foundations')}</div>
-                <div>${esc(res.placementSummary || 'Review your stage-by-stage breakdown below and apply placement credit for stages you already know.')}</div>
+                <div style="font-weight:650;margin-bottom:4px">Recommended Starting Stage: ${esc(res.recommendedStartingStage || 'Stage 1: Programming Foundations')}</div>
+                <div class="muted">${esc(res.placementSummary || 'Review your stage-by-stage breakdown below and apply placement credit for stages you already know.')}</div>
               </div>`
             : res.passed
-              ? '<div class="alert alert-success">Passed! Your competency evidence has been updated automatically.</div>'
-              : '<div class="alert alert-danger">Did not reach passing score. Affected topics have been queued in Revision so you can strengthen them.</div>'
+              ? '<div class="alert alert-success">Passed. Your competency evidence has been updated automatically.</div>'
+              : '<div class="alert alert-danger">Did not reach passing score. Affected topics have been queued in Revision so you can reinforce them.</div>'
         }
 
         ${res.isDiagnosticPlacement && res.placementBreakdown?.length > 0 ? `
-          <div style="margin-top:1.1rem">
+          <div style="margin-top:1.15rem">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.65rem">
-              <strong>Stage-by-Stage Diagnostic Evaluation</strong>
+              <span class="mono muted">STAGE-BY-STAGE BREAKDOWN</span>
               ${canApplyCredit
                 ? '<button type="button" class="btn btn-sm btn-primary" id="apply-placement-btn">Apply Placement Credit &amp; Queue Refreshes</button>'
                 : ''}
@@ -407,8 +343,8 @@ function drawAttemptReview(container, res, navigate, onGraded, onBack) {
               <tbody>${res.placementBreakdown.map(s => `
                 <tr>
                   <td><strong>${esc(s.stageTitle)}</strong></td>
-                  <td style="white-space:nowrap"><strong>${s.accuracyPercent}%</strong> <span class="xs muted">(${s.questionsCorrect}/${s.questionsTotal})</span></td>
-                  <td>${recBadge(s.recommendation)}</td>
+                  <td style="white-space:nowrap" class="tabular"><strong>${s.accuracyPercent}%</strong> <span class="xs muted">(${s.questionsCorrect}/${s.questionsTotal})</span></td>
+                  <td>${recStatus(s.recommendation)}</td>
                   <td class="small muted">${esc(s.evaluationNote || '')}</td>
                 </tr>`).join('')}
               </tbody>
@@ -417,16 +353,16 @@ function drawAttemptReview(container, res, navigate, onGraded, onBack) {
 
         ${res.isDiagnosticPlacement && res.targetedRefreshTopics?.length > 0 ? `
           <div class="lesson-callout type-Walkthrough" style="margin-top:1rem;margin-bottom:0">
-            <div style="font-weight:700;margin-bottom:0.45rem">Targeted Brain-Refresh Topics (No Full Stage Restart Needed)</div>
-            <p class="small muted" style="margin-bottom:0.75rem">Because you aced higher stages, you only need a quick refresh on the specific topic(s) you missed below:</p>
-            <div class="form-stack" style="gap:0.55rem">
+            <div style="font-weight:650;margin-bottom:0.35rem">Targeted Brain-Refresh Topics (No Full Stage Restart Required)</div>
+            <p class="small muted" style="margin-bottom:0.7rem">Because you demonstrated mastery in higher stages, you only need to refresh the specific missed topic(s) below:</p>
+            <div class="list-rows">
               ${res.targetedRefreshTopics.map(rt => `
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap">
+                <div class="list-row">
                   <div>
-                    <strong>${esc(rt.topicTitle)}</strong>
+                    <strong style="font-size:13.5px">${esc(rt.topicTitle)}</strong>
                     <div class="xs muted">${esc(rt.stageTitle)} &middot; ${rt.missedCount} question(s) missed</div>
                   </div>
-                  <button type="button" class="btn btn-sm btn-secondary" data-refresh-course="${rt.courseId}" data-refresh-topic="${rt.topicId}">Refresh This Topic &rarr;</button>
+                  <button type="button" class="btn btn-sm btn-secondary" data-refresh-course="${rt.courseId}" data-refresh-topic="${rt.topicId}">Refresh Topic &rarr;</button>
                 </div>`).join('')}
             </div>
           </div>` : ''}
@@ -435,28 +371,29 @@ function drawAttemptReview(container, res, navigate, onGraded, onBack) {
       <form id="manual-grade-form" class="form-stack">
         ${res.answers.map((a, idx) => `
           <div class="card">
-            <div style="display:flex;justify-content:space-between;margin-bottom:0.5rem">
-              <strong>Q${idx + 1} (${esc(a.questionType)})</strong>
-              <span class="badge ${a.isCorrect === true ? 'badge-success' : a.isCorrect === false ? 'badge-danger' : 'badge-warning'}">
-                ${a.pointsAwarded !== null ? `${a.pointsAwarded} / ${a.maxPoints} pts` : 'Needs Self-Review'}
-              </span>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.55rem">
+              <span class="mono muted">Q${String(idx + 1).padStart(2, '0')} &middot; ${esc(humanizeLabel(a.questionType))}</span>
+              ${statusDot(
+                a.pointsAwarded !== null ? `${a.pointsAwarded} / ${a.maxPoints} pts` : 'Needs Self-Review',
+                a.isCorrect === true ? 'success' : a.isCorrect === false ? 'danger' : 'warning'
+              )}
             </div>
             ${renderMarkdown(a.promptMarkdown)}
-            ${a.codeSnippet ? renderCodeBlock(a.codeSnippet) : ''}
+            ${a.codeSnippet ? renderCodeBlock(a.codeSnippet, 'csharp') : ''}
 
             ${a.optionsWithKey.length > 0
               ? `<ul class="req-list">${a.optionsWithKey.map(o => {
                   const chosen = a.selectedOptionIds.includes(o.id);
                   return `<li class="req-item">
                     <span>${o.isCorrect ? '<span class="req-ok">&#10003;</span>' : chosen ? '<span style="color:var(--danger)">&#10007;</span>' : '&bull;'}</span>
-                    <span>${esc(o.label)} ${chosen ? '<span class="badge">Your choice</span>' : ''}</span>
+                    <span>${esc(o.label)} ${chosen ? '<span class="badge" style="margin-left:4px">Your choice</span>' : ''}</span>
                   </li>`;
                 }).join('')}</ul>`
-              : `<div style="margin:0.5rem 0"><div class="xs muted">Your Answer</div><div class="output-block">${esc(a.textResponse || '(No answer)')}</div></div>`
+              : `<div style="margin:0.5rem 0"><div class="xs mono muted">YOUR ANSWER</div><div class="output-block">${esc(a.textResponse || '(No answer)')}</div></div>`
             }
 
             ${a.referenceAnswer ? `<div class="alert" style="margin-top:0.7rem"><strong>Reference Answer:</strong> ${esc(a.referenceAnswer)}</div>` : ''}
-            ${a.explanationMarkdown ? `<div class="small muted" style="margin-top:0.55rem"><strong>Why:</strong> ${esc(a.explanationMarkdown)}</div>` : ''}
+            ${a.explanationMarkdown ? `<div class="small muted" style="margin-top:0.55rem"><strong>Explanation:</strong> ${esc(a.explanationMarkdown)}</div>` : ''}
 
             ${a.requiresManualGrading ? `
               <div style="margin-top:0.85rem;padding-top:0.85rem;border-top:1px solid var(--border)" class="form-row">
@@ -471,7 +408,7 @@ function drawAttemptReview(container, res, navigate, onGraded, onBack) {
                 </label>
               </div>
               <label style="margin-top:0.5rem"><span>Notes</span>
-                <input type="text" name="fb-${a.attemptAnswerId}" value="${esc(a.reviewerFeedback)}" placeholder="Compare with the reference answer..." />
+                <input type="text" name="fb-${a.attemptAnswerId}" value="${esc(a.reviewerFeedback)}" placeholder="Compare against the reference answer..." />
               </label>
             ` : ''}
           </div>
@@ -530,11 +467,10 @@ async function renderCodingLab(container, initialCourseId = '') {
     if (categoryFilter) qs.set('category', categoryFilter);
     if (indepOnly) qs.set('independentOnly', 'true');
 
-    const [exercises, submissions, courses, topics] = await Promise.all([
+    const [exercises, submissions, courses] = await Promise.all([
       api.get(`/coding-lab/exercises?${qs.toString()}`),
       api.get('/coding-lab/submissions'),
-      api.get('/courses?includeArchived=false'),
-      api.get('/topics')
+      api.get('/courses?includeArchived=false')
     ]);
 
     if (courseFilter === '__first__') courseFilter = courses[0]?.id || '';
@@ -548,37 +484,37 @@ async function renderCodingLab(container, initialCourseId = '') {
         <div class="toolbar-filters">
           <select id="lab-course" style="min-width:230px">
             ${courses.map(c => `<option value="${c.id}" ${c.id === courseFilter ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}
-            <option value="" ${courseFilter === '' ? 'selected' : ''}>All Courses (${exercises.length})</option>
+            <option value="" ${courseFilter === '' ? 'selected' : ''}>All Stages (${exercises.length})</option>
           </select>
-          <select id="lab-cat" style="width:180px">
+          <select id="lab-cat" style="width:175px">
             <option value="">All Categories</option>
             ${['BuildFromScratch', 'ModifyExisting', 'DebugExisting', 'RefactorCode', 'ImplementFeature', 'WriteAutomatedTests', 'AnalyseCode']
-              .map(c => `<option value="${c}" ${categoryFilter === c ? 'selected' : ''}>${c}</option>`).join('')}
+              .map(c => `<option value="${c}" ${categoryFilter === c ? 'selected' : ''}>${esc(humanizeLabel(c))}</option>`).join('')}
           </select>
-          <label class="inline-check small"><input type="checkbox" id="lab-indep" ${indepOnly ? 'checked' : ''} /> Independent Only</label>
+          <label class="inline-check small"><input type="checkbox" id="lab-indep" ${indepOnly ? 'checked' : ''} /> Independent only</label>
         </div>
-        <span class="small muted">${visibleExercises.length} exercise${visibleExercises.length === 1 ? '' : 's'}</span>
+        <span class="xs mono muted tabular">${visibleExercises.length} EXERCISE${visibleExercises.length === 1 ? '' : 'S'}</span>
       </div>
 
       <div class="grid grid-2" style="margin-bottom:1.35rem">
         ${visibleExercises.length === 0
           ? '<div class="card empty-state" style="grid-column:1/-1">No coding exercises match your filter.</div>'
           : visibleExercises.map(ex => `
-              <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.75rem">
+              <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.8rem">
                 <div>
-                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;margin-bottom:0.4rem">
-                    <div class="xs muted">${esc(ex.topicTitle)}</div>
-                    <div style="display:flex;gap:4px;flex-wrap:wrap">
-                      <span class="badge">${esc(ex.category)}</span>
-                      ${ex.latestOutcome ? `<span class="badge ${ex.latestOutcome === 'Passed' ? 'badge-success' : 'badge-info'}">${esc(ex.latestOutcome)}</span>` : ''}
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.4rem">
+                    <span class="xs muted truncate">${esc(ex.topicTitle)}</span>
+                    <div style="display:flex;gap:8px;align-items:center">
+                      <span class="badge">${esc(humanizeLabel(ex.category))}</span>
+                      ${ex.latestOutcome ? statusDot(ex.latestOutcome, ex.latestOutcome === 'Passed' ? 'success' : 'accent') : ''}
                     </div>
                   </div>
                   <h3 style="margin-bottom:0.45rem">${esc(ex.title)}</h3>
                   ${renderMarkdown(ex.instructionsMarkdown)}
-                  ${ex.starterCode ? renderCodeBlock(ex.starterCode) : ''}
+                  ${ex.starterCode ? renderCodeBlock(ex.starterCode, 'csharp') : ''}
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;padding-top:0.65rem;border-top:1px solid var(--border)">
-                  <span class="xs muted">${ex.submissionCount} submission${ex.submissionCount === 1 ? '' : 's'}</span>
+                  <span class="xs mono muted tabular">${ex.submissionCount} SUBMISSION${ex.submissionCount === 1 ? '' : 'S'}</span>
                   <button type="button" class="btn btn-sm btn-primary" data-submit-ex="${ex.id}" data-title="${esc(ex.title)}">Log Solution</button>
                 </div>
               </article>
@@ -588,15 +524,15 @@ async function renderCodingLab(container, initialCourseId = '') {
 
       ${submissions.length > 0 ? `
         <section class="card">
-          <div class="card-header"><h3 style="margin:0">Your Recent Submissions</h3></div>
+          <div class="card-header"><h3>Your Recent Submissions</h3></div>
           <div class="table-wrap"><table>
             <thead><tr><th>Exercise</th><th>Outcome</th><th>Mode</th><th>Repo / Commit</th><th>Date</th></tr></thead>
             <tbody>${submissions.slice(0, 10).map(s => {
               const href = safeUrl(s.repoOrCommitUrl);
               return `<tr>
                 <td><strong>${esc(s.exerciseTitle)}</strong><div class="xs muted">${esc(s.approachNotes)}</div></td>
-                <td><span class="badge ${s.outcome === 'Passed' ? 'badge-success' : 'badge-warning'}">${esc(s.outcome)}</span></td>
-                <td><span class="badge ${s.completedIndependently ? 'badge-success' : ''}">${s.completedIndependently ? 'Independent' : 'Assisted'}</span></td>
+                <td>${statusDot(s.outcome, s.outcome === 'Passed' ? 'success' : 'warning')}</td>
+                <td><span class="badge">${s.completedIndependently ? 'Independent' : 'Assisted'}</span></td>
                 <td>${href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">View &#8599;</a>` : '—'}</td>
                 <td class="small muted">${formatDateTime(s.submittedAtUtc)}</td>
               </tr>`;
@@ -626,7 +562,7 @@ async function renderCodingLab(container, initialCourseId = '') {
                   <option value="InProgress">In Progress</option>
                 </select>
               </label>
-              <label class="inline-check" style="margin-top:1.6rem"><input type="checkbox" name="completedIndependently" checked /> Solved independently</label>
+              <label class="inline-check" style="margin-top:1.55rem"><input type="checkbox" name="completedIndependently" checked /> Solved independently</label>
             </div>
             <div class="modal-actions">
               <button type="button" class="btn btn-secondary" id="m-cancel">Cancel</button>

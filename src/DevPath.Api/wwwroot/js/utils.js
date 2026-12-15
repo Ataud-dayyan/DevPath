@@ -1,9 +1,9 @@
 export const THEMES = [
-  { id: 'midnight', label: 'Midnight', metaColor: '#0b1017' },
-  { id: 'daylight', label: 'Daylight', metaColor: '#f6f8fb' },
-  { id: 'emerald', label: 'Emerald', metaColor: '#071210' },
-  { id: 'nord', label: 'Arctic Nord', metaColor: '#1c212b' },
-  { id: 'sunset', label: 'Espresso', metaColor: '#141110' }
+  { id: 'midnight', label: 'Carbon Ink', metaColor: '#0d0e10', chipBg: '#0d0e10', chipAccent: '#5b9cf6' },
+  { id: 'daylight', label: 'Paper', metaColor: '#f7f6f2', chipBg: '#f7f6f2', chipAccent: '#141413' },
+  { id: 'emerald', label: 'Forest', metaColor: '#0b1210', chipBg: '#0b1210', chipAccent: '#34d399' },
+  { id: 'nord', label: 'Arctic', metaColor: '#171b21', chipBg: '#171b21', chipAccent: '#74a9d8' },
+  { id: 'sunset', label: 'Espresso', metaColor: '#151210', chipBg: '#151210', chipAccent: '#d9973e' }
 ];
 
 export function normalizeThemeId(id) {
@@ -20,6 +20,68 @@ export function esc(str) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
+}
+
+export function humanizeLabel(str) {
+  if (!str) return '';
+  return String(str).replace(/([a-z0-9])([A-Z])/g, '$1 $2').trim();
+}
+
+export function renderDiagram(source) {
+  if (!source) return '';
+  const raw = String(source).trim();
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (lines.length >= 2 && /^(?:flowchart|graph)\s+(?:LR|TD|TB|RL)/i.test(lines[0])) {
+    const labels = new Map();
+    const order = [];
+    const registerNode = (token) => {
+      const m =
+        token.match(/^([A-Za-z0-9_]+)\s*\["([^"]+)"\]$/) ||
+        token.match(/^([A-Za-z0-9_]+)\s*\[([^\]]+)\]$/) ||
+        token.match(/^([A-Za-z0-9_]+)\s*\("([^"]+)"\)$/) ||
+        token.match(/^([A-Za-z0-9_]+)\s*\(([^)]+)\)$/) ||
+        token.match(/^([A-Za-z0-9_]+)\s*\{"([^"]+)"\}$/) ||
+        token.match(/^([A-Za-z0-9_]+)\s*\{([^}]+)\}$/) ||
+        token.match(/^([A-Za-z0-9_]+)$/);
+      if (!m) return null;
+      const id = m[1];
+      if (m[2]) labels.set(id, m[2].trim());
+      if (!order.includes(id)) order.push(id);
+      return id;
+    };
+
+    const edgeLabels = new Map();
+    let parsedEdges = 0;
+    for (const line of lines.slice(1)) {
+      if (!line.includes('-->')) continue;
+      const parts = line.split(/\s*-->\s*/);
+      let prevId = null;
+      for (const part of parts) {
+        const edgeMatch = part.match(/^\|([^|]+)\|\s*(.+)$/);
+        const eLabel = edgeMatch ? edgeMatch[1].trim() : '';
+        const nodeRaw = edgeMatch ? edgeMatch[2].trim() : part.trim();
+        const id = registerNode(nodeRaw);
+        if (!id) { prevId = null; break; }
+        if (prevId) {
+          parsedEdges++;
+          if (eLabel) edgeLabels.set(`${prevId}->${id}`, eLabel);
+        }
+        prevId = id;
+      }
+    }
+
+    if (parsedEdges > 0 && order.length >= 2) {
+      return `<div class="flow-diagram">${order.map((id, i) => {
+        const prev = i > 0 ? order[i - 1] : null;
+        const eLabel = prev ? edgeLabels.get(`${prev}->${id}`) : '';
+        const text = labels.get(id) || id;
+        return `
+          ${i > 0 ? `<span class="flow-arrow">${eLabel ? `<span class="flow-edge-label">${esc(eLabel)}</span>` : ''}&rarr;</span>` : ''}
+          <span class="flow-node">${esc(text)}</span>`;
+      }).join('')}</div>`;
+    }
+  }
+  return `<div class="diagram-box">${esc(raw)}</div>`;
 }
 
 export function safeUrl(url) {
@@ -68,11 +130,15 @@ export function renderMarkdown(md) {
   return `<div class="md-content">${html}</div>`;
 }
 
-export function renderCodeBlock(code) {
+export function renderCodeBlock(code, lang = 'csharp') {
   if (!code) return '';
+  const langLabel = (lang || 'code').toUpperCase();
   return `
     <div class="code-wrapper">
-      <button type="button" class="code-copy-btn" data-copy-code>Copy</button>
+      <div class="code-header">
+        <span>${esc(langLabel)}</span>
+        <button type="button" class="code-copy-btn" data-copy-code>Copy</button>
+      </div>
       <pre class="code-block"><code>${esc(code)}</code></pre>
     </div>`;
 }
@@ -80,7 +146,8 @@ export function renderCodeBlock(code) {
 export function bindCopyButtons(root) {
   root.querySelectorAll('[data-copy-code]').forEach(btn => {
     btn.addEventListener('click', async () => {
-      const code = btn.parentElement?.querySelector('code')?.textContent || '';
+      const wrapper = btn.closest('.code-wrapper');
+      const code = wrapper?.querySelector('code')?.textContent || '';
       try {
         await navigator.clipboard.writeText(code);
         btn.textContent = 'Copied';
@@ -103,40 +170,29 @@ export function renderSegmentedTabs(tabs, activeId, attr = 'data-hub-tab') {
     </div>`;
 }
 
-export function renderProgressRing(percent, variant = '') {
-  const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
-  const r = 23;
-  const circ = 2 * Math.PI * r;
-  const offset = circ * (1 - clamped / 100);
-  return `
-    <div class="ring-wrap" aria-label="${clamped}%">
-      <svg viewBox="0 0 56 56">
-        <circle class="ring-bg" cx="28" cy="28" r="${r}"></circle>
-        <circle class="ring-fg ${esc(variant)}" cx="28" cy="28" r="${r}" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"></circle>
-      </svg>
-      <span class="ring-text">${Math.round(clamped)}%</span>
-    </div>`;
+export function statusDot(label, tone = '') {
+  return `<span class="status-dot ${esc(tone)}">${esc(label)}</span>`;
 }
 
 export function stageBadge(stage) {
   const map = {
-    NotStarted: ['Not Started', 'badge'],
-    Learning: ['Learning', 'badge badge-info'],
-    Practising: ['Practising', 'badge badge-primary'],
-    AssessmentPending: ['Needs Quiz', 'badge badge-warning'],
-    NeedsRevision: ['Needs Review', 'badge badge-danger'],
-    Proficient: ['Proficient', 'badge badge-primary'],
-    Mastered: ['Mastered', 'badge badge-success']
+    NotStarted: ['Not Started', ''],
+    Learning: ['Learning', 'accent'],
+    Practising: ['Practising', 'accent'],
+    AssessmentPending: ['Needs Quiz', 'warning'],
+    NeedsRevision: ['Needs Review', 'danger'],
+    Proficient: ['Proficient', 'success'],
+    Mastered: ['Mastered', 'success']
   };
-  const [label, cls] = map[stage] || [stage || 'Not Started', 'badge'];
-  return `<span class="${cls}">${esc(label)}</span>`;
+  const [label, tone] = map[stage] || [stage || 'Not Started', ''];
+  return statusDot(label, tone);
 }
 
 export function tierBadge(tier) {
   const map = {
-    Essential: ['Core', 'badge badge-primary', 'Essential foundation required to progress'],
-    Applied: ['Applied', 'badge badge-info', 'Practised by building real backend features'],
-    Advanced: ['Optional', 'badge badge-warning', 'Optional advanced specialization — not required to start building']
+    Essential: ['Core', 'badge', 'Essential foundation required to progress'],
+    Applied: ['Applied', 'badge', 'Practised by building real backend features'],
+    Advanced: ['Optional', 'badge', 'Optional advanced specialization']
   };
   const [label, cls, tip] = map[tier] || [tier || 'Core', 'badge', ''];
   return `<span class="${cls}" title="${esc(tip)}">${esc(label)}</span>`;
@@ -171,7 +227,7 @@ export function renderBarChart(items, maxOverride = null, unit = '') {
       <div class="bar-row">
         <span class="bar-label" title="${esc(i.label)}">${esc(i.label)}</span>
         <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-        <span class="small muted" style="text-align:right">${esc(val)}${esc(unit)}</span>
+        <span class="small muted tabular" style="text-align:right">${esc(val)}${esc(unit)}</span>
       </div>`;
   }).join('')}</div>`;
 }
@@ -182,13 +238,13 @@ export function renderDailySparkBars(days) {
   return `
     <div class="spark-bars">
       ${days.map(d => {
-        const h = d.minutes > 0 ? Math.max(6, Math.round((d.minutes / maxM) * 95)) : 3;
+        const h = d.minutes > 0 ? Math.max(6, Math.round((d.minutes / maxM) * 90)) : 2;
         return `<div class="spark-col" title="${esc(d.date)}: ${d.minutes} min (${d.sessionCount} sessions)">
           <div class="spark-bar ${d.minutes === 0 ? 'zero' : ''}" style="height:${h}px"></div>
         </div>`;
       }).join('')}
     </div>
-    <div style="display:flex;justify-content:space-between;margin-top:6px" class="xs muted">
+    <div style="display:flex;justify-content:space-between;margin-top:6px" class="xs muted mono">
       <span>${esc(days[0]?.date || '')}</span>
       <span>${esc(days[days.length - 1]?.date || '')}</span>
     </div>`;

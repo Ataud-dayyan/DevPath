@@ -1,10 +1,10 @@
-import { api } from './api.js?v=9';
-import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=9';
-import { renderHome, renderProgressHub } from './views/dashboard.js?v=9';
-import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=9';
-import { renderPracticeHub } from './views/assessments.js?v=9';
-import { renderSettings } from './views/productivity.js?v=9';
-import { startAuthCanvas, stopAuthCanvas, setAuthCanvasTheme } from './auth-bg.js?v=9';
+import { api } from './api.js?v=10';
+import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=10';
+import { renderHome, renderProgressHub } from './views/dashboard.js?v=10';
+import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=10';
+import { renderPracticeHub } from './views/assessments.js?v=10';
+import { renderSettings } from './views/productivity.js?v=10';
+import { startAuthCanvas, stopAuthCanvas, setAuthCanvasTheme } from './auth-bg.js?v=10';
 
 const state = {
   user: null,
@@ -15,7 +15,6 @@ const state = {
   theme: 'midnight'
 };
 
-// Map both clean 5-hub routes AND legacy route hashes seamlessly
 const ROUTE_ALIASES = {
   home: { hub: 'home', title: 'Home' },
   dashboard: { hub: 'home', title: 'Home' },
@@ -35,18 +34,15 @@ const ROUTE_ALIASES = {
   settings: { hub: 'settings', title: 'Settings' }
 };
 
-function renderThemeSwatches() {
+function renderThemeSwitchers() {
   document.querySelectorAll('[data-theme-switcher]').forEach(container => {
-    container.innerHTML = THEMES.map(t => `
-      <button type="button"
-        class="theme-swatch ${state.theme === t.id ? 'active' : ''}"
-        data-theme-pick="${t.id}"
-        title="${esc(t.label)} theme"
-        aria-label="${esc(t.label)} theme"></button>
-    `).join('');
+    container.innerHTML = `
+      <select class="theme-select" aria-label="Surface theme">
+        ${THEMES.map(t => `<option value="${t.id}" ${state.theme === t.id ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}
+      </select>`;
 
-    container.querySelectorAll('[data-theme-pick]').forEach(btn => {
-      btn.addEventListener('click', () => selectTheme(btn.dataset.themePick, true));
+    container.querySelector('select')?.addEventListener('change', (e) => {
+      selectTheme(e.target.value, true);
     });
   });
 }
@@ -60,7 +56,7 @@ function applyTheme(themeId) {
   const info = THEMES.find(t => t.id === normalized);
   if (meta && info) meta.setAttribute('content', info.metaColor);
   setAuthCanvasTheme(normalized);
-  renderThemeSwatches();
+  renderThemeSwitchers();
 }
 
 async function selectTheme(themeId, persistToServer = false) {
@@ -75,7 +71,7 @@ async function selectTheme(themeId, persistToServer = false) {
         revisionIntervalsDays: state.user.revisionIntervalsDays,
         themePreference: state.theme
       });
-      toast(`Theme switched to ${label}`, 'info');
+      toast(`Surface switched to ${label}`, 'info');
     } catch { /* keep local theme */ }
   }
 }
@@ -84,7 +80,7 @@ function showAuth() {
   document.getElementById('app-shell').classList.add('hidden');
   document.getElementById('auth-screen').classList.remove('hidden');
   if (state.timerInterval) clearInterval(state.timerInterval);
-  renderThemeSwatches();
+  renderThemeSwitchers();
   startAuthCanvas(state.theme);
 }
 
@@ -117,7 +113,6 @@ async function navigate(route, params = {}) {
     el.classList.toggle('active', el.dataset.route === hub);
   });
 
-  // Close mobile sidebar if open
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('sidebar-backdrop').classList.add('hidden');
 
@@ -168,16 +163,16 @@ async function openCommandPalette() {
     { kind: 'Page', label: 'Catalog — Paths & Courses', sub: 'Explore curated learning paths and stages', action: () => navigate('catalog') },
     { kind: 'Page', label: 'Practice — Quizzes & Placement', sub: 'Take placement diagnostic or topic quizzes', action: () => navigate('practice', { tab: 'quizzes' }) },
     { kind: 'Page', label: 'Practice — Coding Lab', sub: 'Hands-on exercises & GitHub submissions', action: () => navigate('practice', { tab: 'lab' }) },
-    { kind: 'Page', label: 'Practice — Revision Centre', sub: 'Spaced-repetition recall queue', action: () => navigate('practice', { tab: 'revisions' }) },
+    { kind: 'Page', label: 'Practice — Revision Queue', sub: 'Spaced-repetition recall schedule', action: () => navigate('practice', { tab: 'revisions' }) },
     { kind: 'Page', label: 'Practice — Debugging Journal', sub: 'Log bugs, root causes & lessons learned', action: () => navigate('practice', { tab: 'debug' }) },
-    { kind: 'Page', label: 'Progress — Analytics & Projects', sub: 'Mastery charts & engineering portfolio', action: () => navigate('progress') },
+    { kind: 'Page', label: 'Progress — Analytics & Projects', sub: 'Mastery records & engineering portfolio', action: () => navigate('progress') },
     { kind: 'Tool', label: 'Study Focus Timer', sub: 'Start or stop a Pomodoro focus block', action: () => openFocusTimerModal() },
-    ...courses.map(c => ({ kind: 'Course', label: c.title, sub: `${c.technology || 'Course'} · ${c.progressPercent}%`, action: () => navigate('learn', { courseId: c.id }) })),
+    ...courses.map(c => ({ kind: 'Stage', label: c.title, sub: `${c.technology || 'Course'} · ${c.progressPercent}%`, action: () => navigate('learn', { courseId: c.id }) })),
     ...topics.map(t => ({ kind: 'Lesson', label: t.title, sub: `${t.courseTitle} → ${t.moduleTitle}`, action: () => navigate('learn', { courseId: t.courseId, topicId: t.id }) }))
   ];
 
-  openModal('Search Lessons & Tools', `
-    <input type="text" id="cmd-input" placeholder="Search a lesson, course, or tool..." autocomplete="off" />
+  openModal('Quick Jump', `
+    <input type="text" id="cmd-input" placeholder="Search a lesson, stage, or tool..." autocomplete="off" />
     <div id="cmd-results" class="cmd-list"></div>
   `, (body) => {
     const input = body.querySelector('#cmd-input');
@@ -194,8 +189,8 @@ async function openCommandPalette() {
         : filtered.map((item, idx) => `
             <button type="button" class="cmd-item" data-cmd-idx="${idx}">
               <div style="min-width:0">
-                <div class="truncate" style="font-weight:600">${esc(item.label)}</div>
-                <div class="small muted truncate">${esc(item.sub)}</div>
+                <div class="truncate" style="font-weight:550">${esc(item.label)}</div>
+                <div class="xs muted truncate">${esc(item.sub)}</div>
               </div>
               <span class="badge">${esc(item.kind)}</span>
             </button>`).join('');
@@ -258,10 +253,10 @@ async function openFocusTimerModal() {
 
   const active = state.activeSession;
   openModal('Study Focus Timer', `
-    <div class="metric-strip" style="margin-bottom:1.1rem">
-      <div class="metric-tile"><div><div class="metric-label">Today</div><div class="metric-value" style="font-size:1.2rem">${formatMinutes(summary.todayMinutes)}</div></div></div>
-      <div class="metric-tile"><div><div class="metric-label">This Week</div><div class="metric-value" style="font-size:1.2rem">${formatMinutes(summary.weekMinutes)}</div></div></div>
-      <div class="metric-tile"><div><div class="metric-label">Streak</div><div class="metric-value" style="font-size:1.2rem">${summary.currentStreakDays}d</div></div></div>
+    <div class="metric-strip">
+      <div class="metric-tile"><div class="metric-label">Today</div><div class="metric-value">${formatMinutes(summary.todayMinutes)}</div></div>
+      <div class="metric-tile"><div class="metric-label">This Week</div><div class="metric-value">${formatMinutes(summary.weekMinutes)}</div></div>
+      <div class="metric-tile"><div class="metric-label">Streak</div><div class="metric-value">${summary.currentStreakDays}d</div></div>
     </div>
 
     ${active ? `
@@ -349,7 +344,7 @@ async function openFocusTimerModal() {
       state.activeSession = null;
       syncTimerDisplay();
       closeModal();
-      toast('Study session saved!', 'success');
+      toast('Study session saved', 'success');
       if (state.currentRoute === 'home') navigate('home');
     });
   });
@@ -402,7 +397,7 @@ function wireShellEvents() {
       api.setToken(res.token);
       state.user = res.user;
       showApp();
-      toast('Welcome to DAYRO Academy! Your learning roadmap is ready.', 'success');
+      toast('Welcome to DAYRO Academy. Your learning roadmap is ready.', 'success');
       await loadActiveSession();
       await navigate('home');
     } catch (err) {

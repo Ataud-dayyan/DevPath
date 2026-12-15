@@ -1,5 +1,5 @@
-import { api } from '../api.js?v=8';
-import { THEMES, normalizeThemeId, esc, safeUrl, renderMarkdown, stageBadge, formatDate, formatDateTime, toast, openModal, closeModal, confirmDialog } from '../utils.js?v=8';
+import { api } from '../api.js?v=10';
+import { THEMES, normalizeThemeId, esc, safeUrl, renderMarkdown, stageBadge, statusDot, formatDate, formatDateTime, toast, openModal, closeModal, confirmDialog } from '../utils.js?v=10';
 
 // ================== DEBUGGING JOURNAL ==================
 export async function renderDebugging(container) {
@@ -26,27 +26,27 @@ export async function renderDebugging(container) {
       </div>
 
       ${records.length === 0
-        ? '<div class="empty-state">No debugging records yet. Log real bugs, root causes, and investigation steps to sharpen troubleshooting skill.</div>'
+        ? '<div class="empty-state">No debugging records yet. Log real bugs, root causes, and investigation steps to sharpen troubleshooting ability.</div>'
         : `<div class="form-stack">${records.map(r => `
             <article class="card">
               <div class="card-header">
                 <div>
                   <h3>${esc(r.title)}</h3>
-                  <div class="small muted">
+                  <div class="xs muted" style="margin-top:2px">
                     ${esc(r.language)} ${r.framework ? `&middot; ${esc(r.framework)}` : ''} &middot; ${esc(r.errorCategory)} &middot; ${esc(r.difficulty)}
-                    ${r.topicTitle ? ` &middot; Topic: ${esc(r.topicTitle)}` : ''}
+                    ${r.topicTitle ? ` &middot; ${esc(r.topicTitle)}` : ''}
                   </div>
                 </div>
-                <div style="display:flex;gap:4px;align-items:center">
-                  <span class="badge ${r.resolved ? 'badge-success' : 'badge-warning'}">${r.resolved ? 'Resolved' : 'Open'}</span>
-                  <span class="badge ${r.usedExternalAssistance ? 'badge-warning' : 'badge-info'}">${r.usedExternalAssistance ? 'Assisted' : 'Independent'}</span>
+                <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                  ${statusDot(r.resolved ? 'Resolved' : 'Open', r.resolved ? 'success' : 'warning')}
+                  <span class="badge">${r.usedExternalAssistance ? 'Assisted' : 'Independent'}</span>
                   <button class="btn btn-sm btn-ghost" data-edit-dbg="${r.id}">Edit</button>
                   <button class="btn btn-sm btn-danger" data-del-dbg="${r.id}">Delete</button>
                 </div>
               </div>
-              <p><strong>Problem:</strong> ${esc(r.problemDescription)}</p>
-              ${r.errorMessage ? `<pre class="code-block"><code>${esc(r.errorMessage)}</code></pre>` : ''}
-              <div class="grid grid-2 small" style="margin-top:0.5rem">
+              <p class="small"><strong>Problem:</strong> ${esc(r.problemDescription)}</p>
+              ${r.errorMessage ? `<div class="code-wrapper"><pre class="code-block"><code>${esc(r.errorMessage)}</code></pre></div>` : ''}
+              <div class="grid grid-2 small" style="margin-top:0.65rem;padding-top:0.65rem;border-top:1px solid var(--border)">
                 <div><strong>Location:</strong> ${esc(r.codeLocation || '—')}<br/><strong>Initial Hypothesis:</strong> ${esc(r.initialHypothesis || '—')}<br/><strong>Investigation:</strong> ${esc(r.investigationSteps || '—')}</div>
                 <div><strong>Root Cause:</strong> ${esc(r.rootCause || '—')}<br/><strong>Solution:</strong> ${esc(r.solution || '—')}<br/><strong>Lessons Learned:</strong> ${esc(r.lessonsLearned || '—')}</div>
               </div>
@@ -160,7 +160,7 @@ export async function renderProjects(container) {
 
     container.innerHTML = `
       <div class="toolbar">
-        <p class="muted" style="margin:0">Track real engineering projects, milestones, tasks, repositories, and the verified competencies demonstrated in working software.</p>
+        <p class="small muted" style="margin:0">Track real engineering projects, milestones, tasks, repositories, and the competencies demonstrated in working software.</p>
         <button class="btn btn-primary" id="new-proj-btn">+ New Project</button>
       </div>
 
@@ -171,13 +171,14 @@ export async function renderProjects(container) {
               <div class="card-header">
                 <div>
                   <h3>${esc(p.name)}</h3>
-                  <div class="small muted">
-                    Status: <strong>${esc(p.status)}</strong> &middot; Tasks: ${p.taskCompletionPercent}%
-                    ${p.gitHubRepoUrl && safeUrl(p.gitHubRepoUrl) ? ` &middot; <a href="${esc(safeUrl(p.gitHubRepoUrl))}" target="_blank" rel="noopener noreferrer">GitHub &#8599;</a>` : ''}
-                    ${p.deploymentUrl && safeUrl(p.deploymentUrl) ? ` &middot; <a href="${esc(safeUrl(p.deploymentUrl))}" target="_blank" rel="noopener noreferrer">Live App &#8599;</a>` : ''}
+                  <div class="xs muted" style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin-top:3px">
+                    ${statusDot(p.status, p.status === 'Completed' ? 'success' : p.status === 'Active' ? 'accent' : '')}
+                    <span class="tabular">Tasks: ${p.taskCompletionPercent}%</span>
+                    ${p.gitHubRepoUrl && safeUrl(p.gitHubRepoUrl) ? `<a href="${esc(safeUrl(p.gitHubRepoUrl))}" target="_blank" rel="noopener noreferrer">GitHub &#8599;</a>` : ''}
+                    ${p.deploymentUrl && safeUrl(p.deploymentUrl) ? `<a href="${esc(safeUrl(p.deploymentUrl))}" target="_blank" rel="noopener noreferrer">Live App &#8599;</a>` : ''}
                   </div>
                 </div>
-                <div style="display:flex;gap:4px;flex-wrap:wrap">
+                <div style="display:flex;gap:5px;flex-wrap:wrap">
                   <button class="btn btn-sm btn-secondary" data-add-task="${p.id}">+ Task</button>
                   <button class="btn btn-sm btn-secondary" data-add-ms="${p.id}">+ Milestone</button>
                   <button class="btn btn-sm btn-primary" data-link-skill="${p.id}">+ Link Skill</button>
@@ -185,36 +186,38 @@ export async function renderProjects(container) {
                   <button class="btn btn-sm btn-danger" data-del-proj="${p.id}" data-name="${esc(p.name)}">Delete</button>
                 </div>
               </div>
-              <p>${esc(p.description)}</p>
-              <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:0.75rem">
-                ${p.technologies.map(t => `<span class="badge badge-primary">${esc(t)}</span>`).join('')}
+              <p class="small">${esc(p.description)}</p>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:0.85rem">
+                ${p.technologies.map(t => `<span class="badge">${esc(t)}</span>`).join('')}
                 ${p.skillsPractised.map(s => `<span class="badge">${esc(s)}</span>`).join('')}
               </div>
 
-              <div class="grid grid-3">
+              <div class="grid grid-3" style="padding-top:0.75rem;border-top:1px solid var(--border)">
                 <div>
-                  <h4 class="small muted">MILESTONES (${p.milestones.length})</h4>
-                  ${p.milestones.length === 0 ? '<p class="small muted">None yet.</p>' : p.milestones.map(m => `
+                  <div class="xs mono muted" style="margin-bottom:0.45rem">MILESTONES (${p.milestones.length})</div>
+                  ${p.milestones.length === 0 ? '<p class="xs muted">None yet.</p>' : p.milestones.map(m => `
                     <label class="inline-check small" style="margin-bottom:4px">
                       <input type="checkbox" data-toggle-ms="${p.id}|${m.id}" ${m.isCompleted ? 'checked' : ''} />
                       <span>${esc(m.title)} ${m.dueDateUtc ? `(${formatDate(m.dueDateUtc)})` : ''}</span>
                     </label>`).join('')}
                 </div>
                 <div>
-                  <h4 class="small muted">TASKS (${p.tasks.length})</h4>
-                  ${p.tasks.length === 0 ? '<p class="small muted">None yet.</p>' : p.tasks.map(t => `
+                  <div class="xs mono muted" style="margin-bottom:0.45rem">TASKS (${p.tasks.length})</div>
+                  ${p.tasks.length === 0 ? '<p class="xs muted">None yet.</p>' : p.tasks.map(t => `
                     <label class="inline-check small" style="margin-bottom:4px">
                       <input type="checkbox" data-toggle-task="${p.id}|${t.id}" ${t.isCompleted ? 'checked' : ''} />
                       <span>${esc(t.title)}</span>
                     </label>`).join('')}
                 </div>
                 <div>
-                  <h4 class="small muted">DEMONSTRATED SKILLS (${p.skillLinks.length})</h4>
-                  ${p.skillLinks.length === 0 ? '<p class="small muted">Link a course or topic.</p>' : p.skillLinks.map(s => `
-                    <div class="small" style="margin-bottom:4px">
-                      <strong>${esc(s.topicTitle || s.courseTitle || 'Skill')}</strong>
-                      ${s.topicStage ? stageBadge(s.topicStage) : ''}
-                      ${s.skillNote ? `<div class="muted">${esc(s.skillNote)}</div>` : ''}
+                  <div class="xs mono muted" style="margin-bottom:0.45rem">DEMONSTRATED SKILLS (${p.skillLinks.length})</div>
+                  ${p.skillLinks.length === 0 ? '<p class="xs muted">Link a course or topic.</p>' : p.skillLinks.map(s => `
+                    <div class="small" style="margin-bottom:6px">
+                      <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+                        <strong>${esc(s.topicTitle || s.courseTitle || 'Skill')}</strong>
+                        ${s.topicStage ? stageBadge(s.topicStage) : ''}
+                      </div>
+                      ${s.skillNote ? `<div class="xs muted">${esc(s.skillNote)}</div>` : ''}
                     </div>`).join('')}
                 </div>
               </div>
@@ -280,7 +283,7 @@ export async function renderProjects(container) {
     }));
 
     container.querySelectorAll('[data-link-skill]').forEach(b => b.addEventListener('click', () => {
-      openModal('Link Demonstrated Skill / Competency', `
+      openModal('Link Demonstrated Skill', `
         <form id="ps-form" class="form-stack">
           <label><span>Course (optional)</span>
             <select name="courseId"><option value="">Select Course</option>${courses.map(c => `<option value="${c.id}">${esc(c.title)}</option>`).join('')}</select>
@@ -342,9 +345,9 @@ function openProjectModal(existing, onSaved) {
   openModal(existing ? 'Edit Project' : 'New Portfolio Project', `
     <form id="proj-form" class="form-stack">
       ${!existing ? `
-        <label><span>Optional Progressive Project Blueprint (editable)</span>
+        <label><span>Optional Project Blueprint</span>
           <select id="proj-template-sel">
-            <option value="">Start from blank custom project...</option>
+            <option value="">Start from blank project...</option>
             ${templates.map((t, i) => `<option value="${i}">${esc(t.label)}</option>`).join('')}
           </select>
         </label>` : ''}
@@ -414,33 +417,34 @@ export async function renderRevisions(container) {
     container.innerHTML = `
       <div class="toolbar">
         <div class="toolbar-filters">
-          <label class="inline-check"><input type="checkbox" id="rev-due-only" ${dueOnly ? 'checked' : ''} /> Show Due Only</label>
+          <label class="inline-check"><input type="checkbox" id="rev-due-only" ${dueOnly ? 'checked' : ''} /> Show due only</label>
         </div>
-        <button class="btn btn-primary" id="schedule-topic-btn">+ Schedule Topic for Revision</button>
+        <button class="btn btn-primary" id="schedule-topic-btn">+ Schedule Topic</button>
       </div>
 
       ${items.length === 0
-        ? '<div class="empty-state" style="margin-bottom:1rem">No topics scheduled for revision yet. Completing lessons or assessments automatically adds topics here, or click "+ Schedule Topic".</div>'
-        : `<div class="grid grid-2" style="margin-bottom:1.2rem">${items.map(r => `
+        ? '<div class="empty-state" style="margin-bottom:1.15rem">No topics scheduled for revision yet. Completing lessons or assessments automatically schedules topics here.</div>'
+        : `<div class="grid grid-2" style="margin-bottom:1.25rem">${items.map(r => `
             <article class="card">
               <div class="card-header">
-                <div>
-                  <div class="small muted">${esc(r.courseTitle)}</div>
+                <div style="min-width:0">
+                  <div class="xs muted">${esc(r.courseTitle)}</div>
                   <h3>${esc(r.topicTitle)}</h3>
                 </div>
-                <div style="display:flex;gap:4px">
+                <div style="display:flex;gap:10px;align-items:center">
                   ${stageBadge(r.competencyStage)}
-                  <span class="badge ${r.isOverdue ? 'badge-danger' : r.isDueNow ? 'badge-warning' : 'badge-info'}">
-                    ${r.isOverdue ? 'Overdue' : r.isDueNow ? 'Due Now' : `Next: ${formatDate(r.nextDueAtUtc)}`}
-                  </span>
+                  ${statusDot(
+                    r.isOverdue ? 'Overdue' : r.isDueNow ? 'Due Now' : formatDate(r.nextDueAtUtc),
+                    r.isOverdue ? 'danger' : r.isDueNow ? 'warning' : ''
+                  )}
                 </div>
               </div>
-              <div class="small muted" style="margin-bottom:0.65rem">
-                Intervals: [${r.intervalsDays.join(', ')}] days &middot; Step ${r.currentStepIndex + 1}/${r.intervalsDays.length} &middot; Streak: ${r.consecutivePasses}
+              <div class="xs mono muted tabular" style="margin-bottom:0.7rem">
+                INTERVALS [${r.intervalsDays.join(', ')}]D &middot; STEP ${r.currentStepIndex + 1}/${r.intervalsDays.length} &middot; STREAK ${r.consecutivePasses}
               </div>
-              ${r.revisionSummaryMarkdown ? `<details style="margin-bottom:0.75rem"><summary class="small" style="cursor:pointer;color:var(--primary)">Reveal Revision Summary</summary><div style="margin-top:0.5rem">${renderMarkdown(r.revisionSummaryMarkdown)}</div></details>` : ''}
-              ${r.quickReviewQuestions.length > 0 ? `<details style="margin-bottom:0.75rem"><summary class="small" style="cursor:pointer;color:var(--primary)">Quick Recall Prompts (${r.quickReviewQuestions.length})</summary><ul class="small" style="margin-top:0.4rem">${r.quickReviewQuestions.map(q => `<li>${esc(q.promptMarkdown)}</li>`).join('')}</ul></details>` : ''}
-              <div style="display:flex;gap:0.4rem">
+              ${r.revisionSummaryMarkdown ? `<details style="margin-bottom:0.65rem"><summary class="small" style="cursor:pointer;color:var(--accent)">Revision Summary</summary><div style="margin-top:0.5rem">${renderMarkdown(r.revisionSummaryMarkdown)}</div></details>` : ''}
+              ${r.quickReviewQuestions.length > 0 ? `<details style="margin-bottom:0.75rem"><summary class="small" style="cursor:pointer;color:var(--accent)">Recall Prompts (${r.quickReviewQuestions.length})</summary><ul class="small" style="margin-top:0.4rem">${r.quickReviewQuestions.map(q => `<li>${esc(q.promptMarkdown)}</li>`).join('')}</ul></details>` : ''}
+              <div style="display:flex;gap:0.45rem;padding-top:0.65rem;border-top:1px solid var(--border)">
                 <button class="btn btn-sm btn-primary" data-do-review="${r.scheduleId}" data-title="${esc(r.topicTitle)}">Log Recall Review</button>
                 <button class="btn btn-sm btn-ghost" data-edit-intervals="${r.scheduleId}" data-cur="${r.intervalsDays.join(',')}">Custom Intervals</button>
               </div>
@@ -458,9 +462,9 @@ export async function renderRevisions(container) {
                 <tr>
                   <td><strong>${esc(h.topicTitle)}</strong></td>
                   <td class="small muted">${formatDateTime(h.reviewedAtUtc)}</td>
-                  <td>${h.recallRating} / 5</td>
-                  <td><span class="badge ${h.outcome === 'Passed' ? 'badge-success' : h.outcome === 'Struggled' ? 'badge-warning' : 'badge-danger'}">${esc(h.outcome)}</span></td>
-                  <td class="small">${h.intervalBeforeDays}d &rarr; ${h.intervalAfterDays}d</td>
+                  <td class="tabular">${h.recallRating} / 5</td>
+                  <td>${statusDot(h.outcome, h.outcome === 'Passed' ? 'success' : h.outcome === 'Struggled' ? 'warning' : 'danger')}</td>
+                  <td class="small mono tabular">${h.intervalBeforeDays}d &rarr; ${h.intervalAfterDays}d</td>
                   <td class="small muted">${esc(h.notes || '—')}</td>
                 </tr>`).join('')}
               </tbody>
@@ -486,7 +490,7 @@ export async function renderRevisions(container) {
           const fd = new FormData(e.target);
           await api.post(`/revisions/topic/${fd.get('topicId')}/schedule?dueNow=${fd.get('dueNow') === 'on'}`);
           closeModal();
-          toast('Topic added to Revision Centre', 'success');
+          toast('Topic scheduled for revision', 'success');
           await load();
         });
       });
@@ -496,7 +500,7 @@ export async function renderRevisions(container) {
       btn.addEventListener('click', () => {
         openModal(`Log Revision: ${btn.dataset.title}`, `
           <form id="rev-log-form" class="form-stack">
-            <label><span>Self-Assessed Recall (1 = forgot, 5 = effortless recall)</span>
+            <label><span>Self-Assessed Recall (1 = forgot, 5 = effortless)</span>
               <select name="recallRating">${[5, 4, 3, 2, 1].map(n => `<option value="${n}">${n} / 5</option>`).join('')}</select>
             </label>
             <label><span>Outcome</span>
@@ -560,13 +564,13 @@ export async function renderSettings(container, onProfileUpdated) {
   container.innerHTML = `
     <div class="hub-header">
       <div>
-        <h1 style="margin:0">Settings &amp; Preferences</h1>
-        <p>Customize your focus timer, spaced-repetition intervals, theme, and sync official curriculum updates.</p>
+        <h1>Settings &amp; Preferences</h1>
+        <p>Configure your study timer, spaced-repetition intervals, surface theme, and official curriculum sync.</p>
       </div>
     </div>
     <div class="grid grid-2" style="margin-bottom:1.25rem">
       <section class="card">
-        <h3>Profile, Timer &amp; Spaced Repetition</h3>
+        <div class="card-header"><h3>Profile, Timer &amp; Surface</h3></div>
         <form id="settings-form" class="form-stack">
           <label><span>Display Name</span><input type="text" name="displayName" value="${esc(profile.displayName)}" /></label>
           <div class="form-row">
@@ -576,13 +580,16 @@ export async function renderSettings(container, onProfileUpdated) {
           <label><span>Default Revision Intervals (days, comma-separated)</span>
             <input type="text" name="intervals" value="${profile.revisionIntervalsDays.join(', ')}" />
           </label>
-          <label><span>Theme (5 Curated Themes)</span>
+          <label><span>Surface Theme</span>
             <input type="hidden" name="themePreference" id="settings-theme-val" value="${esc(normalizeThemeId(profile.themePreference))}" />
             <div class="theme-cards" id="settings-theme-cards">
               ${THEMES.map(t => {
                 const active = normalizeThemeId(profile.themePreference) === t.id;
                 return `<button type="button" class="theme-card-btn ${active ? 'active' : ''}" data-pick-setting-theme="${t.id}">
-                  <span class="theme-swatch" data-theme-pick="${t.id}" style="pointer-events:none"></span>
+                  <span class="theme-chip">
+                    <span class="theme-chip-bg" style="background:${t.chipBg}"></span>
+                    <span class="theme-chip-ac" style="background:${t.chipAccent}"></span>
+                  </span>
                   <span>${esc(t.label)}</span>
                 </button>`;
               }).join('')}
@@ -593,11 +600,11 @@ export async function renderSettings(container, onProfileUpdated) {
       </section>
 
       <section class="card">
-        <h3>Official Curriculum &amp; Question Bank Updates</h3>
-        <p class="small muted">DAYRO Academy curricula and question banks are curated and deployed directly with platform updates. Click below after any new deployment to safely import newly added lessons, expanded topic quizzes, and updated Placement Diagnostic questions into your account.</p>
+        <div class="card-header"><h3>Official Curriculum &amp; Question Bank</h3></div>
+        <p class="small muted">DAYRO Academy tracks and question banks are curated and shipped directly with platform updates. Run a sync after any deployment to pull newly authored lessons, expanded topic quizzes, and updated Placement Diagnostic items into your account.</p>
         <div class="lesson-callout" style="margin:1rem 0">
-          <strong class="small">100% Safe &amp; Non-Destructive</strong>
-          <p class="xs muted" style="margin:0.35rem 0 0">Syncing never deletes or overwrites your existing progress, completed lessons, teach-back notes, or quiz attempt history.</p>
+          <div class="xs mono muted" style="margin-bottom:0.3rem">SAFE ADDITIVE SYNC</div>
+          <p class="small muted" style="margin:0">Syncing never deletes or overwrites your existing progress, completed lessons, teach-back notes, or quiz attempt history.</p>
         </div>
         <button type="button" class="btn btn-primary" id="sync-starter-btn">Sync Latest Curriculum &amp; Question Bank</button>
       </section>
@@ -610,6 +617,8 @@ export async function renderSettings(container, onProfileUpdated) {
       container.querySelector('#settings-theme-val').value = val;
       container.querySelectorAll('[data-pick-setting-theme]').forEach(b => b.classList.toggle('active', b === btn));
       document.documentElement.setAttribute('data-theme', val);
+      localStorage.setItem('devpath_theme', val);
+      document.querySelectorAll('.theme-select').forEach(sel => { sel.value = val; });
     });
   });
 
@@ -636,8 +645,8 @@ export async function renderSettings(container, onProfileUpdated) {
       const addedTopics = res.addedTopics || 0;
       const addedQuestions = res.addedQuestions || 0;
       toast(addedTopics > 0 || addedQuestions > 0
-        ? `Synced ${addedTopics} new topic(s) and ${addedQuestions} new quiz/diagnostic question(s)!`
-        : 'Your curriculum and question bank are already up to date.', 'success');
+        ? `Synced ${addedTopics} new topic(s) and ${addedQuestions} new question(s)`
+        : 'Curriculum and question bank are already up to date.', 'success');
     } catch (err) { toast(err.message, 'error'); }
     finally { btn.disabled = false; }
   });

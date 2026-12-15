@@ -1,56 +1,56 @@
 // Theme-reactive magnetic particle-dash field for DAYRO Academy Auth Screen
-// Lightweight Canvas 2D — auto-pauses when signed in & respects prefers-reduced-motion
+// Restrained architectural palette · Lightweight Canvas 2D · Auto-pauses when signed in
 
 const THEME_PALETTES = {
   midnight: {
-    baseDot: [148, 163, 184],
-    baseAlpha: 0.22,
-    colors: [
-      [59, 130, 246],   // Electric Cobalt
-      [99, 102, 241],   // Indigo
-      [56, 189, 248]    // Sky Cyan
-    ],
-    maxAlpha: 0.72
-  },
-  daylight: {
-    baseDot: [100, 116, 139],
+    baseDot: [140, 144, 152],
     baseAlpha: 0.2,
     colors: [
-      [37, 99, 235],    // Royal Blue
-      [124, 58, 237],   // Vivid Violet
-      [219, 39, 119]    // Crisp Rose
+      [91, 156, 246],   // Steel Cobalt
+      [148, 163, 184],  // Slate Silver
+      [116, 169, 216]   // Cool Blue
     ],
-    maxAlpha: 0.64
+    maxAlpha: 0.62
+  },
+  daylight: {
+    baseDot: [98, 96, 91],
+    baseAlpha: 0.18,
+    colors: [
+      [29, 78, 216],    // Editorial Cobalt
+      [20, 20, 19],     // Deep Ink
+      [71, 85, 105]     // Slate
+    ],
+    maxAlpha: 0.54
   },
   emerald: {
-    baseDot: [134, 175, 164],
-    baseAlpha: 0.22,
+    baseDot: [132, 159, 147],
+    baseAlpha: 0.2,
     colors: [
-      [16, 185, 129],   // Emerald
-      [20, 184, 166],   // Teal
-      [110, 231, 183]   // Mint
+      [52, 211, 153],   // Emerald
+      [45, 212, 191],   // Teal
+      [148, 197, 177]   // Sage
     ],
-    maxAlpha: 0.7
+    maxAlpha: 0.6
   },
   nord: {
-    baseDot: [154, 167, 189],
-    baseAlpha: 0.22,
+    baseDot: [147, 160, 180],
+    baseAlpha: 0.2,
     colors: [
-      [99, 164, 222],   // Frost Blue
+      [116, 169, 216],  // Frost Blue
       [136, 192, 208],  // Ice Cyan
-      [180, 142, 173]   // Aurora Lilac
+      [165, 180, 202]   // Steel Mist
     ],
-    maxAlpha: 0.68
+    maxAlpha: 0.6
   },
   sunset: {
-    baseDot: [181, 163, 151],
-    baseAlpha: 0.22,
+    baseDot: [163, 150, 138],
+    baseAlpha: 0.2,
     colors: [
-      [245, 158, 11],   // Warm Amber
-      [251, 113, 133],  // Coral Rose
-      [252, 211, 77]    // Soft Gold
+      [217, 151, 62],   // Warm Ochre
+      [196, 130, 43],   // Amber Bronze
+      [214, 186, 154]   // Sandstone
     ],
-    maxAlpha: 0.7
+    maxAlpha: 0.6
   }
 };
 
@@ -89,7 +89,6 @@ function samplePalette(palette, normAngle) {
 }
 
 function buildParticles(w, h) {
-  // Balanced spacing: airy, crisp, never visually crowded
   const spacing = w < 640 ? 34 : 38;
   const cols = Math.ceil(w / spacing) + 1;
   const rows = Math.ceil(h / spacing) + 1;
@@ -97,19 +96,18 @@ function buildParticles(w, h) {
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      // Deterministic gentle organic offset so the grid feels natural like Antigravity's field
       const seed = Math.sin((r * 127.1 + c * 311.7)) * 43758.5453;
       const frac1 = seed - Math.floor(seed);
       const seed2 = Math.sin((r * 269.5 + c * 183.3)) * 28461.2317;
       const frac2 = seed2 - Math.floor(seed2);
 
-      const ox = c * spacing + (frac1 - 0.5) * spacing * 0.65;
-      const oy = r * spacing + (frac2 - 0.5) * spacing * 0.65;
+      const ox = c * spacing + (frac1 - 0.5) * spacing * 0.6;
+      const oy = r * spacing + (frac2 - 0.5) * spacing * 0.6;
       list.push({
         ox,
         oy,
         phase: frac1 * Math.PI * 2,
-        sizeBias: 0.85 + frac2 * 0.4
+        sizeBias: 0.85 + frac2 * 0.35
       });
     }
   }
@@ -200,10 +198,9 @@ export function startAuthCanvas(themeId = 'midnight') {
     const t = timeMs * 0.001;
     const palette = THEME_PALETTES[activeTheme] || THEME_PALETTES.midnight;
 
-    // Gentle idle drift before first mouse movement or after leaving viewport
     if (!pointer.inside && !reducedMotion) {
-      const idleX = width * 0.5 + Math.cos(t * 0.32) * Math.min(width * 0.24, 240);
-      const idleY = height * 0.5 + Math.sin(t * 0.24) * Math.min(height * 0.2, 150);
+      const idleX = width * 0.5 + Math.cos(t * 0.3) * Math.min(width * 0.24, 240);
+      const idleY = height * 0.5 + Math.sin(t * 0.22) * Math.min(height * 0.2, 150);
       pointer.targetX = lerp(pointer.targetX, idleX, 0.025);
       pointer.targetY = lerp(pointer.targetY, idleY, 0.025);
     }
@@ -213,7 +210,7 @@ export function startAuthCanvas(themeId = 'midnight') {
 
     ctx.clearRect(0, 0, width, height);
 
-    const maxRadius = Math.min(Math.max(width, height) * 0.34, 340);
+    const maxRadius = Math.min(Math.max(width, height) * 0.34, 330);
     const innerCalmRadius = 46;
     const [br, bg, bb] = palette.baseDot;
 
@@ -224,42 +221,38 @@ export function startAuthCanvas(themeId = 'midnight') {
       const dist = Math.hypot(dx, dy);
 
       if (dist >= maxRadius || reducedMotion) {
-        // Subtle ambient micro-dot outside the magnetic halo
         ctx.fillStyle = `rgba(${br}, ${bg}, ${bb}, ${palette.baseAlpha})`;
         ctx.beginPath();
-        ctx.arc(p.ox, p.oy, 1.05 * p.sizeBias, 0, Math.PI * 2);
+        ctx.arc(p.ox, p.oy, 1.0 * p.sizeBias, 0, Math.PI * 2);
         ctx.fill();
         continue;
       }
 
-      // Smooth bell-shaped wave intensity: calm right under the cursor center, strongest in a clean halo ring, fading outward
       const norm = dist / maxRadius;
       const outerFade = Math.pow(1 - norm, 1.55);
       const centerCalm = dist < innerCalmRadius ? (dist / innerCalmRadius) : 1;
-      const wave = 0.88 + 0.12 * Math.sin(dist * 0.032 - t * 2.1 + p.phase);
+      const wave = 0.88 + 0.12 * Math.sin(dist * 0.032 - t * 2.0 + p.phase);
       const intensity = Math.max(0, Math.min(1, outerFade * (0.35 + 0.65 * centerCalm) * wave));
 
       const angle = Math.atan2(dy, dx);
-      const push = intensity * 12;
+      const push = intensity * 11;
       const px = p.ox + Math.cos(angle) * push;
       const py = p.oy + Math.sin(angle) * push;
 
-      // Blend from neutral dot to theme palette color around the radial wheel
-      const colorShift = (angle / (Math.PI * 2)) + 0.5 + t * 0.04;
+      const colorShift = (angle / (Math.PI * 2)) + 0.5 + t * 0.035;
       const [tr, tg, tb] = samplePalette(palette, colorShift);
       const r = Math.round(lerp(br, tr, intensity));
       const g = Math.round(lerp(bg, tg, intensity));
       const b = Math.round(lerp(bb, tb, intensity));
       const alpha = lerp(palette.baseAlpha, palette.maxAlpha, intensity);
 
-      // Subtle radially-aligned capsule dash (visible yet refined, never overwhelming)
-      const dashLen = (1.8 + intensity * 6.8) * p.sizeBias;
+      const dashLen = (1.7 + intensity * 6.4) * p.sizeBias;
       const half = dashLen * 0.5;
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
 
       ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
-      ctx.lineWidth = (1.35 + intensity * 0.85) * p.sizeBias;
+      ctx.lineWidth = (1.3 + intensity * 0.8) * p.sizeBias;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(px - cos * half, py - sin * half);
