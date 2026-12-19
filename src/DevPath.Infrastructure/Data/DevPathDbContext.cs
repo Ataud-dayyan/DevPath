@@ -6,6 +6,7 @@ namespace DevPath.Infrastructure.Data;
 public class DevPathDbContext(DbContextOptions<DevPathDbContext> options) : DbContext(options)
 {
     public DbSet<User> Users => Set<User>();
+    public DbSet<EmailLoginToken> EmailLoginTokens => Set<EmailLoginToken>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Technology> Technologies => Set<Technology>();
     public DbSet<LearningPath> LearningPaths => Set<LearningPath>();
@@ -66,6 +67,15 @@ public class DevPathDbContext(DbContextOptions<DevPathDbContext> options) : DbCo
             e.Property(u => u.Username).HasMaxLength(100).IsRequired();
             e.Property(u => u.DisplayName).HasMaxLength(150);
             e.Property(u => u.ThemePreference).HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<EmailLoginToken>(e =>
+        {
+            e.HasIndex(t => t.TokenHash).IsUnique();
+            e.HasIndex(t => new { t.Email, t.CreatedAtUtc });
+            e.Property(t => t.Email).HasMaxLength(256).IsRequired();
+            e.Property(t => t.TokenHash).HasMaxLength(64).IsRequired();
+            e.Property(t => t.RequestedIp).HasMaxLength(64);
         });
 
         modelBuilder.Entity<Category>(e =>

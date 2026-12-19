@@ -47,6 +47,10 @@ if (!builder.Environment.IsEnvironment("Testing"))
 // Application services
 builder.Services.AddSingleton<PasswordHashService>();
 builder.Services.AddSingleton<JwtTokenService>();
+builder.Services.AddHttpClient<IEmailSender, EmailDeliveryService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
 builder.Services.AddScoped<CompetencyService>();
 builder.Services.AddScoped<CurriculumSeedService>();
 builder.Services.AddScoped<AdaptiveRecommendationService>();

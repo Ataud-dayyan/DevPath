@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using DevPath.Infrastructure.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,10 @@ public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<Exception
         catch (DomainException ex)
         {
             await WriteProblemAsync(context, ex.StatusCode, "Request error", ex.Message);
+        }
+        catch (EmailDeliveryException ex)
+        {
+            await WriteProblemAsync(context, ex.StatusCode, "Email delivery error", ex.Message);
         }
         catch (KeyNotFoundException ex)
         {

@@ -11,6 +11,7 @@ namespace DevPath.Tests;
 
 public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
 {
+    private readonly DevPathWebFactory _factory;
     private readonly HttpClient _client;
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
@@ -20,6 +21,7 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
 
     public DevPathApiIntegrationTests(DevPathWebFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClient();
     }
 
@@ -587,5 +589,68 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         {
             Assert.Contains(revisions, r => r.TopicId == missed.TopicId);
         }
+    }
+
+    [Fact]
+    public async Task MagicLink_NewEmail_CreatesVerifiedAccount_SeedsCurriculum_AndEnforcesSingleUse()
+    {
+        using var anonClient = _factory.CreateClient();
+        var email = $"magic.{Guid.NewGuid():N}@dayro.dev";
+
+        var reqRes = await anonClient.PostAsJsonAsync("/api/v1/auth/magic-link/request", new MagicLinkRequest(email));
+        reqRes.EnsureSuccessStatusCode();
+        var reqBody = await reqRes.Content.ReadFromJsonAsync<MagicLinkRequestedResponse>(JsonOpts);
+        Assert.NotNull(reqBody);
+        Assert.Null(reqBody!.DevVerificationUrl); // Never expose preview link when live provider is configured / non-Development
+
+        var sent = _factory.EmailRecorder.LatestFor(email);
+        Assert.NotNull(sent);
+        var uri = new Uri(sent!.MagicLinkUrl);
+        var token = System.Web.HttpUtility.ParseQueryString(uri.Query)["magic_token"];
+        Assert.False(string.IsNullOrWhiteSpace(token));
+
+        // First verification succeeds, marks email verified, creates account & seeds 6-stage curriculum
+        var verifyRes = await anonClient.PostAsJsonAsync("/api/v1/auth/magic-link/verify", new MagicLinkVerifyRequest(token!));
+        verifyRes.EnsureSuccessStatusCode();
+        var auth = await verifyRes.Content.ReadFromJsonAsync<AuthResponse>(JsonOpts);
+        Assert.NotNull(auth);
+        Assert.True(auth!.IsNewAccount);
+        Assert.True(auth.User.IsEmailVerified);
+        Assert.Equal(email, auth.User.Email);
+
+        anonClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
+        var courses = await anonClient.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
+        Assert.Equal(6, courses!.Count);
+
+        // Single-use enforcement: replaying the same token MUST fail with 401
+        var replayRes = await anonClient.PostAsJsonAsync("/api/v1/auth/magic-link/verify", new MagicLinkVerifyRequest(token!));
+        Assert.Equal(HttpStatusCode.Unauthorized, replayRes.StatusCode);
+
+        // Bogus token MUST fail with 401
+        var invalidRes = await anonClient.PostAsJsonAsync("/api/v1/auth/magic-link/verify", new MagicLinkVerifyRequest("not-a-valid-token-value-123456"));
+        Assert.Equal(HttpStatusCode.Unauthorized, invalidRes.StatusCode);
+    }
+
+    [Fact]
+    public async Task MagicLink_ExistingUserEmail_SignsIntoSameAccount_PreservingData()
+    {
+        var existing = await RegisterAndAuthenticateAsync("existingmail");
+
+        using var anonClient = _factory.CreateClient();
+        var reqRes = await anonClient.PostAsJsonAsync("/api/v1/auth/magic-link/request", new MagicLinkRequest(existing.User.Email));
+        reqRes.EnsureSuccessStatusCode();
+
+        var sent = _factory.EmailRecorder.LatestFor(existing.User.Email);
+        Assert.NotNull(sent);
+        var token = System.Web.HttpUtility.ParseQueryString(new Uri(sent!.MagicLinkUrl).Query)["magic_token"];
+        Assert.False(string.IsNullOrWhiteSpace(token));
+
+        var verifyRes = await anonClient.PostAsJsonAsync("/api/v1/auth/magic-link/verify", new MagicLinkVerifyRequest(token!));
+        verifyRes.EnsureSuccessStatusCode();
+        var signedIn = await verifyRes.Content.ReadFromJsonAsync<AuthResponse>(JsonOpts);
+        Assert.NotNull(signedIn);
+        Assert.False(signedIn!.IsNewAccount);
+        Assert.Equal(existing.User.Id, signedIn.User.Id);
+        Assert.True(signedIn.User.IsEmailVerified);
     }
 }

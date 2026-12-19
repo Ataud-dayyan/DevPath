@@ -1,10 +1,10 @@
-import { api } from './api.js?v=10';
-import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=10';
-import { renderHome, renderProgressHub } from './views/dashboard.js?v=10';
-import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=10';
-import { renderPracticeHub } from './views/assessments.js?v=10';
-import { renderSettings } from './views/productivity.js?v=10';
-import { startAuthCanvas, stopAuthCanvas, setAuthCanvasTheme } from './auth-bg.js?v=10';
+import { api } from './api.js?v=11';
+import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=11';
+import { renderHome, renderProgressHub } from './views/dashboard.js?v=11';
+import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=11';
+import { renderPracticeHub } from './views/assessments.js?v=11';
+import { renderSettings } from './views/productivity.js?v=11';
+import { startAuthCanvas, stopAuthCanvas, setAuthCanvasTheme } from './auth-bg.js?v=11';
 
 const state = {
   user: null,
@@ -12,6 +12,8 @@ const state = {
   routeParams: {},
   activeSession: null,
   timerInterval: null,
+  resendInterval: null,
+  lastRequestedEmail: '',
   theme: 'midnight'
 };
 
@@ -76,16 +78,49 @@ async function selectTheme(themeId, persistToServer = false) {
   }
 }
 
-function showAuth() {
+function setAuthPanel(panel) {
+  document.getElementById('magic-request-panel')?.classList.toggle('hidden', panel !== 'request');
+  document.getElementById('magic-sent-panel')?.classList.toggle('hidden', panel !== 'sent');
+  document.getElementById('magic-verify-panel')?.classList.toggle('hidden', panel !== 'verify');
+}
+
+function startResendCooldown(seconds) {
+  if (state.resendInterval) { clearInterval(state.resendInterval); state.resendInterval = null; }
+  const btn = document.getElementById('magic-resend-btn');
+  if (!btn) return;
+  let rem = Math.max(0, Number(seconds) || 0);
+  if (rem === 0) {
+    btn.disabled = false;
+    btn.textContent = 'Resend Link';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = `Resend in ${rem}s`;
+  state.resendInterval = setInterval(() => {
+    rem--;
+    if (rem <= 0) {
+      clearInterval(state.resendInterval);
+      state.resendInterval = null;
+      btn.disabled = false;
+      btn.textContent = 'Resend Link';
+    } else {
+      btn.textContent = `Resend in ${rem}s`;
+    }
+  }, 1000);
+}
+
+function showAuth(initialPanel = 'request') {
   document.getElementById('app-shell').classList.add('hidden');
   document.getElementById('auth-screen').classList.remove('hidden');
   if (state.timerInterval) clearInterval(state.timerInterval);
+  setAuthPanel(initialPanel);
   renderThemeSwitchers();
   startAuthCanvas(state.theme);
 }
 
 function showApp() {
   stopAuthCanvas();
+  if (state.resendInterval) { clearInterval(state.resendInterval); state.resendInterval = null; }
   document.getElementById('auth-screen').classList.add('hidden');
   document.getElementById('app-shell').classList.remove('hidden');
   const displayName = state.user.displayName || state.user.username;
@@ -350,60 +385,100 @@ async function openFocusTimerModal() {
   });
 }
 
+async function sendMagicLink(email, errorElementId, buttonEl) {
+  const errEl = document.getElementById(errorElementId);
+  if (errEl) errEl.classList.add('hidden');
+  const prevText = buttonEl ? buttonEl.textContent : '';
+  if (buttonEl) {
+    buttonEl.disabled = true;
+    buttonEl.textContent = 'Sending link...';
+  }
+  try {
+    const res = await api.post('/auth/magic-link/request', { email });
+    state.lastRequestedEmail = email;
+    document.getElementById('magic-sent-email').textContent = email;
+    document.getElementById('magic-expiry-mins').textContent = String(res.expiresInMinutes || 15);
+
+    const devBox = document.getElementById('magic-dev-preview');
+    const devLink = document.getElementById('magic-dev-link');
+    if (res.devVerificationUrl && devBox && devLink) {
+      devLink.href = res.devVerificationUrl;
+      devBox.classList.remove('hidden');
+    } else if (devBox) {
+      devBox.classList.add('hidden');
+    }
+
+    setAuthPanel('sent');
+    startResendCooldown(res.resendCooldownSeconds ?? 30);
+    return true;
+  } catch (err) {
+    if (errEl) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
+    if (buttonEl) {
+      buttonEl.disabled = false;
+      buttonEl.textContent = prevText;
+    }
+    return false;
+  }
+}
+
+async function verifyMagicTokenFromUrl(rawToken) {
+  showAuth('verify');
+  const errEl = document.getElementById('magic-error');
+  if (errEl) errEl.classList.add('hidden');
+
+  try {
+    const res = await api.post('/auth/magic-link/verify', { token: rawToken });
+    api.setToken(res.token);
+    state.user = res.user;
+    showApp();
+    toast(
+      res.isNewAccount
+        ? 'Email confirmed! Your 6-Stage C# & .NET learning roadmap is ready.'
+        : 'Email confirmed. Welcome back to DAYRO Academy.',
+      'success'
+    );
+    await loadActiveSession();
+    await navigate(window.location.hash.replace('#', '') || 'home');
+  } catch (err) {
+    setAuthPanel('request');
+    if (errEl) {
+      errEl.textContent = err.message || 'This sign-in link is invalid or has expired. Please request a fresh one.';
+      errEl.classList.remove('hidden');
+    }
+  }
+}
+
 // ================== BOOTSTRAP ==================
 function wireShellEvents() {
-  document.querySelectorAll('[data-auth-tab]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const mode = btn.dataset.authTab;
-      document.querySelectorAll('[data-auth-tab]').forEach(b => b.classList.toggle('active', b === btn));
-      document.getElementById('login-form').classList.toggle('hidden', mode !== 'login');
-      document.getElementById('register-form').classList.toggle('hidden', mode !== 'register');
-    });
-  });
-
-  document.getElementById('login-form').addEventListener('submit', async (e) => {
+  document.getElementById('magic-link-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const errEl = document.getElementById('login-error');
-    errEl.classList.add('hidden');
-    const fd = new FormData(e.target);
-    try {
-      const res = await api.post('/auth/login', {
-        emailOrUsername: fd.get('emailOrUsername'),
-        password: fd.get('password')
-      });
-      api.setToken(res.token);
-      state.user = res.user;
-      showApp();
-      await loadActiveSession();
-      await navigate(window.location.hash.replace('#', '') || 'home');
-    } catch (err) {
-      errEl.textContent = err.message;
-      errEl.classList.remove('hidden');
+    const emailInput = document.getElementById('magic-email-input');
+    const submitBtn = document.getElementById('magic-submit-btn');
+    const email = (emailInput?.value || '').trim();
+    if (!email) return;
+    await sendMagicLink(email, 'magic-error', submitBtn);
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = 'Send Sign-In Link &rarr;';
     }
   });
 
-  document.getElementById('register-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const errEl = document.getElementById('register-error');
-    errEl.classList.add('hidden');
-    const fd = new FormData(e.target);
-    try {
-      const res = await api.post('/auth/register', {
-        displayName: fd.get('displayName'),
-        username: fd.get('username'),
-        email: fd.get('email'),
-        password: fd.get('password')
-      });
-      api.setToken(res.token);
-      state.user = res.user;
-      showApp();
-      toast('Welcome to DAYRO Academy. Your learning roadmap is ready.', 'success');
-      await loadActiveSession();
-      await navigate('home');
-    } catch (err) {
-      errEl.textContent = err.message;
-      errEl.classList.remove('hidden');
-    }
+  document.getElementById('magic-resend-btn')?.addEventListener('click', async () => {
+    if (!state.lastRequestedEmail) return;
+    const btn = document.getElementById('magic-resend-btn');
+    const ok = await sendMagicLink(state.lastRequestedEmail, 'magic-resend-error', btn);
+    if (ok) toast('Fresh sign-in link sent to your mailbox.', 'info');
+  });
+
+  document.getElementById('magic-change-email-btn')?.addEventListener('click', () => {
+    if (state.resendInterval) { clearInterval(state.resendInterval); state.resendInterval = null; }
+    document.getElementById('magic-error')?.classList.add('hidden');
+    document.getElementById('magic-resend-error')?.classList.add('hidden');
+    setAuthPanel('request');
+    document.getElementById('magic-email-input')?.focus();
   });
 
   document.querySelectorAll('.nav-item, .bottom-nav-btn[data-route]').forEach(el => {
@@ -445,7 +520,7 @@ function wireShellEvents() {
     if (e.target.id === 'modal-overlay') closeModal();
   });
 
-  window.addEventListener('devpath:unauthorized', showAuth);
+  window.addEventListener('devpath:unauthorized', () => showAuth('request'));
   window.addEventListener('hashchange', () => {
     if (state.user) navigate(window.location.hash.replace('#', '') || 'home');
   });
@@ -455,8 +530,18 @@ async function init() {
   applyTheme(localStorage.getItem('devpath_theme') || 'midnight');
   wireShellEvents();
 
+  // Handle passwordless email verification callback (?magic_token=...)
+  const params = new URLSearchParams(window.location.search);
+  const magicToken = params.get('magic_token');
+  if (magicToken) {
+    // Strip token from browser URL immediately so it does not remain in history or Referer headers
+    window.history.replaceState({}, '', `${window.location.pathname}${window.location.hash}`);
+    await verifyMagicTokenFromUrl(magicToken);
+    return;
+  }
+
   if (!api.getToken()) {
-    showAuth();
+    showAuth('request');
     return;
   }
 
@@ -467,7 +552,7 @@ async function init() {
     await navigate(window.location.hash.replace('#', '') || 'home');
   } catch {
     api.setToken(null);
-    showAuth();
+    showAuth('request');
   }
 }
 

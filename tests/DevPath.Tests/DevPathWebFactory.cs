@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using DevPath.Core.Domain;
 using DevPath.Infrastructure.Data;
+using DevPath.Infrastructure.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -8,12 +10,31 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DevPath.Tests;
 
+public sealed record SentMagicEmail(string ToEmail, string MagicLinkUrl, int ExpiresInMinutes);
+
+public sealed class RecordingEmailSender : IEmailSender
+{
+    public ConcurrentQueue<SentMagicEmail> Sent { get; } = new();
+    public bool IsLiveProviderConfigured => true;
+    public string ActiveProviderName => "TestRecorder";
+
+    public Task SendMagicLinkEmailAsync(string toEmail, string magicLinkUrl, int expiresInMinutes, CancellationToken ct = default)
+    {
+        Sent.Enqueue(new SentMagicEmail(toEmail, magicLinkUrl, expiresInMinutes));
+        return Task.CompletedTask;
+    }
+
+    public SentMagicEmail? LatestFor(string email) =>
+        Sent.Reverse().FirstOrDefault(e => string.Equals(e.ToEmail, email, StringComparison.OrdinalIgnoreCase));
+}
+
 public class DevPathWebFactory : WebApplicationFactory<Program>, IDisposable
 {
     private readonly SqliteConnection _sqliteConnection;
     private readonly string? _postgresTestConn;
 
     public bool IsUsingPostgres => !string.IsNullOrWhiteSpace(_postgresTestConn);
+    public RecordingEmailSender EmailRecorder { get; } = new();
 
     public DevPathWebFactory()
     {
@@ -37,6 +58,10 @@ public class DevPathWebFactory : WebApplicationFactory<Program>, IDisposable
         {
             var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(DbContextOptions<DevPathDbContext>));
             if (descriptor is not null) services.Remove(descriptor);
+
+            var emailDescriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IEmailSender));
+            if (emailDescriptor is not null) services.Remove(emailDescriptor);
+            services.AddSingleton<IEmailSender>(EmailRecorder);
 
             if (IsUsingPostgres)
             {

@@ -1,6 +1,6 @@
-import { api } from '../api.js?v=10';
-import { esc, humanizeLabel, safeUrl, renderMarkdown, renderCodeBlock, bindCopyButtons, formatDateTime, statusDot, renderSegmentedTabs, toast, openModal, closeModal } from '../utils.js?v=10';
-import { renderRevisions, renderDebugging } from './productivity.js?v=10';
+import { api } from '../api.js?v=11';
+import { esc, humanizeLabel, safeUrl, renderMarkdown, renderCodeBlock, bindCopyButtons, formatDateTime, statusDot, renderSegmentedTabs, toast, openModal, closeModal } from '../utils.js?v=11';
+import { renderRevisions, renderDebugging } from './productivity.js?v=11';
 
 // ================== PRACTICE HUB (QUIZZES · CODING LAB · REVISION · DEBUG LOG) ==================
 export async function renderPracticeHub(container, navigate, params = {}) {

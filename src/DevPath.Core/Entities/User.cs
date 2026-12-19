@@ -6,6 +6,7 @@ public class User : BaseEntity
     public string Username { get; set; } = string.Empty;
     public string DisplayName { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
+    public DateTime? EmailVerifiedAtUtc { get; set; }
 
     // Personalizable productivity and retention settings
     public int FocusDurationMinutes { get; set; } = 25;

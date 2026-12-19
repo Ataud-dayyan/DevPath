@@ -26,7 +26,7 @@ export const api = {
         : options.body
     });
 
-    if (res.status === 401 && !path.startsWith('/auth/login')) {
+    if (res.status === 401 && !path.startsWith('/auth/login') && !path.startsWith('/auth/magic-link/')) {
       this.setToken(null);
       window.dispatchEvent(new CustomEvent('devpath:unauthorized'));
       throw new Error('Your session expired. Please sign in again.');

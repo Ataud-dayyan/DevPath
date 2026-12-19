@@ -7,10 +7,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>DAYRO Academy — Powered by DevPath</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=10" />
-  <link rel="shortcut icon" href="/favicon.svg?v=10" />
-  <link rel="apple-touch-icon" href="/favicon.svg?v=10" />
-  <link rel="stylesheet" href="/css/styles.css?v=10" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=11" />
+  <link rel="shortcut icon" href="/favicon.svg?v=11" />
+  <link rel="apple-touch-icon" href="/favicon.svg?v=11" />
+  <link rel="stylesheet" href="/css/styles.css?v=11" />
 </head>
 <body>
   <!-- AUTH SCREEN -->
@@ -28,51 +28,55 @@
         <div class="theme-control" data-theme-switcher aria-label="Choose theme"></div>
       </div>
 
-      <p class="auth-subtitle muted">Software engineering curriculum &amp; verified competency platform, powered by <strong>DevPath</strong>.</p>
+      <p class="auth-subtitle muted">Passwordless sign-in for <strong>DAYRO Academy</strong> &middot; Powered by <strong>DevPath</strong>.</p>
 
-      <div class="auth-tabs" id="auth-tabs" role="tablist">
-        <button class="auth-tab active" data-auth-tab="login" type="button" role="tab">Sign In</button>
-        <button class="auth-tab" data-auth-tab="register" type="button" role="tab">Create Account</button>
+      <!-- Step 1: Enter Email -->
+      <div id="magic-request-panel">
+        <form id="magic-link-form" class="form-stack">
+          <label>
+            <span>Email Address</span>
+            <input type="email" id="magic-email-input" name="email" required autocomplete="email" placeholder="you@example.com" />
+          </label>
+          <div class="welcome-note">
+            Enter your email to receive a one-click confirmation link. Existing accounts sign straight in; new emails automatically set up the <strong>6-Stage C# &amp; .NET</strong> roadmap.
+          </div>
+          <div id="magic-error" class="alert alert-danger hidden"></div>
+          <button type="submit" id="magic-submit-btn" class="btn btn-primary btn-lg btn-full">Send Sign-In Link &rarr;</button>
+        </form>
       </div>
 
-      <form id="login-form" class="form-stack">
-        <label>
-          <span>Email or Username</span>
-          <input type="text" name="emailOrUsername" required autocomplete="username" placeholder="you@example.com" />
-        </label>
-        <label>
-          <span>Password</span>
-          <input type="password" name="password" required autocomplete="current-password" placeholder="Enter your password" />
-        </label>
-        <div id="login-error" class="alert alert-danger hidden"></div>
-        <button type="submit" class="btn btn-primary btn-lg btn-full">Sign In</button>
-      </form>
+      <!-- Step 2: Check Your Mailbox -->
+      <div id="magic-sent-panel" class="hidden">
+        <div class="magic-sent-box">
+          <div style="margin-bottom:0.6rem"><span class="status-dot success">Confirmation link sent</span></div>
+          <h2 style="margin-bottom:0.35rem">Check your mailbox</h2>
+          <p class="small muted" style="margin-bottom:0.75rem">
+            We sent a single-use sign-in link to <strong id="magic-sent-email" style="color:var(--text)"></strong>. Open the email and click <strong>Confirm &amp; Sign In</strong> to continue.
+          </p>
+          <p class="xs muted" style="margin:0">Link expires in <span id="magic-expiry-mins">15</span> minutes. Check your spam or promotions folder if it doesn't arrive shortly.</p>
+        </div>
 
-      <form id="register-form" class="form-stack hidden">
-        <label>
-          <span>Full Name</span>
-          <input type="text" name="displayName" placeholder="e.g., Alex Mercer" />
-        </label>
-        <div class="form-row">
-          <label>
-            <span>Username</span>
-            <input type="text" name="username" required minlength="3" autocomplete="username" placeholder="alexdev" />
-          </label>
-          <label>
-            <span>Email</span>
-            <input type="email" name="email" required autocomplete="email" placeholder="alex@example.com" />
-          </label>
+        <div id="magic-dev-preview" class="alert alert-info hidden" style="margin-top:0.85rem">
+          <div class="xs mono muted" style="margin-bottom:4px">LOCAL DEV MODE (NO EMAIL API KEY)</div>
+          <a id="magic-dev-link" href="#" class="small" style="word-break:break-all">Click here to verify locally &rarr;</a>
         </div>
-        <label>
-          <span>Password (min 8 characters)</span>
-          <input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="Create a strong password" />
-        </label>
-        <div class="welcome-note">
-          Includes the complete <strong>6-Stage C# &amp; .NET Backend Engineering</strong> track and a 25-question Placement Diagnostic.
+
+        <div id="magic-resend-error" class="alert alert-danger hidden" style="margin-top:0.85rem"></div>
+
+        <div style="display:flex;gap:0.55rem;margin-top:1rem;flex-wrap:wrap">
+          <button type="button" id="magic-resend-btn" class="btn btn-secondary" style="flex:1">Resend Link</button>
+          <button type="button" id="magic-change-email-btn" class="btn btn-ghost">Use different email</button>
         </div>
-        <div id="register-error" class="alert alert-danger hidden"></div>
-        <button type="submit" class="btn btn-primary btn-lg btn-full">Create Account</button>
-      </form>
+      </div>
+
+      <!-- Step 3: Verifying Link from Mailbox -->
+      <div id="magic-verify-panel" class="hidden">
+        <div class="magic-sent-box" style="text-align:center;padding:1.5rem 1rem">
+          <div style="margin-bottom:0.55rem"><span class="status-dot accent">Verifying</span></div>
+          <h2 style="margin-bottom:0.3rem">Confirming your email link...</h2>
+          <p class="small muted" style="margin:0">Signing you into your DAYRO Academy workspace.</p>
+        </div>
+      </div>
 
       <div class="auth-footer muted xs">DAYRO Ecosystem &middot; DAYRO Academy, powered by DevPath</div>
     </div>
@@ -229,6 +233,6 @@
   <!-- Toast Stack -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script type="module" src="/js/app.js?v=10"></script>
+  <script type="module" src="/js/app.js?v=11"></script>
 </body>
 </html>

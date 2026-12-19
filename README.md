@@ -63,6 +63,19 @@ DAYRO Academy ships with a multi-stage [Dockerfile](Dockerfile) and [render.yaml
    - `AUTO_MIGRATE=true` (automatically applies EF Core migrations on startup)
    - `JWT_SIGNING_KEY` (32+ random characters)
    - `DATABASE_URL` (standard `postgresql://...` URI from Render Postgres or Neon — automatically normalized by `ConnectionStringHelper`)
+   - **Passwordless Email Verification (Required in Production)** — choose either **Brevo** (recommended if you don't own a custom domain yet; free 300 emails/day with a verified Gmail sender) or **Resend**:
+     - Option A (**Brevo**):
+       - `EMAIL_PROVIDER=Brevo`
+       - `BREVO_API_KEY=<your-brevo-api-key>`
+       - `EMAIL_FROM=<your-verified-sender-email>`
+       - `EMAIL_FROM_NAME=DAYRO Academy`
+       - `APP_BASE_URL=https://devpath-3ycf.onrender.com`
+     - Option B (**Resend**):
+       - `EMAIL_PROVIDER=Resend`
+       - `RESEND_API_KEY=<your-resend-api-key>`
+       - `EMAIL_FROM=<your-verified-domain-sender>`
+       - `EMAIL_FROM_NAME=DAYRO Academy`
+       - `APP_BASE_URL=https://devpath-3ycf.onrender.com`
 4. **Upgrading an existing Render / Neon deployment (Zero-Data-Loss Migration & Content Sync)**:
    - Schema update: Migration `20261210100225_AddTopicTierAndDiagnosticPlacement` is strictly **additive** — it adds `Topics.Tier` (defaulting existing rows to `1 = Essential`) and `Assessments.IsDiagnosticPlacement` (defaulting to `false`). With `AUTO_MIGRATE=true`, Render applies it automatically on startup without touching existing user accounts or progress.
    - Content sync: After redeploying, existing users can sign in, open **Settings**, and click **Sync New Starter Lessons**. This safely adds the redesigned **6-Stage Mastery Path** (40 fully authored modules + Placement Diagnostic) *alongside* any existing courses and paths, and fills empty seeded modules without modifying or deleting existing progress, custom lessons, or completed assessments.
