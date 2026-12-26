@@ -1,10 +1,10 @@
-import { api } from './api.js?v=11';
-import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=11';
-import { renderHome, renderProgressHub } from './views/dashboard.js?v=11';
-import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=11';
-import { renderPracticeHub } from './views/assessments.js?v=11';
-import { renderSettings } from './views/productivity.js?v=11';
-import { startAuthCanvas, stopAuthCanvas, setAuthCanvasTheme } from './auth-bg.js?v=11';
+import { api } from './api.js?v=12';
+import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=12';
+import { renderHome, renderProgressHub } from './views/dashboard.js?v=12';
+import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=12';
+import { renderPracticeHub } from './views/assessments.js?v=12';
+import { renderSettings } from './views/productivity.js?v=12';
+import { startAuthCanvas, stopAuthCanvas, setAuthCanvasTheme } from './auth-bg.js?v=12';
 
 const state = {
   user: null,
@@ -437,7 +437,7 @@ async function verifyMagicTokenFromUrl(rawToken) {
     toast(
       res.isNewAccount
         ? 'Email confirmed! Your 6-Stage C# & .NET learning roadmap is ready.'
-        : 'Email confirmed. Welcome back to DAYRO Academy.',
+        : 'Email confirmed. Welcome back.',
       'success'
     );
     await loadActiveSession();

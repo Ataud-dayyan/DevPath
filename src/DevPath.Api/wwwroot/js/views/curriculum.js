@@ -1,5 +1,5 @@
-import { api } from '../api.js?v=11';
-import { esc, humanizeLabel, safeUrl, renderMarkdown, renderCodeBlock, renderDiagram, bindCopyButtons, stageBadge, tierBadge, statusDot, renderSegmentedTabs, toast, openModal, closeModal } from '../utils.js?v=11';
+import { api } from '../api.js?v=12';
+import { esc, humanizeLabel, safeUrl, renderMarkdown, renderCodeBlock, renderDiagram, bindCopyButtons, stageBadge, tierBadge, statusDot, renderSegmentedTabs, toast, openModal, closeModal } from '../utils.js?v=12';
 
 // ================== CATALOG HUB (LEARNING PATHS + ALL COURSES) ==================
 export async function renderCatalogHub(container, navigate, params = {}) {
@@ -10,7 +10,7 @@ export async function renderCatalogHub(container, navigate, params = {}) {
       <div class="hub-header">
         <div>
           <h1>Course Catalog</h1>
-          <p>Curated DAYRO Academy learning paths and structured stage-by-stage courses.</p>
+          <p>Curated learning paths and structured stage-by-stage courses.</p>
         </div>
         ${renderSegmentedTabs([
           { id: 'paths', label: 'Learning Paths' },
@@ -206,7 +206,7 @@ async function renderCoursesBody(container, navigate) {
 export async function renderLearnClassroom(container, navigate, params = {}) {
   const courses = await api.get('/courses?includeArchived=false');
   if (courses.length === 0) {
-    container.innerHTML = '<div class="empty-state"><h3>No Courses Loaded</h3><p>Open Settings to sync the official DAYRO Academy curriculum.</p></div>';
+    container.innerHTML = '<div class="empty-state"><h3>No Courses Loaded</h3><p>Open Settings to sync the official curriculum.</p></div>';
     return;
   }
 

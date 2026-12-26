@@ -126,7 +126,7 @@ public sealed class EmailDeliveryService(
         $"""
         DAYRO Academy — Sign In
 
-        Click the link below to confirm your email and sign in to DAYRO Academy (powered by DevPath):
+        Click the link below to confirm your email and sign in to DAYRO Academy:
 
         {magicLinkUrl}
 
@@ -144,7 +144,6 @@ public sealed class EmailDeliveryService(
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e0d8;border-radius:8px;">
             <tr>
               <td style="padding:28px 32px;">
-                <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#62605b;margin-bottom:6px;">DAYRO ECOSYSTEM</div>
                 <h1 style="margin:0 0 12px;font-size:20px;font-weight:600;letter-spacing:-0.02em;color:#141413;">Confirm your sign-in to DAYRO Academy</h1>
                 <p style="margin:0 0 22px;font-size:14.5px;line-height:1.6;color:#4a4945;">
                   Click the button below to verify your email address and open your learning workspace. No password needed.
@@ -158,7 +157,7 @@ public sealed class EmailDeliveryService(
                 <p style="margin:0 0 20px;font-size:12px;word-break:break-all;color:#1d4ed8;">{safeUrl}</p>
                 <hr style="border:none;border-top:1px solid #e7e5de;margin:20px 0 14px;" />
                 <p style="margin:0;font-size:11.5px;color:#8a877f;">
-                  DAYRO Academy &middot; Powered by DevPath. If you didn't request this email, you can safely ignore it.
+                  If you didn't request this email, you can safely ignore it.
                 </p>
               </td>
             </tr>

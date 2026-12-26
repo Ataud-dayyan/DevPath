@@ -1,5 +1,5 @@
-import { api } from '../api.js?v=11';
-import { THEMES, normalizeThemeId, esc, safeUrl, renderMarkdown, stageBadge, statusDot, formatDate, formatDateTime, toast, openModal, closeModal, confirmDialog } from '../utils.js?v=11';
+import { api } from '../api.js?v=12';
+import { THEMES, normalizeThemeId, esc, safeUrl, renderMarkdown, stageBadge, statusDot, formatDate, formatDateTime, toast, openModal, closeModal, confirmDialog } from '../utils.js?v=12';
 
 // ================== DEBUGGING JOURNAL ==================
 export async function renderDebugging(container) {
@@ -601,7 +601,7 @@ export async function renderSettings(container, onProfileUpdated) {
 
       <section class="card">
         <div class="card-header"><h3>Official Curriculum &amp; Question Bank</h3></div>
-        <p class="small muted">DAYRO Academy tracks and question banks are curated and shipped directly with platform updates. Run a sync after any deployment to pull newly authored lessons, expanded topic quizzes, and updated Placement Diagnostic items into your account.</p>
+        <p class="small muted">Curated tracks and question banks ship directly with platform updates. Run a sync after any deployment to pull newly authored lessons, expanded topic quizzes, and updated Placement Diagnostic items into your account.</p>
         <div class="lesson-callout" style="margin:1rem 0">
           <div class="xs mono muted" style="margin-bottom:0.3rem">SAFE ADDITIVE SYNC</div>
           <p class="small muted" style="margin:0">Syncing never deletes or overwrites your existing progress, completed lessons, teach-back notes, or quiz attempt history.</p>
