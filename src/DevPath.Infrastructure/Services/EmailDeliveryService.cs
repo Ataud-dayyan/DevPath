@@ -91,8 +91,13 @@ public sealed class EmailDeliveryService(
         {
             var body = await res.Content.ReadAsStringAsync(ct);
             logger.LogError("Brevo email delivery failed ({Status}): {Body}", (int)res.StatusCode, body);
+            var isIpBlocked = body.Contains("unrecognised IP", StringComparison.OrdinalIgnoreCase) ||
+                              body.Contains("unrecognized IP", StringComparison.OrdinalIgnoreCase) ||
+                              body.Contains("authorized_ips", StringComparison.OrdinalIgnoreCase);
             throw new EmailDeliveryException(
-                "Could not deliver the sign-in email right now. Please try again in a moment.",
+                isIpBlocked
+                    ? "Email provider blocked this server IP. Disable IP blocking in Brevo (Security -> Authorized IPs) and try again."
+                    : "Could not deliver the sign-in email right now. Please try again in a moment.",
                 (int)HttpStatusCode.BadGateway);
         }
     }

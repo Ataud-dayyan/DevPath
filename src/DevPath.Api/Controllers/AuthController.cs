@@ -78,19 +78,22 @@ public class AuthController(
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
         if (ip is not null && ip.Length > 64) ip = ip[..64];
 
-        db.EmailLoginTokens.Add(new EmailLoginToken
+        var tokenEntity = new EmailLoginToken
         {
             Email = email,
             TokenHash = tokenHash,
             ExpiresAtUtc = now.AddMinutes(expiryMinutes),
             RequestedIp = ip
-        });
-        await db.SaveChangesAsync(ct);
+        };
 
         var baseUrl = ResolvePublicBaseUrl();
         var magicLinkUrl = $"{baseUrl}/?magic_token={Uri.EscapeDataString(rawToken)}";
 
+        // Send the email first so failed deliveries never trigger false 429 cooldowns
         await emailSender.SendMagicLinkEmailAsync(email, magicLinkUrl, expiryMinutes, ct);
+
+        db.EmailLoginTokens.Add(tokenEntity);
+        await db.SaveChangesAsync(ct);
 
         // Only expose a direct dev preview link when running locally in Development with no live email API key
         string? devPreview = env.IsDevelopment() && !emailSender.IsLiveProviderConfigured
