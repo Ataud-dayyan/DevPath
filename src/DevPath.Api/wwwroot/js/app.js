@@ -1,10 +1,10 @@
-import { api } from './api.js?v=13';
-import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=13';
-import { renderHome, renderProgressHub } from './views/dashboard.js?v=13';
-import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=13';
-import { renderPracticeHub } from './views/assessments.js?v=13';
-import { renderSettings } from './views/productivity.js?v=13';
-import { startAuthCanvas, stopAuthCanvas, setAuthCanvasTheme } from './auth-bg.js?v=13';
+import { api } from './api.js?v=14';
+import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=14';
+import { renderHome, renderProgressHub } from './views/dashboard.js?v=14';
+import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=14';
+import { renderPracticeHub } from './views/assessments.js?v=14';
+import { renderSettings } from './views/productivity.js?v=14';
+import { startAuthCanvas, stopAuthCanvas, setAuthCanvasTheme } from './auth-bg.js?v=14';
 
 const state = {
   user: null,
@@ -389,9 +389,8 @@ async function openFocusTimerModal() {
 async function sendMagicLink(email, errorElementId, buttonEl) {
   const errEl = document.getElementById(errorElementId);
   if (errEl) errEl.classList.add('hidden');
-  const prevText = buttonEl ? buttonEl.textContent : '';
+  const prevHtml = buttonEl ? buttonEl.innerHTML : '';
   if (buttonEl) {
-    buttonEl.disabled = true;
     buttonEl.textContent = 'Sending link...';
   }
   try {
@@ -418,8 +417,7 @@ async function sendMagicLink(email, errorElementId, buttonEl) {
       errEl.classList.remove('hidden');
     }
     if (buttonEl) {
-      buttonEl.disabled = false;
-      buttonEl.textContent = prevText;
+      buttonEl.innerHTML = prevHtml;
     }
     return false;
   }
@@ -466,7 +464,10 @@ function wireShellEvents() {
   document.getElementById('login-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const errEl = document.getElementById('login-error');
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const prevText = submitBtn?.textContent || 'Sign In';
     errEl.classList.add('hidden');
+    if (submitBtn) submitBtn.textContent = 'Signing in...';
     const fd = new FormData(e.target);
     try {
       const res = await api.post('/auth/login', {
@@ -481,13 +482,18 @@ function wireShellEvents() {
     } catch (err) {
       errEl.textContent = err.message;
       errEl.classList.remove('hidden');
+    } finally {
+      if (submitBtn) submitBtn.textContent = prevText;
     }
   });
 
   document.getElementById('register-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const errEl = document.getElementById('register-error');
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const prevText = submitBtn?.textContent || 'Create Account';
     errEl.classList.add('hidden');
+    if (submitBtn) submitBtn.textContent = 'Creating account...';
     const fd = new FormData(e.target);
     try {
       const res = await api.post('/auth/register', {
@@ -505,6 +511,8 @@ function wireShellEvents() {
     } catch (err) {
       errEl.textContent = err.message;
       errEl.classList.remove('hidden');
+    } finally {
+      if (submitBtn) submitBtn.textContent = prevText;
     }
   });
 
