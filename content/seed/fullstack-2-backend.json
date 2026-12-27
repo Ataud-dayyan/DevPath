@@ -1,0 +1,744 @@
+{
+  "topics": [
+    {
+      "key": "fs-be-01-t01",
+      "moduleKey": "fs-be-01",
+      "title": "What a Backend Server Really Does (Waiter & Kitchen)",
+      "description": "A zero-jargon introduction to backend engineering: understand why apps need a server, how requests travel over the web, and what JSON does.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 25,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain the roles of Frontend (Client), Backend (Server), and Database using a plain-English analogy",
+        "Explain why prices, permissions, and secrets must live on the backend—never only in browser code",
+        "Read a clean JSON payload exchanged between frontend and backend"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Backend Basics\n- **Frontend (Browser)** = Dining room (what the user sees & clicks).\n- **API / HTTP** = Waiter carrying requests and JSON plates back and forth.\n- **Backend (Server)** = Kitchen (checks rules, verifies identity, prepares data).\n- **Database** = Pantry/Fridge (stores records permanently).",
+      "lessons": [
+        {
+          "title": "The Restaurant Analogy for Every Fullstack App",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Visualize how browsers, APIs, servers, and databases cooperate in every modern web app.",
+          "estimatedMinutes": 20,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Can't the Browser Just Do Everything?",
+              "contentMarkdown": "Imagine walking into a restaurant:\n- You sit in the **dining room** (**Frontend**) and pick an item from the menu.\n- You don't walk into the kitchen and cook your own food—and you definitely don't decide your own bill! Instead, a **waiter** (**HTTP Request**) carries your order to the **kitchen** (**Backend Server**).\n- The kitchen checks if the ingredients exist in the **pantry** (**Database**), verifies you are allowed to order, cooks the dish, and sends back a neat **plate** (**JSON Response**).\n\nEvery fullstack app works the exact same way! Because anyone can inspect and edit JavaScript running inside their own browser, the **Backend** is the single source of truth that checks logins, calculates prices, protects private data, and talks to the database."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Animated Cartoon: Waiter & Kitchen Fullstack Flow",
+              "diagramMermaid": "visual:client-server-kitchen"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "What a JSON Response Looks Like",
+              "codeLanguage": "json",
+              "codeSnippet": "{\n  \"orderId\": 402,\n  \"customer\": \"Maya\",\n  \"items\": [\"Espresso\", \"Croissant\"],\n  \"totalUsd\": 8.50,\n  \"status\": \"Confirmed\"\n}",
+              "expectedOutput": "Clean key-value data that JavaScript, Python, C#, iOS, and Android can all read effortlessly."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Putting API keys or DB passwords in frontend JS**: Everything sent to the browser is public! Secrets belong strictly on the backend server.\n2. **Trusting a price sent from the browser**: Always look up the real item price on the backend database before charging a user.\n3. **Thinking Backend = only one language**: Backends can be written in C#, Node.js, Python, Go, Java, or Rust—they all speak the same HTTP + JSON!"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Where Do Business Rules Belong?",
+              "interactivePayload": {
+                "prompt": "In an online store, where should the final order total be calculated before charging the customer?",
+                "options": [
+                  "Only in browser JavaScript so it feels fast",
+                  "On the backend server using prices stored in the database",
+                  "Inside a CSS file",
+                  "In the browser URL query string"
+                ],
+                "correctIndex": 1,
+                "hint": "Remember: a user can open DevTools and change any number in their own browser.",
+                "explanation": "The frontend can display an estimated total for convenience, but the backend must always compute the authoritative total from database prices."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "How the Web Works — MDN",
+          "provider": "MDN",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works",
+          "resourceType": "Documentation",
+          "recommendationReason": "Simple visual breakdown of clients, servers, DNS, and HTTP.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Design a JSON Payload for a Book Store API",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Write a valid JSON object representing a book (`id`, `title`, `author`, `price`, `inStock`, and a `tags` array). Check that all keys use double quotes and there is no trailing comma.",
+          "starterCode": "{\n  \"id\": 1,\n  \"title\": \"...\"\n}",
+          "codeLanguage": "json",
+          "acceptanceCriteria": [
+            "Valid JSON syntax with double-quoted keys",
+            "Uses appropriate types (number, boolean, string, array)"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: What a Backend Server Does",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why should secret API keys (like a payment or email key) NEVER be placed in frontend JavaScript?",
+            "options": [
+              { "label": "Anyone visiting the site can view all frontend JavaScript in DevTools and steal the key", "isCorrect": true },
+              { "label": "JavaScript does not support text strings", "isCorrect": false },
+              { "label": "Browsers delete variables named key", "isCorrect": false },
+              { "label": "CSS overrides API keys", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Anything shipped to the browser is public. Secret credentials must stay on the backend server."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What data format is most commonly used to exchange structured data between modern frontends and backends?",
+            "options": [
+              { "label": "JSON", "isCorrect": true },
+              { "label": "MP3", "isCorrect": false },
+              { "label": "BMP", "isCorrect": false },
+              { "label": "ZIP", "isCorrect": false }
+            ],
+            "explanationMarkdown": "JSON (JavaScript Object Notation) is lightweight, human-readable, and supported by every programming language."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "A React frontend can only talk to a Node.js backend.",
+            "options": [
+              { "label": "True", "isCorrect": false },
+              { "label": "False", "isCorrect": true }
+            ],
+            "explanationMarkdown": "Because frontends and backends communicate over standard HTTP + JSON, a React frontend works seamlessly with C#, Python, Go, Java, or Node.js backends."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "In the restaurant analogy, which part acts like the **Database**?",
+            "options": [
+              { "label": "The pantry/storage room that holds ingredients permanently", "isCorrect": true },
+              { "label": "The menu card on the table", "isCorrect": false },
+              { "label": "The front door", "isCorrect": false },
+              { "label": "The background music", "isCorrect": false }
+            ],
+            "explanationMarkdown": "The database persists records safely even if the backend server restarts."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which of these is a valid JSON rule?",
+            "options": [
+              { "label": "Property names must be wrapped in double quotes (\"name\")", "isCorrect": true },
+              { "label": "Single quotes ('name') are preferred", "isCorrect": false },
+              { "label": "Comments with // are allowed everywhere", "isCorrect": false },
+              { "label": "Trailing commas after the last item are required", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Strict JSON requires double quotes for keys/strings and disallows trailing commas and comments."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-be-02-t01",
+      "moduleKey": "fs-be-02",
+      "title": "Backend Languages Compared: Node.js, Python & C#",
+      "description": "See the exact same tiny API written in Node.js (Express), Python (FastAPI), and C# (ASP.NET Core) so you understand what each ecosystem is great at.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Recognize that Express (Node.js), FastAPI (Python), and ASP.NET Core (C#) follow the same core route -> handler -> JSON pattern",
+        "Understand the practical strengths of each backend ecosystem so you can pick the right tool for a project",
+        "Feel confident reading basic API code across multiple languages"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Top 3 Fullstack Backends\n- **Node.js (Express / NestJS)**: Same language (JS/TS) across frontend & backend; huge npm ecosystem; great for rapid prototypes and real-time apps.\n- **Python (FastAPI / Django)**: Super readable syntax; king of AI/ML & data science backends.\n- **C# (ASP.NET Core)**: Blazing fast, strongly typed, built-in DI/EF Core/auth; great for scalable business & enterprise APIs.",
+      "lessons": [
+        {
+          "title": "Same Concept, Three Popular Languages",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Side-by-side comparison showing why learning concepts matters more than memorizing one framework.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Don't Panic About Picking the 'Wrong' Language",
+              "contentMarkdown": "Beginners often spend months stressed about choosing between **Node.js**, **Python**, and **C#**. Here is the liberating truth: **all three solve the exact same backend problems using the exact same ideas** (routes, controllers/handlers, JSON, databases, auth).\n\n- **Node.js (JavaScript/TypeScript)**: Lets you use one language for both browser and server. Very popular at startups.\n- **Python (FastAPI / Django)**: Famous for clean, English-like code and unmatched AI/data libraries.\n- **C# (ASP.NET Core)**: Fast, strictly typed (catches typos *before* you deploy!), and comes with batteries included—just like DAYRO Academy itself!\n\nLook at the exact same `GET /api/hello` endpoint in all three below—spot how similar they are!"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "1. Node.js (Express)",
+              "codeLanguage": "javascript",
+              "codeSnippet": "import express from 'express';\nconst app = express();\n\napp.get('/api/hello', (req, res) => {\n  res.json({ message: 'Hello from Node.js!' });\n});\n\napp.listen(3000);",
+              "expectedOutput": "GET /api/hello -> { \"message\": \"Hello from Node.js!\" }"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "2. Python (FastAPI)",
+              "codeLanguage": "python",
+              "codeSnippet": "from fastapi import FastAPI\napp = FastAPI()\n\n@app.get('/api/hello')\ndef say_hello():\n    return {'message': 'Hello from Python FastAPI!'}",
+              "expectedOutput": "GET /api/hello -> { \"message\": \"Hello from Python FastAPI!\" }"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "3. C# (ASP.NET Core)",
+              "codeLanguage": "csharp",
+              "codeSnippet": "var builder = WebApplication.CreateBuilder(args);\nvar app = builder.Build();\n\napp.MapGet(\"/api/hello\", () => new { message = \"Hello from ASP.NET Core!\" });\n\napp.Run();",
+              "expectedOutput": "GET /api/hello -> { \"message\": \"Hello from ASP.NET Core!\" }"
+            },
+            {
+              "sectionType": "Walkthrough",
+              "title": "Spot the Universal Pattern",
+              "contentMarkdown": "In ALL three languages, you only did 3 simple things:\n1. Create the web app (`express()`, `FastAPI()`, `WebApplication.CreateBuilder()`).\n2. Register a route (`GET /api/hello`) linked to a function.\n3. Return an object that the framework automatically converts to JSON!\n\nOnce you truly understand one backend stack, picking up a second one takes days instead of months."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Choosing a Backend Stack",
+              "interactivePayload": {
+                "prompt": "A team is building a web backend that heavily integrates Python machine-learning models. Which backend stack fits most naturally?",
+                "options": [
+                  "CSS Grid",
+                  "Python (FastAPI or Django)",
+                  "HTML5 Canvas",
+                  "Only browser localStorage"
+                ],
+                "correctIndex": 1,
+                "hint": "Which language ecosystem is the standard home for AI and data-science libraries?",
+                "explanation": "Python (FastAPI/Django) integrates directly with Python's ML/data ecosystem, while Node.js excels at JS fullstack teams and ASP.NET Core excels at high-throughput typed APIs."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "FastAPI Official Tutorial",
+          "provider": "FastAPI",
+          "url": "https://fastapi.tiangolo.com/tutorial/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Friendly, example-driven guide if you want to try a tiny Python API.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Add a /api/status Route in Your Preferred Language",
+          "category": "ModifyExisting",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Pick Node.js, Python, or C# and write a second `GET /api/status` endpoint that returns `{ \"app\": \"MyApp\", \"ok\": true }`.",
+          "starterCode": "// Write GET /api/status in Node.js, Python, or C#",
+          "codeLanguage": "javascript",
+          "acceptanceCriteria": [
+            "Maps HTTP GET to /api/status",
+            "Returns a JSON object with app and ok fields"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Backend Languages Compared",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is a major advantage of **Node.js** for fullstack beginners?",
+            "options": [
+              { "label": "You can use JavaScript/TypeScript on both the frontend and backend", "isCorrect": true },
+              { "label": "It doesn't need HTTP", "isCorrect": false },
+              { "label": "It replaces databases completely", "isCorrect": false },
+              { "label": "It only runs on macOS", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Sharing JavaScript/TypeScript across client and server lowers context-switching for fullstack developers."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is a key strength of **C# / ASP.NET Core**?",
+            "options": [
+              { "label": "High performance, strong compile-time type safety, and built-in enterprise tooling", "isCorrect": true },
+              { "label": "It runs inside HTML <style> tags", "isCorrect": false },
+              { "label": "It requires no compilation", "isCorrect": false },
+              { "label": "It only works with SQLite", "isCorrect": false }
+            ],
+            "explanationMarkdown": "ASP.NET Core combines strong static typing, top benchmark speed, and built-in DI, auth, and EF Core."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Express (Node.js), FastAPI (Python), and ASP.NET Core (C#) all follow the same core idea of mapping HTTP routes to handler functions that return JSON.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "HTTP routing and JSON responses are universal across all modern web frameworks."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which popular Python framework is known for fast, modern JSON APIs with automatic OpenAPI docs?",
+            "options": [
+              { "label": "FastAPI", "isCorrect": true },
+              { "label": "Bootstrap", "isCorrect": false },
+              { "label": "Tailwind", "isCorrect": false },
+              { "label": "Redux", "isCorrect": false }
+            ],
+            "explanationMarkdown": "FastAPI is a widely loved Python framework built specifically for modern APIs."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "When switching from one backend language to another, what transfers immediately?",
+            "options": [
+              { "label": "HTTP methods, status codes, REST design, SQL modeling, and authentication principles", "isCorrect": true },
+              { "label": "Nothing — you have to relearn how the internet works", "isCorrect": false },
+              { "label": "Only keyboard shortcuts", "isCorrect": false },
+              { "label": "Only CSS colors", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Core backend fundamentals are language-agnostic."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-be-03-t01",
+      "moduleKey": "fs-be-03",
+      "title": "REST APIs, HTTP Methods & Everyday Status Codes",
+      "description": "Master the 4 HTTP verbs (GET, POST, PUT, DELETE) and the 6 status codes you'll see every single day—with an interactive HTTP Request Simulator.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Match GET, POST, PUT/PATCH, and DELETE to everyday Create/Read/Update/Delete actions",
+        "Recognize the 6 most important HTTP status codes (200, 201, 400, 401, 404, 500)",
+        "Test requests interactively and read clean REST endpoint designs"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Everyday REST\n- `GET` = Read (never changes data) | `POST` = Create | `PUT/PATCH` = Update | `DELETE` = Remove.\n- **2xx** = Success (`200 OK`, `201 Created`).\n- **4xx** = Client mistake (`400 Bad Request`, `401 Unauthorized`, `404 Not Found`).\n- **5xx** = Server bug/failure (`500 Internal Server Error`, `502 Bad Gateway`).",
+      "lessons": [
+        {
+          "title": "Speaking Fluent HTTP Without Memorizing 60 Codes",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Practical guide to REST endpoints and an interactive simulator to test live HTTP methods and responses.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Only 4 Verbs & 6 Status Codes Cover 95% of Real Work",
+              "contentMarkdown": "HTTP has dozens of official status codes, but you do NOT need to memorize a phonebook! Start with the **4 everyday verbs**:\n- **`GET /tasks`** — Read data (safe; shouldn't modify anything).\n- **`POST /tasks`** — Create something new (sends a JSON body).\n- **`PUT /tasks/5`** or **`PATCH /tasks/5`** — Update item #5.\n- **`DELETE /tasks/5`** — Delete item #5.\n\nAnd the **6 status codes** that tell the frontend what happened:\n- **`200 OK`** — Success!\n- **`201 Created`** — New item created.\n- **`400 Bad Request`** — User sent invalid/missing input.\n- **`401 Unauthorized`** — Not signed in (missing/expired token).\n- **`404 Not Found`** — That ID or route doesn't exist.\n- **`500 Internal Server Error`** — Something crashed on the server.\n\nPlay with the interactive **HTTP Simulator** below to fire real-looking requests and watch the animated response!"
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Interactive Simulator: Send HTTP Requests & Inspect Status Codes",
+              "diagramMermaid": "visual:http-simulator"
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Returning `200 OK` with `{ \"error\": \"Not found\" }`**: Always return the honest status code (`404`) so frontend `if (!res.ok)` and monitoring tools catch failures cleanly.\n2. **Putting verbs in URLs like `POST /createNewUser`**: Keep URLs as clean nouns (`/users`) and let the HTTP method (`POST`) be the verb.\n3. **Deleting data with a `GET` link**: Never let `GET` delete or modify records—browsers and link previewers prefetch `GET` URLs automatically!"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Picking the Right Status Code",
+              "interactivePayload": {
+                "prompt": "A user tries to view `/api/orders/999`, but order #999 does not exist in the database. Which status code should your API return?",
+                "options": [
+                  "200 OK",
+                  "201 Created",
+                  "404 Not Found",
+                  "500 Internal Server Error"
+                ],
+                "correctIndex": 2,
+                "hint": "The server didn't crash (not 500), and the user simply asked for a record that doesn't exist.",
+                "explanation": "`404 Not Found` clearly communicates that the requested resource does not exist."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "HTTP Response Status Codes — MDN",
+          "provider": "MDN",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Status",
+          "resourceType": "Reference",
+          "recommendationReason": "Clean quick lookup whenever you encounter an unfamiliar status code.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Design a Clean REST API Spec for a Notes App",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "List the 5 REST endpoints (HTTP Method + URL + Success Status Code) needed to list all notes, view one note, create a note, update a note, and delete a note.",
+          "starterCode": "GET    /api/notes      -> 200 OK\nPOST   /api/notes      -> ...\n...",
+          "codeLanguage": "http",
+          "acceptanceCriteria": [
+            "Uses plural noun /api/notes without verbs in the URL",
+            "Matches GET/POST/PUT/DELETE with accurate 200/201/204 codes"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: REST APIs & Status Codes",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which HTTP status code range indicates a **client-side issue** (like bad input, missing login, or unknown URL)?",
+            "options": [
+              { "label": "2xx", "isCorrect": false },
+              { "label": "4xx", "isCorrect": true },
+              { "label": "5xx", "isCorrect": false },
+              { "label": "1xx", "isCorrect": false }
+            ],
+            "explanationMarkdown": "4xx codes mean the client request needs fixing; 5xx codes mean the server encountered a failure."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which endpoint follows clean REST naming best practices for creating a new product?",
+            "options": [
+              { "label": "POST /api/products", "isCorrect": true },
+              { "label": "GET /api/createProductNow", "isCorrect": false },
+              { "label": "DELETE /api/addProduct", "isCorrect": false },
+              { "label": "PUT /api/getAllProducts", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Use noun paths (`/api/products`) paired with the HTTP verb (`POST` to create)."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "A request arrives at a protected endpoint with no login token. Which status code fits best?",
+            "options": [
+              { "label": "401 Unauthorized", "isCorrect": true },
+              { "label": "201 Created", "isCorrect": false },
+              { "label": "204 No Content", "isCorrect": false },
+              { "label": "301 Moved Permanently", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`401 Unauthorized` tells the client it needs to authenticate first."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "`GET` requests should only read data and should not delete or create records.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`GET` must be safe and read-only because browsers, caches, and crawlers can freely repeat `GET` calls."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does `201 Created` communicate?",
+            "options": [
+              { "label": "A new resource was successfully created on the server", "isCorrect": true },
+              { "label": "The server crashed", "isCorrect": false },
+              { "label": "The user typed the wrong password", "isCorrect": false },
+              { "label": "The resource was deleted", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`201 Created` is the standard success response for `POST` creation endpoints."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-be-04-t01",
+      "moduleKey": "fs-be-04",
+      "title": "Authentication Made Clear: Passwords, Sessions & JWTs",
+      "description": "Understand how login systems actually keep users safe: one-way password hashing, server sessions vs hotel-keycard JWTs, and passwordless email links.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain the difference between Authentication (who you are) and Authorization (what you're allowed to touch)",
+        "Understand why passwords are ALWAYS hashed (one-way) instead of stored in plain text",
+        "Compare Cookies/Sessions, JWT tokens, and Magic Email Links clearly"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Auth Essentials\n- **Authentication (AuthN)** = Proving *who* you are (login).\n- **Authorization (AuthZ)** = Checking *what* you can access (only your own data!).\n- **Password Hashing** = One-way blender (bcrypt / PBKDF2 / Argon2); you can verify a password without ever storing it in plain text.\n- **JWT** = Signed hotel keycard stamped by the server (`Authorization: Bearer <token>`).",
+      "lessons": [
+        {
+          "title": "The Hotel Keycard Model of Modern Login",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Clear, visual breakdown of how backends prove identity and protect private routes.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Check In Once, Tap Your Keycard Everywhere",
+              "contentMarkdown": "When you check into a hotel, you show your passport at the front desk **once** (**Authentication**). The clerk hands you a signed **keycard** (**JWT Token** or **Session Cookie**). Every time you walk up to Room 304, you tap your keycard—the door checks if your card is genuine and actually opens Room 304 (**Authorization**).\n\nTwo simple rules every fullstack developer must follow:\n1. **Never store raw passwords**: Run passwords through a slow, salted **one-way hash** (like PBKDF2, bcrypt, or Argon2). Even if someone stole the database, they couldn't read the original passwords!\n2. **Always check ownership**: Being logged in (`[Authorize]`) is not enough—also check `record.UserId == currentUserId` so User A can never edit User B's data."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Animated Cartoon: Keycard Login & Protected Route Check",
+              "diagramMermaid": "visual:auth-keycard"
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Auth Words in Plain English",
+              "contentMarkdown": "- **Session Cookie**: Server stores your login in memory/DB and hands your browser a random ID cookie.\n- **JWT (JSON Web Token)**: Self-contained signed badge with your User ID & expiry date. The server verifies the signature using its secret signing key.\n- **Magic Link**: Instead of a password, the server emails a short-lived, single-use link to prove you own that inbox."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Putting secrets inside a JWT payload**: A JWT is *signed* (tamper-proof), NOT encrypted! Anyone can decode its base64 middle section, so only put safe info like `userId` and `email`.\n2. **Checking login on the frontend only**: Hiding an Admin button in CSS doesn't protect the API—the backend must enforce permissions on every request."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: JWT Security",
+              "interactivePayload": {
+                "prompt": "Can someone who intercepts a standard JWT token read the `email` or `userId` inside its payload without having the server's secret key?",
+                "options": [
+                  "No — JWTs are fully encrypted by default",
+                  "Yes — standard JWT payloads are Base64Url-encoded (readable), while the signature prevents tampering",
+                  "Only if they use Python",
+                  "Only after the token expires"
+                ],
+                "correctIndex": 1,
+                "hint": "Think of a laminated ID badge: anyone can read the name on it, but nobody can forge the official hologram stamp.",
+                "explanation": "Standard JWTs are **signed** (tamper-proof), not encrypted. Never store passwords or secrets inside a JWT payload."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Introduction to JSON Web Tokens",
+          "provider": "JWT.io",
+          "url": "https://jwt.io/introduction",
+          "resourceType": "Documentation",
+          "recommendationReason": "Clean visual diagram of the 3 parts of a JWT (Header, Payload, Signature).",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Audit a Protected Endpoint for Authorization",
+          "category": "AnalyseCode",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Spot the security bug in this pseudocode: `GET /api/notes/:id -> findNoteById(id) -> return note`. What extra check is missing even if the user is logged in?",
+          "starterCode": "// Fix the query so User A cannot read User B's private note:\nconst note = db.notes.find(n => n.id === id /* && ... */);",
+          "codeLanguage": "javascript",
+          "acceptanceCriteria": [
+            "Filters by BOTH note.id AND note.userId === currentUser.id",
+            "Explains why Authentication alone does not guarantee Authorization"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Authentication & Authorization",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the difference between **Authentication** and **Authorization**?",
+            "options": [
+              { "label": "Authentication verifies who you are; Authorization verifies what you are allowed to access", "isCorrect": true },
+              { "label": "They are two names for CSS styling", "isCorrect": false },
+              { "label": "Authentication only applies to databases", "isCorrect": false },
+              { "label": "Authorization means typing your password", "isCorrect": false }
+            ],
+            "explanationMarkdown": "AuthN = identity (who you are); AuthZ = permissions (what you can do)."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "How should a backend store user passwords in a database?",
+            "options": [
+              { "label": "As a salted one-way hash using Argon2, bcrypt, or PBKDF2", "isCorrect": true },
+              { "label": "In plain text so support staff can email it back", "isCorrect": false },
+              { "label": "In Base64", "isCorrect": false },
+              { "label": "In a public GitHub file", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Salted one-way hashes protect user passwords even if the database is ever leaked."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "If a user edits the `role` inside a JWT payload from `user` to `admin`, the server will reject it because the cryptographic signature will no longer match.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Modifying any character of a JWT breaks its HMAC/RSA signature immediately."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why should a magic email sign-in token be **single-use** and **short-lived** (e.g., 15 minutes)?",
+            "options": [
+              { "label": "To minimize the risk if someone later accesses an old email or link", "isCorrect": true },
+              { "label": "Because emails stop working after 15 minutes", "isCorrect": false },
+              { "label": "To save CSS memory", "isCorrect": false },
+              { "label": "To force users to install Chrome", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Short expiry and single-use consumption prevent replay attacks on old sign-in links."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Where is a JWT Bearer token normally sent on API requests?",
+            "options": [
+              { "label": "In the `Authorization: Bearer <token>` HTTP header", "isCorrect": true },
+              { "label": "Inside the HTML `<title>` tag", "isCorrect": false },
+              { "label": "In the website favicon", "isCorrect": false },
+              { "label": "In the browser bookmark name", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Sending Bearer tokens in the `Authorization` header (or HttpOnly cookies) keeps them out of URLs and logs."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-be-05-t01",
+      "moduleKey": "fs-be-05",
+      "title": "Input Validation, CORS & Protecting Secrets (.env)",
+      "description": "Solve the 3 practical headaches every fullstack beginner hits in their first real deployment: bad input, scary red CORS errors, and keeping secrets out of GitHub.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 25,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain CORS in plain English and how to configure allowed origins safely on your backend",
+        "Validate incoming request payloads and return clean, helpful 400 error responses",
+        "Keep database URLs and API keys in environment variables (.env) and .gitignore—never in Git"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Backend Hygiene\n- **Validation**: Check required fields, lengths, and valid ranges on the server before touching the DB.\n- **CORS**: A browser safety rule that blocks Site A (`myfrontend.com`) from calling Site B (`myapi.com`) unless Site B explicitly approves Site A in its CORS headers.\n- **Secrets**: Always put `.env` in `.gitignore` and load keys from Environment Variables in production (Render/Vercel).",
+      "lessons": [
+        {
+          "title": "Demystifying CORS, Validation & .env Secrets",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Clear, calm fixes for the three most common real-world fullstack deployment issues.",
+          "estimatedMinutes": 20,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "What Is That Red CORS Error Actually Saying?",
+              "contentMarkdown": "Almost every fullstack developer hits this exact moment: your frontend runs on `localhost:3000`, your API runs on `localhost:5000`, you click a button, and Chrome screams **\"Blocked by CORS policy\"**!\n\nDon't panic—**CORS is a browser security guard**, not a broken API:\n- Imagine you're logged into your bank in Tab 1, and you visit a sketchy site in Tab 2. Without CORS, Tab 2 could silently `fetch()` your bank API using your cookies!\n- So browsers block cross-origin calls **unless the backend server explicitly replies**: *\"Yes, `https://myfrontend.com` is on my guest list (`Access-Control-Allow-Origin`).\"*\n\nAnd two more habits that save you from real disasters:\n1. **Validate every input on the backend**: Reject empty titles, negative prices, or 10MB strings with `400 Bad Request`.\n2. **Keep secrets out of Git**: Store `DATABASE_URL` and `JWT_SIGNING_KEY` in environment variables (and `.env` locally, listed in `.gitignore`). If a secret ever hits a public GitHub repo, bots scrape it within minutes!"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Safe Environment Config & .gitignore",
+              "codeLanguage": "bash",
+              "codeSnippet": "# .gitignore (NEVER commit .env!)\n.env\n.env.local\n\n# .env (local machine only)\nDATABASE_URL=postgresql://postgres:localpass@localhost:5432/myapp\nJWT_SIGNING_KEY=replace-with-32-plus-random-characters",
+              "expectedOutput": "Git ignores .env completely while your backend reads process.env / Environment.GetEnvironmentVariable cleanly."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Fixing CORS by allowing `*` WITH credentials**: Browsers forbid `Access-Control-Allow-Origin: *` when cookies/credentials are sent—list your exact frontend URL instead.\n2. **Deleting a leaked secret in a new commit and thinking it's gone**: Git keeps history! If you accidentally push a real API key, **rotate/revoke it immediately**.\n3. **Returning raw database stack traces to users**: Log full details on the server, return a clean message to the user."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Where Do You Fix a CORS Error?",
+              "interactivePayload": {
+                "prompt": "Your React app at `https://app.dayro.dev` gets a CORS error when calling your backend at `https://api.dayro.dev`. Where do you fix it?",
+                "options": [
+                  "Ask every user to install a Chrome extension",
+                  "Configure the backend API's CORS policy to allow origin `https://app.dayro.dev`",
+                  "Delete all CSS files on the frontend",
+                  "Switch from JSON to plain text"
+                ],
+                "correctIndex": 1,
+                "hint": "The browser asks the *backend server* for permission to share its response with the frontend origin.",
+                "explanation": "CORS is controlled by response headers sent from the **backend** server (`Access-Control-Allow-Origin`)."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "CORS Explained — MDN",
+          "provider": "MDN",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS",
+          "resourceType": "Documentation",
+          "recommendationReason": "Clear explanation of origins, preflight requests, and safe CORS headers.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Write a Safe .env.example & .gitignore Pair",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Create a `.env.example` (safe to commit with placeholder values) and `.gitignore` entry for a fullstack app needing `DATABASE_URL`, `JWT_SIGNING_KEY`, and `APP_BASE_URL`.",
+          "starterCode": "# .env.example\nDATABASE_URL=\nJWT_SIGNING_KEY=\nAPP_BASE_URL=",
+          "codeLanguage": "bash",
+          "acceptanceCriteria": [
+            "Contains zero real credentials in .env.example",
+            "Excludes .env in .gitignore"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Validation, CORS & Secrets",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What enforces CORS rules?",
+            "options": [
+              { "label": "The user's web browser, based on headers returned by the backend server", "isCorrect": true },
+              { "label": "PostgreSQL", "isCorrect": false },
+              { "label": "Git", "isCorrect": false },
+              { "label": "The user's Wi-Fi router", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Browsers enforce CORS to stop untrusted websites from reading private responses from another origin."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What should you do FIRST if you accidentally push a real API key to a public GitHub repository?",
+            "options": [
+              { "label": "Revoke/rotate the API key immediately with the provider", "isCorrect": true },
+              { "label": "Rename the variable", "isCorrect": false },
+              { "label": "Add a comment saying 'please ignore'", "isCorrect": false },
+              { "label": "Wait a week to see if anyone notices", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Automated bots scan public GitHub pushes in seconds—always revoke and regenerate leaked keys immediately."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Committing a `.env.example` file with empty placeholder keys is safe and helpful for teammates.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`.env.example` documents required variable names without exposing real secrets."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which HTTP status code should your backend return when required fields in a JSON request body are invalid?",
+            "options": [
+              { "label": "400 Bad Request", "isCorrect": true },
+              { "label": "200 OK", "isCorrect": false },
+              { "label": "304 Not Modified", "isCorrect": false },
+              { "label": "503 Service Unavailable", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`400 Bad Request` tells the frontend the submitted data failed validation."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why should a backend avoid sending full internal stack traces in production error responses?",
+            "options": [
+              { "label": "Stack traces can leak internal file paths, table names, or libraries to attackers", "isCorrect": true },
+              { "label": "JSON cannot hold long strings", "isCorrect": false },
+              { "label": "It breaks dark mode", "isCorrect": false },
+              { "label": "Browsers block error messages", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Log detailed stack traces privately on the server and return a clean, safe error message to clients."
+          }
+        ]
+      }
+    }
+  ]
+}

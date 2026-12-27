@@ -1,0 +1,749 @@
+{
+  "topics": [
+    {
+      "key": "fs-fe-01-t01",
+      "moduleKey": "fs-fe-01",
+      "title": "HTML & How Browsers Build the DOM Tree",
+      "description": "Learn how simple HTML tags act like the skeleton of a webpage and how your browser turns them into an interactive family tree called the DOM.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 25,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Use semantic HTML tags (<header>, <main>, <button>, <form>) instead of putting everything in <div>",
+        "Visualize how the browser converts HTML text into the live DOM tree",
+        "Know why HTML structure matters for accessibility, SEO, and JavaScript"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: HTML & DOM\n- **HTML** gives a page meaning and structure (headings, buttons, links, forms).\n- **Semantic tags** (`<nav>`, `<main>`, `<article>`, `<button>`) tell browsers and screen readers what each piece *does*.\n- The **DOM (Document Object Model)** is the live tree of objects in memory that JavaScript reads and updates.",
+      "lessons": [
+        {
+          "title": "From Plain Text Tags to a Live Page Tree",
+          "lessonType": "ConceptualExplanation",
+          "summary": "A beginner-friendly walkthrough of HTML elements, nesting, and the browser DOM.",
+          "estimatedMinutes": 20,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Think of a House: HTML Is the Frame",
+              "contentMarkdown": "Every website you have ever opened—from YouTube to Gmail—starts as three friendly pieces:\n- **HTML** is the **frame and rooms** of the house (headings, buttons, images, forms).\n- **CSS** is the **paint, spacing, and furniture** (colors, fonts, layout).\n- **JavaScript** is the **electricity and plumbing** (what happens when you click a button or load new messages).\n\nHTML uses **tags** wrapped in angle brackets like `<h1>Welcome</h1>`. Most tags have an opening tag (`<p>`) and a closing tag (`</p>`), and tags can live inside other tags—just like folders inside folders.\n\nWhen Chrome or Safari downloads your HTML file, it builds a live upside-down tree in memory called the **DOM (Document Object Model)**. Whenever JavaScript changes text or shows a notification, it is really editing a branch of that DOM tree!"
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Interactive Explorer: Click HTML Tags to Highlight the DOM",
+              "diagramMermaid": "visual:dom-tree"
+            },
+            {
+              "sectionType": "Terminology",
+              "title": "Only the Terms You Need",
+              "contentMarkdown": "- **Element**: An opening tag, its content, and closing tag together (e.g., `<button>Save</button>`).\n- **Attribute**: Extra info inside an opening tag (like `href=\"https://...\"` on a link or `type=\"email\"` on an input).\n- **Semantic HTML**: Picking the tag that matches its purpose (`<button>` for clicking, `<nav>` for navigation) instead of using plain `<div>` for everything.\n- **DOM**: The browser's live, editable tree version of your HTML."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "A Clean, Semantic Starter Page",
+              "codeLanguage": "html",
+              "codeSnippet": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\" />\n  <title>My Portfolio</title>\n</head>\n<body>\n  <header>\n    <h1>Hi, I'm Sam</h1>\n    <nav>\n      <a href=\"#projects\">Projects</a>\n      <a href=\"#contact\">Contact</a>\n    </nav>\n  </header>\n\n  <main>\n    <section id=\"projects\">\n      <h2>Featured Project</h2>\n      <p>A simple task tracker built with HTML, CSS, and JS.</p>\n      <button type=\"button\">View Demo</button>\n    </section>\n  </main>\n</body>\n</html>",
+              "expectedOutput": "Renders a clean heading, two clickable nav links, a project description, and an accessible button."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Using `<div onclick=\"...\">` instead of `<button>`**: A real `<button>` automatically works with the Enter/Space keys and screen readers for free.\n2. **Forgetting `alt` on images**: Always add `<img src=\"logo.png\" alt=\"Company logo\" />` so users know what the image is if it fails to load.\n3. **Skipping closing tags**: An unclosed `<div>` or `<section>` can make the rest of your layout shift sideways unexpectedly."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Semantic Tags",
+              "interactivePayload": {
+                "prompt": "You want a clickable control that submits or triggers an action on the current page (not navigating to another URL). Which HTML tag should you use?",
+                "options": [
+                  "<div> with a click listener",
+                  "<button>",
+                  "<span>",
+                  "<a> without an href"
+                ],
+                "correctIndex": 1,
+                "hint": "Think about which tag gives you keyboard focus, Enter/Space support, and screen-reader announcements automatically.",
+                "explanation": "Use `<button>` for actions on the page and `<a href=\"...\">` for links that navigate to another URL or section."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "HTML Basics — MDN Web Docs",
+          "provider": "MDN",
+          "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Structuring_content",
+          "resourceType": "Documentation",
+          "recommendationReason": "The clearest beginner reference for everyday HTML elements.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Build a Semantic Profile Card in HTML",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Create an `index.html` file locally with a `<header>`, `<main>`, an `<img>` with `alt` text, a short `<ul>` list of 3 skills, and a `<button>` labeled `Say Hello`. Open it directly in your browser.",
+          "starterCode": "<main>\n  <!-- Add your heading, bio paragraph, skills list, and button here -->\n</main>",
+          "codeLanguage": "html",
+          "acceptanceCriteria": [
+            "Uses semantic tags (<header>, <main>, <ul>, <button>)",
+            "Renders cleanly in a browser with valid closing tags"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: HTML & the DOM Tree",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the **DOM (Document Object Model)**?",
+            "options": [
+              { "label": "A CSS animation library", "isCorrect": false },
+              { "label": "The browser's live in-memory tree representation of your HTML page", "isCorrect": true },
+              { "label": "A database that stores user passwords", "isCorrect": false },
+              { "label": "A server hosting provider", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Browsers parse HTML into the DOM tree so CSS can style it and JavaScript can read or modify elements live."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which tag is best for navigating the user to another webpage?",
+            "options": [
+              { "label": "<a href=\"/about\">About</a>", "isCorrect": true },
+              { "label": "<button>About</button>", "isCorrect": false },
+              { "label": "<p>About</p>", "isCorrect": false },
+              { "label": "<div link=\"/about\">About</div>", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Anchor tags (`<a href=\"...\">`) are the standard semantic element for links and navigation."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Adding an `alt` attribute to an `<img>` tag helps both screen-reader users and anyone whose image fails to load.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`alt` provides a text fallback for accessibility tools and broken image URLs."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why do developers prefer `<header>`, `<nav>`, and `<main>` over using `<div>` everywhere?",
+            "options": [
+              { "label": "They make the file download 10x faster", "isCorrect": false },
+              { "label": "They describe the meaning of each section for humans, screen readers, and search engines", "isCorrect": true },
+              { "label": "Browsers refuse to render <div> tags", "isCorrect": false },
+              { "label": "They automatically add dark mode", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Semantic tags communicate page structure clearly without changing how fast browsers parse HTML."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "In `<input type=\"email\" placeholder=\"you@example.com\" />`, what are `type` and `placeholder` called?",
+            "options": [
+              { "label": "Attributes", "isCorrect": true },
+              { "label": "Closures", "isCorrect": false },
+              { "label": "Endpoints", "isCorrect": false },
+              { "label": "Select boxes", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Key-value pairs placed inside an opening HTML tag are called attributes."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-fe-02-t01",
+      "moduleKey": "fs-fe-02",
+      "title": "CSS Made Simple: Box Model, Flexbox & Mobile Layouts",
+      "description": "Stop guessing at CSS spacing and alignment. Master the 4 layers of every box, arrange items cleanly with Flexbox, and make pages look great on phones.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain the difference between padding (inside space) and margin (outside space)",
+        "Align and space elements horizontally or vertically using Flexbox",
+        "Use responsive CSS media queries so layouts stack cleanly on mobile screens"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: CSS Layout\n- Every HTML element is a box: **Content → Padding → Border → Margin**.\n- Put `box-sizing: border-box;` at the top of your stylesheet so padding doesn't break widths.\n- **Flexbox** (`display: flex; gap: 12px;`) handles 80% of alignment needs with `justify-content` and `align-items`.",
+      "lessons": [
+        {
+          "title": "The Box Model & Interactive Flexbox Lab",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Understand CSS spacing once and play with live Flexbox controls right inside the lesson.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Every Element Is a Shipping Box",
+              "contentMarkdown": "The secret to making CSS feel easy is one mental picture: **every single element on a webpage is a rectangle box** made of 4 layers:\n\n1. **Content**: The text or image inside.\n2. **Padding**: Soft bubble-wrap *inside* the box, pushing the border away from your text.\n3. **Border**: The cardboard wall around the box.\n4. **Margin**: Empty air *outside* the box, pushing neighboring boxes away.\n\n**One golden rule:** Always add `* { box-sizing: border-box; }` at the top of your CSS. Without it, a `300px` box with `20px` padding secretly balloons to `340px` and causes annoying horizontal scrollbars on phones!\n\nTo put boxes side-by-side (like a navbar or row of cards), give the parent `display: flex;`. Try the live sandbox right below to feel how `justify-content`, `align-items`, and `flex-direction` move items instantly."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Interactive Sandbox: Live Flexbox Playground",
+              "diagramMermaid": "visual:flexbox-sandbox"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Clean Responsive Card Row with Flexbox & Media Query",
+              "codeLanguage": "css",
+              "codeSnippet": "* { box-sizing: border-box; }\n\n.navbar {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  padding: 12px 20px;\n  border-bottom: 1px solid #ddd;\n}\n\n/* Stack neatly on mobile phones */\n@media (max-width: 640px) {\n  .navbar {\n    flex-direction: column;\n    align-items: flex-start;\n  }\n}",
+              "expectedOutput": "On desktop, logo sits on the left and links on the right. Below 640px wide, they stack vertically without overflowing."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Confusing padding vs margin**: If you want space *inside* a button around its label, use `padding`. If you want space *between* two buttons, use `gap` (on a flex parent) or `margin`.\n2. **Hardcoding `width: 900px`**: Fixed pixel widths overflow phones! Use `max-width: 900px; width: 100%;` instead.\n3. **Forgetting `<meta name=\"viewport\">`**: Without the viewport meta tag in HTML `<head>`, phones zoom out and shrink your text."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Inside vs Outside Space",
+              "interactivePayload": {
+                "prompt": "A button's text looks cramped right up against its border. Which CSS property adds breathing room INSIDE the button?",
+                "options": [
+                  "margin",
+                  "padding",
+                  "z-index",
+                  "float"
+                ],
+                "correctIndex": 1,
+                "hint": "Remember the shipping box: bubble-wrap inside the border vs air outside the border.",
+                "explanation": "`padding` creates space between the content (the button text) and its border; `margin` pushes other elements away outside the border."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "A Complete Guide to Flexbox — CSS-Tricks",
+          "provider": "CSS-Tricks",
+          "url": "https://css-tricks.com/snippets/css/a-guide-to-flexbox/",
+          "resourceType": "Reference",
+          "recommendationReason": "The classic visual cheat sheet developers bookmark for Flexbox properties.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Build a Mobile-Friendly Top Navigation Bar",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Style a `<header>` with a brand name on the left and 3 links on the right using `display: flex`, `justify-content: space-between`, and `gap: 16px`. Add a `@media (max-width: 600px)` rule so it stacks cleanly on narrow screens.",
+          "starterCode": ".nav {\n  display: flex;\n  /* align and space items */\n}",
+          "codeLanguage": "css",
+          "acceptanceCriteria": [
+            "Uses box-sizing: border-box and Flexbox",
+            "Zero horizontal overflow when narrowed below 400px"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: CSS Box Model & Flexbox",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the order of the CSS Box Model from **innermost to outermost**?",
+            "options": [
+              { "label": "Margin -> Border -> Padding -> Content", "isCorrect": false },
+              { "label": "Content -> Padding -> Border -> Margin", "isCorrect": true },
+              { "label": "Content -> Margin -> Border -> Padding", "isCorrect": false },
+              { "label": "Border -> Content -> Padding -> Margin", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Content sits in the center, cushioned by padding, wrapped by border, separated from neighbors by margin."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "In a horizontal Flexbox row (`flex-direction: row`), which property pushes items to the left and right edges with space between them?",
+            "options": [
+              { "label": "justify-content: space-between", "isCorrect": true },
+              { "label": "font-weight: bold", "isCorrect": false },
+              { "label": "display: block", "isCorrect": false },
+              { "label": "overflow: hidden", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`justify-content` controls spacing along the main axis (horizontal in a row)."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why is `max-width: 600px; width: 100%;` better than `width: 600px;` for a card?",
+            "options": [
+              { "label": "It shrinks smoothly on mobile screens narrower than 600px instead of overflowing", "isCorrect": true },
+              { "label": "It makes the card taller", "isCorrect": false },
+              { "label": "Browsers ignore width: 600px", "isCorrect": false },
+              { "label": "It automatically adds a border", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`max-width` caps the size on desktop while allowing the card to fit narrow phones without horizontal scrolling."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Setting `* { box-sizing: border-box; }` includes padding and border inside an element's declared width.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`border-box` prevents padding and borders from unexpectedly expanding elements past 100% width."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which CSS feature lets you apply different layout rules on mobile screens (`<= 768px`)?",
+            "options": [
+              { "label": "@media queries", "isCorrect": true },
+              { "label": "console.log()", "isCorrect": false },
+              { "label": "localStorage", "isCorrect": false },
+              { "label": "JSON.stringify()", "isCorrect": false }
+            ],
+            "explanationMarkdown": "CSS `@media (max-width: 768px)` applies responsive adjustments based on screen width."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-fe-03-t01",
+      "moduleKey": "fs-fe-03",
+      "title": "JavaScript Essentials: Events, Async & Talking to APIs",
+      "description": "Make pages come alive: react to button clicks, update text on screen, and fetch real JSON data from a backend server using async/await.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Store values with const and let and handle click/submit events cleanly",
+        "Fetch JSON data from a backend endpoint using async/await and fetch()",
+        "Handle loading and error states so users aren't left staring at a frozen button"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Everyday JavaScript\n- Use `const` by default; use `let` only when a variable needs to be reassigned.\n- Wire user actions with `element.addEventListener('click', ...)`.\n- `fetch()` talks to servers asynchronously: `const res = await fetch('/api/items'); const data = await res.json();`.\n- Always check `if (!res.ok)` because `fetch()` only throws on network failures, NOT on HTTP 404/500!",
+      "lessons": [
+        {
+          "title": "Events & Fetching Data from a Backend",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Practical JavaScript patterns you will use in almost every frontend project.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Turning Static Pages into Real Apps",
+              "contentMarkdown": "JavaScript lets your page **listen** for user actions (clicks, typing, submitting a form) and **respond** immediately.\n\nIn a fullstack app, JavaScript does two main jobs:\n1. **Update the screen (DOM)**: Show a greeting, hide a modal, disable a button while loading.\n2. **Talk to the backend (`fetch`)**: Send JSON to your API and display the response.\n\nBecause calling a server over the internet takes a moment (50ms to 2 seconds), JavaScript doesn't freeze the entire browser while waiting. Instead, `fetch()` returns a **Promise**—a receipt saying *\"I'll hand you the answer once the server replies.\"* Using `async` and `await` lets you write that waiting code cleanly from top to bottom."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Cartoon Flow: How Browser JavaScript Talks to a Backend",
+              "diagramMermaid": "visual:client-server-kitchen"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Clicking a Button to Fetch JSON Safely",
+              "codeLanguage": "javascript",
+              "codeSnippet": "const btn = document.querySelector('#load-btn');\nconst output = document.querySelector('#result');\n\nbtn.addEventListener('click', async () => {\n  btn.disabled = true;\n  output.textContent = 'Loading...';\n\n  try {\n    const res = await fetch('/api/v1/health');\n    if (!res.ok) throw new Error(`Server returned ${res.status}`);\n    const data = await res.json();\n    output.textContent = `Status: ${data.status}`;\n  } catch (err) {\n    output.textContent = `Error: ${err.message}`;\n  } finally {\n    btn.disabled = false;\n  }\n});",
+              "expectedOutput": "Disables button, shows 'Loading...', fetches JSON, displays 'Status: healthy', and always re-enables the button."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Forgetting `if (!res.ok)`**: `fetch()` does NOT throw an error on `404` or `500` responses—you must check `res.ok` yourself!\n2. **Using `innerHTML` with user-typed text**: Inserting untrusted text into `innerHTML` risks XSS attacks. Use `textContent` whenever displaying plain text.\n3. **Forgetting `e.preventDefault()` on forms**: Without it, submitting a `<form>` refreshes the whole page before your `fetch()` finishes."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: fetch() Error Handling",
+              "interactivePayload": {
+                "prompt": "Your backend API returns HTTP `404 Not Found` to a `fetch()` call. Does `fetch()` automatically jump into your `catch` block?",
+                "options": [
+                  "Yes — any 4xx or 5xx status automatically throws",
+                  "No — fetch() only rejects on network failures, so you must check `if (!res.ok)`",
+                  "Only on POST requests",
+                  "Only in Chrome"
+                ],
+                "correctIndex": 1,
+                "hint": "Remember the difference between 'the internet cable unplugged' vs 'the server answered politely with status 404'.",
+                "explanation": "`fetch()` considers any HTTP response (even 404 or 500) a completed network request. Always check `if (!res.ok)` and throw or handle it."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Using the Fetch API — MDN",
+          "provider": "MDN",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+          "resourceType": "Documentation",
+          "recommendationReason": "Practical reference for GET/POST JSON requests and error handling in browser JavaScript.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Build a Safe Click-to-Fetch Weather/Health Widget",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Write a small JS click handler that disables the button, calls `fetch('/api/v1/health')`, verifies `res.ok`, parses JSON, updates a `<p>` with `textContent`, and re-enables the button in `finally`.",
+          "starterCode": "async function checkHealth() {\n  // 1. fetch('/api/v1/health')\n  // 2. check res.ok\n  // 3. parse JSON and display status\n}",
+          "codeLanguage": "javascript",
+          "acceptanceCriteria": [
+            "Uses async/await and checks res.ok",
+            "Re-enables the button inside finally so errors don't freeze the UI"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: JavaScript Events & Fetch",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why do we call `event.preventDefault()` inside a `<form>` `submit` event listener in a JavaScript app?",
+            "options": [
+              { "label": "To stop the browser from reloading the entire page so JS can send the request with fetch()", "isCorrect": true },
+              { "label": "To clear all input fields immediately", "isCorrect": false },
+              { "label": "To encrypt the password", "isCorrect": false },
+              { "label": "To disable CSS styles", "isCorrect": false }
+            ],
+            "explanationMarkdown": "HTML forms reload the page by default; `preventDefault()` lets your JavaScript handle submission smoothly."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which property is safer for displaying user-entered text without risking HTML/script injection (XSS)?",
+            "options": [
+              { "label": "element.textContent", "isCorrect": true },
+              { "label": "element.innerHTML", "isCorrect": false },
+              { "label": "document.write()", "isCorrect": false },
+              { "label": "eval()", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`textContent` treats the string as literal text and never parses `<script>` tags."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "In JavaScript, `const` means the variable binding cannot be reassigned to a new value.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`const` prevents reassignment, making code easier to reason about."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does `await res.json()` do?",
+            "options": [
+              { "label": "Reads the HTTP response body and parses the JSON string into a JavaScript object", "isCorrect": true },
+              { "label": "Saves the response to PostgreSQL", "isCorrect": false },
+              { "label": "Converts CSS into HTML", "isCorrect": false },
+              { "label": "Restarts the backend server", "isCorrect": false }
+            ],
+            "explanationMarkdown": "HTTP responses arrive as text/bytes; `res.json()` asynchronously parses JSON into usable JS objects."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why should you re-enable a submit button inside a `finally` block?",
+            "options": [
+              { "label": "So the button becomes clickable again whether the request succeeded OR threw an error", "isCorrect": true },
+              { "label": "Because JavaScript requires finally on every function", "isCorrect": false },
+              { "label": "To make the API run faster", "isCorrect": false },
+              { "label": "To hide error messages", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`finally` always runs after `try`/`catch`, guaranteeing your UI never gets stuck disabled after a network error."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-fe-04-t01",
+      "moduleKey": "fs-fe-04",
+      "title": "Modern UI Frameworks: Components, Props & State (React)",
+      "description": "Understand why modern teams use React, Vue, or Svelte: breaking UIs into Lego-like reusable components driven cleanly by data (State & Props).",
+      "difficulty": "Beginner",
+      "tier": "Applied",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain what a UI component is and why reusable components prevent copy-paste bugs",
+        "Distinguish clearly between Props (inputs from a parent) and State (data a component owns and changes)",
+        "Trace how changing state automatically re-renders the UI without manually editing DOM nodes"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Component Mental Model\n- **UI = f(state)**: Describe *what* the screen should look like for any state, and let React update the DOM.\n- **Props** flow **down** from parent to child (read-only inputs).\n- **State** (`useState`) lives inside a component and triggers a re-render whenever updated via its setter.",
+      "lessons": [
+        {
+          "title": "Lego Bricks for the Web: Components, Props & State",
+          "lessonType": "ConceptualExplanation",
+          "summary": "A jargon-free guide to how React and modern frontend frameworks keep complex apps manageable.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Not Just Plain JavaScript Everywhere?",
+              "contentMarkdown": "Plain HTML + JS is wonderful for small and medium apps (like DAYRO Academy!). But imagine building a giant dashboard with 40 cards, live filters, chat notifications, and shopping carts. Manually hunting down 12 DOM elements every time one number changes quickly turns into spaghetti code.\n\n**Component frameworks** like **React** (and Vue / Svelte) flip the script with one clean idea:\n- Split your page into reusable **Components** (like Lego bricks: `<Navbar />`, `<CourseCard />`, `<LikeButton />`).\n- Give each brick **Props** (read-only inputs passed in by its parent, like `title=\"Learn SQL\"`).\n- Give interactive bricks **State** (memory the brick owns, like `count = 0`). When you update State, React automatically redraws only the parts of the screen that changed!\n\nTry the interactive State Visualizer below to watch State → Re-render → Updated UI in action."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Interactive Visualizer: State Change -> Auto Re-Render",
+              "diagramMermaid": "visual:react-state"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "A Beginner-Friendly React Component",
+              "codeLanguage": "javascript",
+              "codeSnippet": "import { useState } from 'react';\n\nfunction LessonCard({ title }) { // <-- 'title' is a Prop (input from parent)\n  const [completed, setCompleted] = useState(false); // <-- State (owned here)\n\n  return (\n    <div className=\"card\">\n      <h3>{title}</h3>\n      <p>Status: {completed ? 'Done!' : 'In Progress'}</p>\n      <button onClick={() => setCompleted(!completed)}>\n        {completed ? 'Undo' : 'Mark Complete'}\n      </button>\n    </div>\n  );\n}",
+              "expectedOutput": "Clicking the button flips 'completed' from false to true, and React automatically updates both the status text and button label."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Mutating state directly (`count = count + 1`)**: React won't know anything changed! Always call the setter (`setCount(count + 1)`).\n2. **Trying to edit a Prop inside a child**: Props belong to the parent—treat them as read-only inputs.\n3. **Jumping into React before learning basic JS**: Knowing `map()`, destructuring, and `fetch()` makes React 5x easier."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Props vs State",
+              "interactivePayload": {
+                "prompt": "A `<CourseCard title=\"SQL Basics\" />` receives `title` from its parent page, and tracks whether the user clicked its `Bookmark` toggle internally. Which is a Prop and which is State?",
+                "options": [
+                  "title is State; bookmarked is a Prop",
+                  "title is a Prop; bookmarked is State",
+                  "Both are Props",
+                  "Both are CSS classes"
+                ],
+                "correctIndex": 1,
+                "hint": "Inputs handed down from a parent are Props; interactive memory changed inside the component is State.",
+                "explanation": "`title` is passed down from the parent (Prop), while `bookmarked` changes over time inside the card (State)."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Quick Start — Official React Docs",
+          "provider": "React",
+          "url": "https://react.dev/learn",
+          "resourceType": "Documentation",
+          "recommendationReason": "Friendly, interactive official guide covering components, props, and state.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Design a Reusable Counter/Upvote Component",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Write a small React component `TopicVote({ topicName })` that starts at `0` votes using `useState(0)` and renders `+1` and `Reset` buttons.",
+          "starterCode": "function TopicVote({ topicName }) {\n  // Add useState and return JSX\n}",
+          "codeLanguage": "javascript",
+          "acceptanceCriteria": [
+            "Reads topicName from props",
+            "Updates count using setCount instead of mutating directly"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Components, Props & State",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the main difference between **Props** and **State** in React?",
+            "options": [
+              { "label": "Props are read-only inputs passed from a parent; State is mutable data owned by the component", "isCorrect": true },
+              { "label": "Props are stored in PostgreSQL; State is stored in CSS", "isCorrect": false },
+              { "label": "State can never change", "isCorrect": false },
+              { "label": "Props only work for numbers", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Parents pass Props down; components manage and update their own State."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why shouldn't you write `count = count + 1` directly for React state?",
+            "options": [
+              { "label": "React won't detect the change or re-render the UI unless you call the setter (e.g., setCount)", "isCorrect": true },
+              { "label": "JavaScript forbids adding 1 to numbers", "isCorrect": false },
+              { "label": "It deletes the browser's cookies", "isCorrect": false },
+              { "label": "It crashes the server", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Calling `setCount(...)` notifies React to schedule a clean UI re-render."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Reusable components let you build a `<UserBadge />` once and use it in many places with different props.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Reusability with props eliminates duplicated markup and keeps styling consistent."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which direction do **Props** flow in React?",
+            "options": [
+              { "label": "Top-down: from Parent component to Child component", "isCorrect": true },
+              { "label": "Bottom-up: from Child to Parent automatically", "isCorrect": false },
+              { "label": "Randomly across siblings", "isCorrect": false },
+              { "label": "Only inside CSS files", "isCorrect": false }
+            ],
+            "explanationMarkdown": "One-way (top-down) data flow makes it easy to trace where displayed data came from."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "In `const [open, setOpen] = useState(false);`, what is `false`?",
+            "options": [
+              { "label": "The initial state value when the component first renders", "isCorrect": true },
+              { "label": "An error code", "isCorrect": false },
+              { "label": "The CSS visibility value", "isCorrect": false },
+              { "label": "The maximum number of clicks", "isCorrect": false }
+            ],
+            "explanationMarkdown": "The argument passed to `useState(...)` sets the starting value before any user interaction."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-fe-05-t01",
+      "moduleKey": "fs-fe-05",
+      "title": "Forms, Validation, Accessibility & Browser DevTools",
+      "description": "Use your browser's built-in superpower (DevTools) to fix broken layouts and inspect API calls in seconds, while building forms everyone can actually use.",
+      "difficulty": "Beginner",
+      "tier": "Applied",
+      "estimatedMinutes": 25,
+      "sortOrder": 1,
+      "isRequired": false,
+      "learningObjectives": [
+        "Use DevTools Elements, Console, and Network tabs to diagnose real frontend bugs",
+        "Build clear, accessible forms with linked labels, built-in HTML validation, and loading feedback",
+        "Check mobile responsiveness directly inside Chrome/Edge DevTools"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Everyday Frontend Craft\n- **Elements tab**: Inspect spacing, test live CSS edits, spot overflowing widths.\n- **Console tab**: Read JavaScript errors and line numbers immediately.\n- **Network tab**: Check HTTP status (`200`, `400`, `401`, `500`), request JSON, and server response body.\n- Always pair every `<input>` with a `<label>` and disable submit buttons while requests are in flight.",
+      "lessons": [
+        {
+          "title": "Debugging Frontend Bugs Like a Pro with DevTools",
+          "lessonType": "ConceptualExplanation",
+          "summary": "The 3 DevTools tabs that solve 90% of frontend headaches plus beginner-friendly form UX.",
+          "estimatedMinutes": 20,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Stop Guessing — Open DevTools (`F12`)",
+              "contentMarkdown": "Every browser ships with a free X-ray machine called **DevTools** (press `F12` or right-click → **Inspect**). You only need three tabs to solve 90% of bugs:\n\n1. **Elements**: Click any part of the page to inspect its HTML, padding, margin, and CSS rules live. You can even edit CSS right there to preview fixes before touching your code.\n2. **Console**: Shows red JavaScript errors with the exact filename and line number where something broke.\n3. **Network**: Shows every API call your page makes, its HTTP status (`200`, `404`, `502`), what JSON you sent, and what the backend replied!\n\nAnd for **Forms & Accessibility**:\n- Use native input types (`type=\"email\"`, `required`, `minlength=\"8\"`) so mobile keyboards show `@` automatically and users get instant hints.\n- Always connect `<label>` to `<input>` so clicking the label focuses the box and screen readers announce it clearly."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Accessible, Self-Validating HTML Form",
+              "codeLanguage": "html",
+              "codeSnippet": "<form id=\"contact-form\">\n  <label for=\"user-email\">Email Address</label>\n  <input id=\"user-email\" name=\"email\" type=\"email\" required autocomplete=\"email\" placeholder=\"you@example.com\" />\n\n  <label for=\"user-msg\">Message</label>\n  <textarea id=\"user-msg\" name=\"message\" required minlength=\"10\"></textarea>\n\n  <button type=\"submit\">Send Message</button>\n</form>",
+              "expectedOutput": "Clicking 'Email Address' focuses the input, mobile devices show the email keyboard, and empty submissions are caught before hitting the server."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Relying ONLY on frontend validation**: Anyone can open DevTools and remove `required`! Frontend validation is for friendly UX; **backend validation** is for security.\n2. **Only reading the red Console error without checking the Network tab**: The Network tab's *Response* preview usually tells you the exact reason the server returned 400 or 500.\n3. **Forgetting mobile width**: Always toggle the phone icon in DevTools (`390px` width) before shipping."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Choosing the Right DevTools Tab",
+              "interactivePayload": {
+                "prompt": "You click 'Save Profile' and the UI says 'Request failed (400)'. Which DevTools tab lets you see the exact JSON payload your browser sent and the server's detailed validation message?",
+                "options": [
+                  "Elements tab",
+                  "Network tab",
+                  "Memory tab",
+                  "Bookmarks bar"
+                ],
+                "correctIndex": 1,
+                "hint": "Look for the tab that records HTTP requests and responses.",
+                "explanation": "The **Network** tab shows the request URL, method, headers, JSON payload sent, HTTP status code, and the server's exact response body."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Chrome DevTools Overview",
+          "provider": "Chrome Developers",
+          "url": "https://developer.chrome.com/docs/devtools/overview",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official visual tour of Elements, Console, and Network debugging.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Inspect a Live Network Request in DevTools",
+          "category": "AnalyseCode",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Press `F12` right now on DAYRO Academy, open the **Network** tab (filter by `Fetch/XHR`), click **Home**, and inspect one `/api/v1/dashboard` response to see real JSON data returned by the backend.",
+          "starterCode": "// Record the HTTP status code and 2 JSON fields you observed in /api/v1/dashboard",
+          "codeLanguage": "javascript",
+          "acceptanceCriteria": [
+            "Identifies status 200 OK in the Network tab",
+            "Reads the JSON response preview accurately"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Forms, Accessibility & DevTools",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which DevTools tab lets you inspect the exact JSON body returned by a failed `400` or `500` API call?",
+            "options": [
+              { "label": "Network", "isCorrect": true },
+              { "label": "Elements", "isCorrect": false },
+              { "label": "Animations", "isCorrect": false },
+              { "label": "Sensors", "isCorrect": false }
+            ],
+            "explanationMarkdown": "The Network tab records every HTTP request and its full response body."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "HTML form validation (`required`, `type=\"email\"`) replaces the need for backend validation.",
+            "options": [
+              { "label": "True", "isCorrect": false },
+              { "label": "False", "isCorrect": true }
+            ],
+            "explanationMarkdown": "Browser validation improves UX, but anyone can bypass it via DevTools or curl—so the backend must ALWAYS validate too."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why should you link a `<label for=\"email\">` to `<input id=\"email\">`?",
+            "options": [
+              { "label": "Clicking the label focuses the input and screen readers announce the field clearly", "isCorrect": true },
+              { "label": "It encrypts the email automatically", "isCorrect": false },
+              { "label": "It sends the form without a submit button", "isCorrect": false },
+              { "label": "It makes the font bold", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Properly linked labels improve usability for both mouse/touch users and assistive technologies."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which DevTools feature lets you test how your website looks on an iPhone screen without owning one?",
+            "options": [
+              { "label": "Device Toolbar (Responsive Viewport mode)", "isCorrect": true },
+              { "label": "Cookie Editor", "isCorrect": false },
+              { "label": "Source Maps", "isCorrect": false },
+              { "label": "Local Storage", "isCorrect": false }
+            ],
+            "explanationMarkdown": "The Device Toolbar lets you resize the viewport to phone widths like 390px to spot layout overflows early."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What should a submit button do while a slow network request is running?",
+            "options": [
+              { "label": "Disable itself and show a loading indicator until the request finishes", "isCorrect": true },
+              { "label": "Stay active so users can submit 5 duplicate orders", "isCorrect": false },
+              { "label": "Disappear permanently from the page", "isCorrect": false },
+              { "label": "Close the browser tab", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Disabling and showing a loading state prevents accidental double-submissions and reassures the user."
+          }
+        ]
+      }
+    }
+  ]
+}

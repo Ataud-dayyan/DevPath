@@ -1,3 +1,5 @@
+import { renderVisualWidget } from './visuals.js?v=15';
+
 export const THEMES = [
   { id: 'midnight', label: 'Carbon Ink', metaColor: '#0d0e10', chipBg: '#0d0e10', chipAccent: '#5b9cf6' },
   { id: 'daylight', label: 'Paper', metaColor: '#f7f6f2', chipBg: '#f7f6f2', chipAccent: '#141413' },
@@ -30,6 +32,10 @@ export function humanizeLabel(str) {
 export function renderDiagram(source) {
   if (!source) return '';
   const raw = String(source).trim();
+  if (raw.startsWith('visual:')) {
+    const widget = renderVisualWidget(raw.slice(7).trim());
+    if (widget) return widget;
+  }
   const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   if (lines.length >= 2 && /^(?:flowchart|graph)\s+(?:LR|TD|TB|RL)/i.test(lines[0])) {
     const labels = new Map();

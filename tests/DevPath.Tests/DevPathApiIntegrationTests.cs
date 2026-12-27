@@ -43,15 +43,17 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
 
         var paths = await _client.GetFromJsonAsync<List<LearningPathSummaryDto>>("/api/v1/learning-paths", JsonOpts);
         Assert.NotNull(paths);
-        Assert.Single(paths);
-        Assert.Equal("C# and .NET Backend Engineering (6-Stage Mastery Path)", paths[0].Title);
-        Assert.Equal(6, paths[0].TotalCourses);
+        Assert.Equal(2, paths.Count);
+        var csharpPath = Assert.Single(paths, p => p.Title == "C# and .NET Backend Engineering (6-Stage Mastery Path)");
+        Assert.Equal(6, csharpPath.TotalCourses);
+        var fullstackPath = Assert.Single(paths, p => p.Title == "Fullstack Software Engineering (Flexible Stack Track)");
+        Assert.Equal(4, fullstackPath.TotalCourses);
 
         var courses = await _client.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
         Assert.NotNull(courses);
-        Assert.Equal(6, courses.Count);
+        Assert.Equal(10, courses.Count);
 
-        // Verify 100% of all 40 modules across all 6 stages have real authored topics (zero empty shells!)
+        // Verify 100% of all 58 modules across both paths (40 C# + 18 Fullstack) have real authored topics
         int totalModules = 0;
         var seenTiers = new HashSet<TopicTier>();
         foreach (var c in courses)
@@ -63,7 +65,7 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
             foreach (var t in detail.Modules.SelectMany(m => m.Topics))
                 seenTiers.Add(t.Tier);
         }
-        Assert.Equal(40, totalModules);
+        Assert.Equal(58, totalModules);
         Assert.Contains(TopicTier.Essential, seenTiers);
         Assert.Contains(TopicTier.Applied, seenTiers);
         Assert.Contains(TopicTier.Advanced, seenTiers);
@@ -82,14 +84,13 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         Assert.NotEmpty(topicDetail.CodingExercises);
         Assert.NotEmpty(topicDetail.Assessments);
 
-        // Verify cross-stage Placement Diagnostic assessment is seeded (25 questions: 5 per stage across Stages 1-5)
-        // AND every single one of the 40 topic quizzes has >= 5 questions!
+        // Verify cross-stage Placement Diagnostic (25 questions) AND every single one of the 58 topic quizzes has >= 5 questions
         var assessments = await _client.GetFromJsonAsync<List<AssessmentSummaryDto>>("/api/v1/assessments", JsonOpts);
         var diagnostic = assessments!.Single(a => a.IsDiagnosticPlacement);
         Assert.Equal(25, diagnostic.TotalQuestionsInBank);
 
         var topicQuizzes = assessments!.Where(a => !a.IsDiagnosticPlacement).ToList();
-        Assert.Equal(40, topicQuizzes.Count);
+        Assert.Equal(58, topicQuizzes.Count);
         Assert.All(topicQuizzes, q => Assert.True(q.TotalQuestionsInBank >= 5, $"Quiz '{q.Title}' only has {q.TotalQuestionsInBank} questions."));
 
         // Verify login works with the registered credentials
@@ -525,7 +526,9 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         var applyBody = await applyRes.Content.ReadAsStringAsync();
         Assert.Contains("Stage 3: Backend and Web Foundations", applyBody);
 
-        var stage1TopicId = res1.Answers.First(a => a.PromptMarkdown.Contains("[Stage 1]")).TopicId;
+        var stage1Courses = await _client.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
+        var stage1Detail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{stage1Courses!.First(c => c.Title.StartsWith("Stage 1")).Id}", JsonOpts);
+        var stage1TopicId = stage1Detail!.Modules.SelectMany(m => m.Topics).First(t => t.Tier == TopicTier.Essential).Id;
         var stage1CompAfter = await _client.GetFromJsonAsync<TopicCompetencyDto>($"/api/v1/competencies/topic/{stage1TopicId}", JsonOpts);
         Assert.Equal(CompetencyStage.Proficient, stage1CompAfter!.EffectiveStage);
         Assert.True(stage1CompAfter.HasManualOverride);
@@ -620,7 +623,7 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
 
         anonClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
         var courses = await anonClient.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
-        Assert.Equal(6, courses!.Count);
+        Assert.Equal(10, courses!.Count);
 
         // Single-use enforcement: replaying the same token MUST fail with 401
         var replayRes = await anonClient.PostAsJsonAsync("/api/v1/auth/magic-link/verify", new MagicLinkVerifyRequest(token!));

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -19,6 +20,8 @@ public sealed class EmailDeliveryService(
         return string.IsNullOrWhiteSpace(val) ? null : val.Trim();
     }
 
+    private string? WebhookUrl => GetSetting("Email:WebhookUrl", "EMAIL_WEBHOOK_URL");
+    private string? WebhookSecret => GetSetting("Email:WebhookSecret", "EMAIL_WEBHOOK_SECRET");
     private string? BrevoApiKey => GetSetting("Email:BrevoApiKey", "BREVO_API_KEY");
     private string? ResendApiKey => GetSetting("Email:ResendApiKey", "RESEND_API_KEY");
     private string? ExplicitProvider => GetSetting("Email:Provider", "EMAIL_PROVIDER");
@@ -29,17 +32,20 @@ public sealed class EmailDeliveryService(
     {
         get
         {
+            if (string.Equals(ExplicitProvider, "Webhook", StringComparison.OrdinalIgnoreCase) && WebhookUrl is not null)
+                return "Webhook";
             if (string.Equals(ExplicitProvider, "Brevo", StringComparison.OrdinalIgnoreCase) && BrevoApiKey is not null)
                 return "Brevo";
             if (string.Equals(ExplicitProvider, "Resend", StringComparison.OrdinalIgnoreCase) && ResendApiKey is not null)
                 return "Resend";
+            if (WebhookUrl is not null) return "Webhook";
             if (BrevoApiKey is not null) return "Brevo";
             if (ResendApiKey is not null) return "Resend";
             return "LocalConsole";
         }
     }
 
-    public bool IsLiveProviderConfigured => ActiveProviderName is "Brevo" or "Resend";
+    public bool IsLiveProviderConfigured => ActiveProviderName is "Webhook" or "Brevo" or "Resend";
 
     public async Task SendMagicLinkEmailAsync(string toEmail, string magicLinkUrl, int expiresInMinutes, CancellationToken ct = default)
     {
@@ -49,6 +55,10 @@ public sealed class EmailDeliveryService(
 
         switch (ActiveProviderName)
         {
+            case "Webhook":
+                await SendViaWebhookAsync(toEmail, subject, html, text, ct);
+                return;
+
             case "Brevo":
                 await SendViaBrevoAsync(toEmail, subject, html, text, ct);
                 return;
@@ -62,6 +72,61 @@ public sealed class EmailDeliveryService(
                     "[DAYRO Academy Dev Email] Magic sign-in link for {Email} (expires in {Minutes}m): {Url}",
                     toEmail, expiresInMinutes, magicLinkUrl);
                 return;
+        }
+    }
+
+    private async Task SendViaWebhookAsync(string toEmail, string subject, string html, string text, CancellationToken ct)
+    {
+        if (!Uri.TryCreate(WebhookUrl, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+        {
+            throw new EmailDeliveryException(
+                "EMAIL_WEBHOOK_URL must be a valid HTTPS URL.",
+                (int)HttpStatusCode.ServiceUnavailable);
+        }
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, uri);
+        req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        req.Content = JsonContent.Create(new
+        {
+            secret = WebhookSecret ?? string.Empty,
+            to = toEmail,
+            fromName = FromName,
+            subject,
+            html,
+            text
+        });
+
+        using var res = await httpClient.SendAsync(req, ct);
+        var body = await res.Content.ReadAsStringAsync(ct);
+
+        if (!res.IsSuccessStatusCode)
+        {
+            logger.LogError("Webhook email delivery failed ({Status}): {Body}", (int)res.StatusCode, body);
+            throw new EmailDeliveryException(
+                "Could not deliver the sign-in email right now. Please try again in a moment.",
+                (int)HttpStatusCode.BadGateway);
+        }
+
+        // Google Apps Script always returns HTTP 200 even when our script returns {"ok":false,"error":"..."}
+        if (!string.IsNullOrWhiteSpace(body) && body.TrimStart().StartsWith('{'))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(body);
+                if (doc.RootElement.TryGetProperty("ok", out var okProp) && okProp.ValueKind == JsonValueKind.False)
+                {
+                    var err = doc.RootElement.TryGetProperty("error", out var errProp) ? errProp.GetString() : "unknown error";
+                    logger.LogError("Webhook email script rejected request: {Error}", err);
+                    throw new EmailDeliveryException(
+                        "Could not deliver the sign-in email right now. Check your webhook secret and script deployment.",
+                        (int)HttpStatusCode.BadGateway);
+                }
+            }
+            catch (JsonException)
+            {
+                // Non-JSON 200 response — ignore
+            }
         }
     }
 

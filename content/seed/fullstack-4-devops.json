@@ -1,0 +1,593 @@
+{
+  "topics": [
+    {
+      "key": "fs-ops-01-t01",
+      "moduleKey": "fs-ops-01",
+      "title": "Git & GitHub Without Panic: Commits, Branches & PRs",
+      "description": "Think of Git like video-game save points and parallel timelines. Practice commits, branches, and merges visually with an interactive Git Timeline Playground.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 25,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain the difference between Git (local tool) and GitHub (cloud hosting for your repos)",
+        "Use the everyday 5-command Git cycle: status, add, commit, branch, and push",
+        "Visualize how feature branches let you experiment safely without breaking main"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Everyday Git\n- **Commit** = A permanent save-point snapshot of your project.\n- **Branch** = A safe parallel copy (e.g., `feature/dark-mode`) so you can test ideas without breaking `main`.\n- **Pull Request (PR)** = Asking to review and merge your branch back into `main` on GitHub.\n- Everyday flow: `git status` → `git add .` → `git commit -m \"...\"` → `git push`.",
+      "lessons": [
+        {
+          "title": "Video-Game Save Points for Your Code",
+          "lessonType": "ConceptualExplanation",
+          "summary": "A friendly, zero-fear tour of Git commits, branches, and GitHub collaboration.",
+          "estimatedMinutes": 20,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Never Name Files `final_v2_REAL_final.zip` Again",
+              "contentMarkdown": "**Git** is a time machine for your code folder. Instead of manually copying folders before making a risky edit, you save clean snapshots called **commits**.\n- **Git** runs locally on your computer (even offline!).\n- **GitHub** is the cloud website where you back up your Git commits (`git push`) and collaborate with others.\n\n**Branches** are Git's superpower: want to test a big UI redesign without breaking your working live site? Create a branch (`git checkout -b ui-redesign`). If it works, **merge** it into `main`. If it goes badly, delete the branch—your `main` branch was never touched!\n\nTry clicking **Commit**, **New Branch**, and **Merge** in the interactive Git Timeline below!"
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Interactive Playground: Git Commit & Branch Timeline",
+              "diagramMermaid": "visual:git-branch-play"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "The 5 Git Commands You Will Use Every Day",
+              "codeLanguage": "bash",
+              "codeSnippet": "# 1. See what files changed\ngit status\n\n# 2. Create a safe branch for a new feature\ngit checkout -b feature/search-bar\n\n# 3. Stage and save a snapshot\ngit add .\ngit commit -m \"Add lesson quick-search modal\"\n\n# 4. Upload your branch to GitHub\ngit push -u origin feature/search-bar",
+              "expectedOutput": "Saves your changes safely on a feature branch and pushes them to GitHub ready for a Pull Request."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Committing huge 50-file changes with message `\"stuff\"`**: Small, clear commits (`\"Fix mobile nav overflow\"`) make it easy to undo a single bug later.\n2. **Forgetting `.gitignore`**: Never commit `node_modules/`, `bin/`, `obj/`, or `.env` files!\n3. **Force-pushing (`git push --force`) onto shared `main`**: That rewrites teammates' history—avoid it on shared branches."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Git vs GitHub",
+              "interactivePayload": {
+                "prompt": "Your Wi-Fi disconnects while you're coding on a train. Can you still run `git commit` to save checkpoints?",
+                "options": [
+                  "No — Git requires a live internet connection to GitHub for every commit",
+                  "Yes — Git is local on your computer; you only need internet later when you run `git push`",
+                  "Only if you use Python",
+                  "Only on Mondays"
+                ],
+                "correctIndex": 1,
+                "hint": "Remember which tool lives on your laptop vs which website lives in the cloud.",
+                "explanation": "Git runs completely locally! You can commit and switch branches offline, then `git push` to GitHub once you're back online."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Learn Git Branching — Visual Sandbox",
+          "provider": "LearnGitBranching",
+          "url": "https://learngitbranching.js.org/",
+          "resourceType": "Interactive",
+          "recommendationReason": "Playful animated game for practicing Git branches and merges visually.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Practice a Safe Feature Branch Flow Locally",
+          "category": "ImplementFeature",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "In a small practice folder, run `git init`, create a `README.md`, commit it on `main`, create a `feature/about` branch, add a line, commit it, and merge `feature/about` back into `main`.",
+          "starterCode": "git init\ngit checkout -b feature/about\n# edit README.md, git add, git commit, then merge into main",
+          "codeLanguage": "bash",
+          "acceptanceCriteria": [
+            "Creates and commits on a separate branch",
+            "Merges cleanly back into main with `git log --oneline` showing both commits"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Git & GitHub Basics",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the main reason developers create a **feature branch** before building something big?",
+            "options": [
+              { "label": "To build and test changes safely without breaking the working `main` branch", "isCorrect": true },
+              { "label": "Because Git only allows 1 commit on main", "isCorrect": false },
+              { "label": "To speed up CSS rendering", "isCorrect": false },
+              { "label": "To bypass passwords", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Feature branches isolate work-in-progress until it is tested and ready to merge."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which file tells Git to skip committing build outputs (`bin/`, `node_modules/`) and secrets (`.env`)?",
+            "options": [
+              { "label": ".gitignore", "isCorrect": true },
+              { "label": "index.html", "isCorrect": false },
+              { "label": "package.json", "isCorrect": false },
+              { "label": "favicon.svg", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`.gitignore` lists patterns that Git should never track or commit."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Running `git add .` immediately uploads your code to GitHub.",
+            "options": [
+              { "label": "True", "isCorrect": false },
+              { "label": "False", "isCorrect": true }
+            ],
+            "explanationMarkdown": "`git add` only stages files locally; you must `git commit` to record a snapshot and `git push` to upload to GitHub."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which command shows which files are modified, staged, or untracked right now?",
+            "options": [
+              { "label": "git status", "isCorrect": true },
+              { "label": "git delete", "isCorrect": false },
+              { "label": "git upload", "isCorrect": false },
+              { "label": "git style", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`git status` is your safe, read-only compass before every commit or push."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is a **Pull Request (PR)** on GitHub?",
+            "options": [
+              { "label": "A proposal to review, test, and merge a branch's commits into another branch like `main`", "isCorrect": true },
+              { "label": "An HTTP GET request to a database", "isCorrect": false },
+              { "label": "Deleting your GitHub account", "isCorrect": false },
+              { "label": "A CSS animation", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Pull Requests give you (and teammates or automated CI tests) a clean place to review changes before merging."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-ops-02-t01",
+      "moduleKey": "fs-ops-02",
+      "title": "Terminal Basics & Environment Configuration",
+      "description": "Lose your fear of the black terminal window! Learn the handful of everyday commands and environment variables that power local dev and cloud servers.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 25,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Navigate folders, inspect files, and run servers confidently from the command line",
+        "Understand what localhost and ports (like :3000, :5000, :5432) actually mean",
+        "Use environment variables so the exact same code runs cleanly on both your laptop and cloud hosts"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Terminal & Ports\n- Everyday commands: `pwd` (where am I?), `ls`/`dir` (list files), `cd folder` (move), `mkdir` (new folder), `Ctrl+C` (stop a running server).\n- **`localhost` (`127.0.0.1`)** = Your own computer. **Ports** (`:3000`, `:5432`) = Apartment numbers so multiple servers can share one machine.\n- **Environment Variables** (`PORT`, `DATABASE_URL`) let cloud platforms configure your app without editing source code.",
+      "lessons": [
+        {
+          "title": "The 8 Terminal Habits Every Developer Uses",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Plain-English guide to the command line, localhost ports, and environment variables.",
+          "estimatedMinutes": 20,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "The Terminal Is Just File Explorer With a Keyboard",
+              "contentMarkdown": "The terminal looks like a hacker movie, but you only need a few simple commands to feel completely at home:\n- `pwd` — Prints your current folder.\n- `ls` (or `dir` on Windows) — Lists files in the current folder.\n- `cd my-app` — Moves into `my-app` (`cd ..` goes up one folder).\n- `Ctrl + C` — Safely stops any running server or stuck command.\n\n**What is `http://localhost:5099`?**\n- `localhost` (`127.0.0.1`) literally means *\"this very computer right in front of me.\"* Nobody on the internet can see it.\n- `:5099` is the **port**—like an apartment number on a building! Your web API might live in Apartment `5099` while PostgreSQL lives in Apartment `5432`.\n\n**Why Environment Variables?**\nOn your laptop, your app connects to `localhost:5432`. On Render, it connects to Neon Postgres and listens on whatever `PORT` Render assigns. Reading `PORT` and `DATABASE_URL` from environment variables lets the **exact same code** run anywhere without hardcoding secrets!"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Everyday Terminal Navigation & Running a Dev Server",
+              "codeLanguage": "bash",
+              "codeSnippet": "# Check where you are and move into your project\npwd\ncd Desktop/DevPath\nls\n\n# Run tests or start a server (press Ctrl+C to stop)\ndotnet test\n# or for Node.js:\nnpm run dev",
+              "expectedOutput": "Navigates directly to your project folder and runs automated tests or a local dev server."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Running `dotnet run` or `npm start` from the wrong folder**: Always check `pwd` / `ls` first to confirm you're inside the project folder.\n2. **Hardcoding port `5000` on Render/Railway**: Cloud hosts inject `PORT` dynamically—always read `PORT` from the environment.\n3. **Panic when a port says `Address already in use`**: Another old server window is still using that apartment number—stop it (`Ctrl+C`) or pick a free port."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Ports & Localhost",
+              "interactivePayload": {
+                "prompt": "Why does your backend read `DATABASE_URL` and `PORT` from environment variables instead of hardcoding them inside your source code?",
+                "options": [
+                  "Because source code cannot contain numbers",
+                  "So the exact same code works across laptop, staging, and cloud hosting while keeping credentials out of Git",
+                  "Because browsers require environment variables to display images",
+                  "To make files larger"
+                ],
+                "correctIndex": 1,
+                "hint": "Think about what changes between your laptop and Render/Neon in production.",
+                "explanation": "Environment variables separate configuration and secrets from code, allowing seamless deployment across environments."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "The Twelve-Factor App: Config",
+          "provider": "12factor.net",
+          "url": "https://12factor.net/config",
+          "resourceType": "Article",
+          "recommendationReason": "Short classic essay on why environment variables are the gold standard for app configuration.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Inspect Your Project Directory via Terminal",
+          "category": "AnalyseCode",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Open a terminal, `cd` into any project folder, run `pwd`, list its files, check `git status`, and note which port your dev server listens on.",
+          "starterCode": "pwd\nls\ngit status",
+          "codeLanguage": "bash",
+          "acceptanceCriteria": [
+            "Comfortably navigates folders and checks status without GUI"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Terminal & Environment Config",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does `localhost` (`127.0.0.1`) refer to?",
+            "options": [
+              { "label": "Your own local computer", "isCorrect": true },
+              { "label": "Google's main server", "isCorrect": false },
+              { "label": "A public domain anyone on Earth can open", "isCorrect": false },
+              { "label": "Your Wi-Fi password", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`localhost` always loops back to your own machine."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which keyboard shortcut safely stops a running local server in almost any terminal?",
+            "options": [
+              { "label": "Ctrl + C", "isCorrect": true },
+              { "label": "Ctrl + B", "isCorrect": false },
+              { "label": "Alt + F1", "isCorrect": false },
+              { "label": "Shift + Space", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`Ctrl + C` sends an interrupt signal to gracefully shut down the foreground process."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does the `cd ..` command do?",
+            "options": [
+              { "label": "Moves up one parent directory", "isCorrect": true },
+              { "label": "Deletes all files in the folder", "isCorrect": false },
+              { "label": "Starts Docker", "isCorrect": false },
+              { "label": "Creates two new folders", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`..` always represents the parent directory one level up."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Multiple services (like a web API on `:5000` and PostgreSQL on `:5432`) can run on the same computer at once because they listen on different ports.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Ports act like apartment numbers so different server processes don't collide."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does an `Address already in use` error usually mean when starting a dev server?",
+            "options": [
+              { "label": "Another program or earlier server instance is already listening on that same port", "isCorrect": true },
+              { "label": "Your email address is invalid", "isCorrect": false },
+              { "label": "Your hard drive is empty", "isCorrect": false },
+              { "label": "The internet is down", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Stop the earlier process using that port or start your server on another free port."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-ops-03-t01",
+      "moduleKey": "fs-ops-03",
+      "title": "Docker in Plain English: Containers & Compose",
+      "description": "End the 'it works on my machine!' nightmare forever. Understand Docker images, containers, Dockerfiles, and Docker Compose using an animated shipping-container cartoon.",
+      "difficulty": "Beginner",
+      "tier": "Applied",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain the difference between a Dockerfile (recipe), an Image (sealed box), and a Container (running app)",
+        "Read a clean multi-stage Dockerfile without feeling intimidated",
+        "Understand how Docker Compose spins up an App + PostgreSQL + Redis together with one command"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Docker Made Simple\n- **Dockerfile** = The written recipe listing the runtime, packages, and start command.\n- **Image** = The frozen, shippable package built from the Dockerfile.\n- **Container** = A live running instance of that Image—runs identically on Windows, Mac, and Render Linux!\n- **Docker Compose (`docker-compose.yml`)** = Starts your app + database together locally with `docker compose up`.",
+      "lessons": [
+        {
+          "title": "Shipping Containers for Software",
+          "lessonType": "ConceptualExplanation",
+          "summary": "A visual shipping-container explanation of why Docker is everywhere in fullstack deployment.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Everyone Loves Docker",
+              "contentMarkdown": "Before Docker, deploying software felt like moving fragile furniture without boxes: your laptop had Node 22 or .NET 10, the server had an older version, and everything broke on deploy.\n\n**Docker** works just like real **ocean shipping containers**:\n1. You write a **`Dockerfile`** (packing list: *\"Grab .NET 10, copy my app, run it on port 8080\"*).\n2. `docker build` packs your app and its exact runtime into a sealed **Image**.\n3. `docker run` launches a **Container** from that Image. Because everything the app needs is sealed inside the box, it runs **identically** on your Windows laptop, your teammate's Mac, and Render's Linux cloud!\n\nAnd when your app needs BOTH a backend AND PostgreSQL locally, **`docker-compose.yml`** starts both containers on a shared private network with a single command: `docker compose up`."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Animated Cartoon: Dockerfile -> Image -> Running Cloud Container",
+              "diagramMermaid": "visual:docker-shipping"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "A Simple, Readable Node.js Dockerfile",
+              "codeLanguage": "dockerfile",
+              "codeSnippet": "# 1. Start from an official lightweight Node runtime\nFROM node:22-alpine\n\n# 2. Pick a folder inside the container\nWORKDIR /app\n\n# 3. Install dependencies first (cached for faster rebuilds!)\nCOPY package*.json ./\nRUN npm ci --only=production\n\n# 4. Copy the rest of your app and start it\nCOPY . .\nEXPOSE 3000\nCMD [\"node\", \"server.js\"]",
+              "expectedOutput": "Builds a tiny, self-contained Linux image that runs identically on any cloud host."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Baking `.env` secrets into a Docker image**: Never `COPY .env` into an image! Pass secrets at runtime (`-e` or Render Environment tab).\n2. **Forgetting a Volume for a Dockerized Database**: Containers are temporary—if you run PostgreSQL in Docker without a **Volume**, restarting the container wipes your local data!"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Image vs Container",
+              "interactivePayload": {
+                "prompt": "Which statement accurately describes the relationship between a Docker **Image** and a Docker **Container**?",
+                "options": [
+                  "An Image is a running process; a Container is a text file",
+                  "An Image is the read-only blueprint/package; a Container is a live running instance created from that Image",
+                  "They are unrelated to Dockerfiles",
+                  "Containers only run on Windows"
+                ],
+                "correctIndex": 1,
+                "hint": "Think of a class vs an object (or a sealed recipe box vs a running kitchen).",
+                "explanation": "A `Dockerfile` builds an **Image** (read-only package), and `docker run` starts one or more live **Containers** from that image."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Docker Getting Started Guide",
+          "provider": "Docker",
+          "url": "https://docs.docker.com/get-started/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Official visual walkthrough of images, containers, volumes, and Compose.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Read DevPath's Own Dockerfile",
+          "category": "AnalyseCode",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": false,
+          "instructionsMarkdown": "Open the `Dockerfile` in your own `DevPath` repository and identify: (1) which base image builds the code, (2) which smaller base image runs it in production, and (3) what command starts the app.",
+          "starterCode": "# Inspect DevPath/Dockerfile and note the 2 stages (build vs runtime)",
+          "codeLanguage": "dockerfile",
+          "acceptanceCriteria": [
+            "Identifies the SDK build stage vs smaller ASP.NET runtime stage",
+            "Explains why multi-stage Dockerfiles keep cloud deploys fast and small"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Docker & Containers",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What problem does Docker primarily solve?",
+            "options": [
+              { "label": "Inconsistent environments ('it works on my machine, fails on the server')", "isCorrect": true },
+              { "label": "Writing HTML headings", "isCorrect": false },
+              { "label": "Replacing Git commits", "isCorrect": false },
+              { "label": "Designing logos", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Docker packages your app with its exact runtime and dependencies so it behaves identically everywhere."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why do Dockerfiles copy `package.json` (or `.csproj`) and install dependencies BEFORE copying the rest of the source code?",
+            "options": [
+              { "label": "So Docker caches the slow dependency-install layer and skips redoing it when only your app code changes", "isCorrect": true },
+              { "label": "Because Docker cannot copy two folders", "isCorrect": false },
+              { "label": "To encrypt JavaScript", "isCorrect": false },
+              { "label": "To delete unused files", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Docker layer caching makes rebuilds dramatically faster when dependencies haven't changed."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "You should copy your production `.env` secret file directly into your Docker image.",
+            "options": [
+              { "label": "True", "isCorrect": false },
+              { "label": "False", "isCorrect": true }
+            ],
+            "explanationMarkdown": "Secrets should always be injected at runtime as environment variables, never baked into images."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is **Docker Compose** mainly used for?",
+            "options": [
+              { "label": "Defining and running multi-container local stacks (like App + PostgreSQL + Redis) together", "isCorrect": true },
+              { "label": "Editing photos", "isCorrect": false },
+              { "label": "Sending marketing emails", "isCorrect": false },
+              { "label": "Replacing HTTPS", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Docker Compose orchestrates multiple connected containers with a single `docker-compose.yml` file."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "If you run PostgreSQL inside a Docker container locally, what keeps your data from disappearing when the container restarts?",
+            "options": [
+              { "label": "A Docker Volume mounted to PostgreSQL's data directory", "isCorrect": true },
+              { "label": "Refreshing Chrome", "isCorrect": false },
+              { "label": "Adding a comment in CSS", "isCorrect": false },
+              { "label": "Renaming the Dockerfile", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Volumes persist files safely outside the temporary container filesystem."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-ops-04-t01",
+      "moduleKey": "fs-ops-04",
+      "title": "CI/CD Pipelines & Deploying Fullstack Apps to the Cloud",
+      "description": "See how real teams go from `git push` to a live HTTPS website automatically—using GitHub Actions for automated checks, cloud hosts like Render/Vercel/Neon, and live logs.",
+      "difficulty": "Beginner",
+      "tier": "Applied",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain CI (Continuous Integration) and CD (Continuous Deployment) in plain English",
+        "Read a tiny GitHub Actions YAML workflow that automatically builds and tests every push",
+        "Follow a calm checklist when something fails in production (Logs -> Env Vars -> Health Endpoint)"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Shipping to Production\n- **CI (Continuous Integration)**: Automated robot (GitHub Actions) that builds & tests your code on every push so broken code is caught early.\n- **CD (Continuous Deployment)**: Automatically builds and publishes your passing `main` branch to your cloud host (Render / Vercel).\n- **Production Debugging Order**: 1) Check **Live Logs** first! 2) Check **Environment Variables**. 3) Check `/health` endpoint & DB connectivity.",
+      "lessons": [
+        {
+          "title": "From `git push` to Live HTTPS URL",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Animated tour of a modern CI/CD factory pipeline and calm production troubleshooting.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "An Automated Safety Belt for Every Push",
+              "contentMarkdown": "Every time you run `git push origin main` on a modern project, an automated factory line springs to life:\n1. **CI (Continuous Integration)**: A free cloud robot like **GitHub Actions** downloads your repo, compiles your code, and runs your automated test suite. If a test fails, you get a red ❌ before broken code reaches users!\n2. **CD (Continuous Deployment)**: Platforms like **Render** (great for backends/Docker), **Vercel/Netlify** (great for frontends), and **Neon** (managed PostgreSQL) watch your `main` branch, build your updated container, run database migrations, and swap your live site over HTTPS with zero manual file uploads!\n\n**When something breaks in production, stay calm and follow 3 steps:**\n1. Open **Server Logs** first (never guess blindly—logs show the exact HTTP error or exception!).\n2. Double-check your **Environment Variables** (typos in `DATABASE_URL` or API keys cause 50% of deploy bugs).\n3. Hit your **`/health`** endpoint to confirm the server itself is alive."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Animated Cartoon: CI/CD Automated Factory Pipeline",
+              "diagramMermaid": "visual:cicd-pipeline"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "A Clean 15-Line GitHub Actions CI Workflow",
+              "codeLanguage": "yaml",
+              "codeSnippet": "name: Build and Test\non:\n  push:\n    branches: [ main ]\n  pull_request:\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-dotnet@v4\n        with:\n          dotnet-version: '10.0.x'\n      - run: dotnet test --configuration Release",
+              "expectedOutput": "On every push or Pull Request, GitHub boots a clean Linux machine and verifies every test passes."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Guessing what broke in production without reading the cloud logs**: A 10-second glance at Render/Vercel logs beats 2 hours of random trial and error.\n2. **Forgetting to add new environment variables on the cloud dashboard**: Adding a key to your local `.env` does NOT copy it to Render automatically!\n3. **Skipping health checks**: A tiny `GET /api/v1/health` endpoint lets cloud platforms verify your container booted cleanly before sending users to it."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: First Step in Production Debugging",
+              "interactivePayload": {
+                "prompt": "A feature worked perfectly on your laptop, but after pushing to Render an endpoint returns `502` or `500`. What should be your VERY FIRST move?",
+                "options": [
+                  "Rewrite the entire frontend from scratch",
+                  "Open the Render Service Logs to read the exact server error message",
+                  "Delete the Neon database",
+                  "Clear your browser bookmarks"
+                ],
+                "correctIndex": 1,
+                "hint": "Remember the golden debugging habit: observe the real error before changing code.",
+                "explanation": "Production logs tell you the exact exception, missing env var, or upstream API rejection in seconds."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "GitHub Actions Quickstart",
+          "provider": "GitHub Docs",
+          "url": "https://docs.github.com/en/actions/get-started/quickstart",
+          "resourceType": "Documentation",
+          "recommendationReason": "5-minute official walkthrough for adding automated CI to any GitHub repo.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Draft a Production Launch Checklist",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Write a 5-point pre-deploy checklist for shipping a fullstack app (Git clean, automated tests green, env vars set on cloud host, additive DB migration verified, `/health` returns 200 OK).",
+          "starterCode": "1. Run automated test suite...\n2. Verify environment variables...",
+          "codeLanguage": "markdown",
+          "acceptanceCriteria": [
+            "Covers automated tests, env vars, database migrations, and post-deploy verification"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: CI/CD & Cloud Deployment",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does **CI (Continuous Integration)** automatically do when you push code or open a Pull Request?",
+            "options": [
+              { "label": "Builds the project and runs automated tests on a clean machine to catch bugs early", "isCorrect": true },
+              { "label": "Designs your CSS theme automatically", "isCorrect": false },
+              { "label": "Buys a domain name", "isCorrect": false },
+              { "label": "Emails your users automatically", "isCorrect": false }
+            ],
+            "explanationMarkdown": "CI verifies every commit compiles and passes tests in a clean environment."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why do cloud platforms like Render ask for a `/health` endpoint?",
+            "options": [
+              { "label": "To verify the new app version booted cleanly and is responding before routing live user traffic to it", "isCorrect": true },
+              { "label": "To measure the user's heart rate", "isCorrect": false },
+              { "label": "To store user passwords", "isCorrect": false },
+              { "label": "To download JavaScript libraries", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Health endpoints enable zero-downtime deploys and automatic restart recovery."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Adding a new secret to your local `.env` file automatically adds it to your Render production server when you `git push`.",
+            "options": [
+              { "label": "True", "isCorrect": false },
+              { "label": "False", "isCorrect": true }
+            ],
+            "explanationMarkdown": "`.env` is gitignored for security, so production secrets must be added in your cloud host's Environment settings."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the fastest way to diagnose why an API call returns `500` or `502` on a live cloud server?",
+            "options": [
+              { "label": "Inspect the cloud provider's live server logs for the exact exception or upstream response", "isCorrect": true },
+              { "label": "Guess randomly and push 10 blind commits", "isCorrect": false },
+              { "label": "Change the favicon", "isCorrect": false },
+              { "label": "Switch browsers repeatedly", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Reading server logs reveals the concrete root cause immediately."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which file folder in a GitHub repository holds GitHub Actions CI workflows?",
+            "options": [
+              { "label": ".github/workflows/", "isCorrect": true },
+              { "label": "wwwroot/css/", "isCorrect": false },
+              { "label": "node_modules/", "isCorrect": false },
+              { "label": "bin/Release/", "isCorrect": false }
+            ],
+            "explanationMarkdown": "GitHub automatically discovers and runs `.yml` / `.yaml` workflows placed in `.github/workflows/`."
+          }
+        ]
+      }
+    }
+  ]
+}

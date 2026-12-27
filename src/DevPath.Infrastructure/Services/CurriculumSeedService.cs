@@ -9,39 +9,62 @@ namespace DevPath.Infrastructure.Services;
 
 public class CurriculumSeedService(DevPathDbContext db)
 {
+    private static readonly (string PathFile, string TopicGlob, bool AutoEnrolFirstCourse)[] OfficialPacks =
+    [
+        ("learning-path-csharp-backend.json", "stage-*.json", true),
+        ("learning-path-fullstack-flexible.json", "fullstack-*.json", false)
+    ];
+
     public async Task SeedStarterCurriculumForUserAsync(Guid userId, string contentSeedDirectory, CancellationToken ct = default)
     {
         if (await db.LearningPaths.AnyAsync(p => p.UserId == userId, ct))
             return;
 
-        await SeedPathPackForUserAsync(userId, contentSeedDirectory, ct);
+        foreach (var (pathFile, topicGlob, autoEnrol) in OfficialPacks)
+        {
+            await SeedPathPackForUserAsync(userId, contentSeedDirectory, pathFile, topicGlob, autoEnrol, ct);
+        }
     }
 
     public record StarterSyncResult(int AddedTopics, int AddedQuestions);
 
     /// <summary>
-    /// Safely adds the redesigned 6-stage learning path (if absent), populates genuinely empty seeded modules,
-    /// and additively imports any newly authored quiz/diagnostic questions into existing assessments
+    /// Safely adds any new official learning paths (e.g., Fullstack Flexible Stack Track), populates genuinely empty
+    /// seeded modules, and additively imports any newly authored quiz/diagnostic questions into existing assessments
     /// without modifying, duplicating, or deleting any user progress, custom lessons, or completed attempts.
     /// </summary>
     public async Task<StarterSyncResult> SyncMissingStarterTopicsForUserAsync(Guid userId, string contentSeedDirectory, CancellationToken ct = default)
     {
-        var pathFile = Path.Combine(contentSeedDirectory, "learning-path-csharp-backend.json");
+        int totalAddedTopics = 0;
+        int totalAddedQuestions = 0;
+
+        foreach (var (pathFileName, topicGlob, autoEnrol) in OfficialPacks)
+        {
+            var result = await SyncSinglePackForUserAsync(userId, contentSeedDirectory, pathFileName, topicGlob, autoEnrol, ct);
+            totalAddedTopics += result.AddedTopics;
+            totalAddedQuestions += result.AddedQuestions;
+        }
+
+        return new StarterSyncResult(totalAddedTopics, totalAddedQuestions);
+    }
+
+    private async Task<StarterSyncResult> SyncSinglePackForUserAsync(
+        Guid userId, string contentSeedDirectory, string pathFileName, string topicGlob, bool autoEnrol, CancellationToken ct)
+    {
+        var pathFile = Path.Combine(contentSeedDirectory, pathFileName);
         if (!File.Exists(pathFile)) return new StarterSyncResult(0, 0);
 
         var pack = JsonSerializer.Deserialize<SeedLearningPathPack>(
             await File.ReadAllTextAsync(pathFile, ct), JsonHelpers.DefaultOptions);
         if (pack is null) return new StarterSyncResult(0, 0);
 
-        // If the user doesn't yet have the redesigned learning path title (e.g., existing Neon user from earlier curriculum),
-        // add it cleanly alongside their existing paths/courses without touching any existing rows!
-        var hasRedesignedPath = await db.LearningPaths.AnyAsync(
+        var hasPath = await db.LearningPaths.AnyAsync(
             p => p.UserId == userId && p.Title == pack.LearningPath.Title, ct);
 
-        if (!hasRedesignedPath)
+        if (!hasPath)
         {
-            var seeded = await SeedPathPackForUserAsync(userId, contentSeedDirectory, ct);
-            return new StarterSyncResult(seeded, 0);
+            var seeded = await SeedPathPackForUserAsync(userId, contentSeedDirectory, pathFileName, topicGlob, autoEnrol, ct);
+            return new StarterSyncResult(seeded.AddedTopics, seeded.AddedQuestions);
         }
 
         var moduleKeyMeta = new Dictionary<string, (string CourseTitle, string ModuleTitle)>(StringComparer.OrdinalIgnoreCase);
@@ -56,7 +79,7 @@ public class CurriculumSeedService(DevPathDbContext db)
             .ToListAsync(ct);
 
         var richFiles = Directory.Exists(contentSeedDirectory)
-            ? Directory.GetFiles(contentSeedDirectory, "stage-*.json").OrderBy(f => f).ToList()
+            ? Directory.GetFiles(contentSeedDirectory, topicGlob).OrderBy(f => f).ToList()
             : new List<string>();
 
         int addedTopics = 0;
@@ -84,6 +107,7 @@ public class CurriculumSeedService(DevPathDbContext db)
                     targetModule.Topics.Add(topic);
                     if (!string.IsNullOrWhiteSpace(t.Key)) resolvedTopicByKey[t.Key] = topic;
                     addedTopics++;
+                    addedQuestions += t.Assessment?.Questions?.Count ?? 0;
                 }
                 else
                 {
@@ -109,7 +133,7 @@ public class CurriculumSeedService(DevPathDbContext db)
             }
         }
 
-        // Additively sync newly expanded Placement Diagnostic questions (e.g., 10 -> 25 questions)
+        // Additively sync newly expanded Placement Diagnostic questions
         if (pack.PlacementDiagnostic is not null)
         {
             var existingDiag = await db.Assessments
@@ -185,15 +209,16 @@ public class CurriculumSeedService(DevPathDbContext db)
         }
     }
 
-    private async Task<int> SeedPathPackForUserAsync(Guid userId, string contentSeedDirectory, CancellationToken ct)
+    private async Task<StarterSyncResult> SeedPathPackForUserAsync(
+        Guid userId, string contentSeedDirectory, string pathFileName, string topicGlob, bool autoEnrolFirstCourse, CancellationToken ct)
     {
-        var pathFile = Path.Combine(contentSeedDirectory, "learning-path-csharp-backend.json");
+        var pathFile = Path.Combine(contentSeedDirectory, pathFileName);
         if (!File.Exists(pathFile))
-            return 0;
+            return new StarterSyncResult(0, 0);
 
         var json = await File.ReadAllTextAsync(pathFile, ct);
         var pack = JsonSerializer.Deserialize<SeedLearningPathPack>(json, JsonHelpers.DefaultOptions);
-        if (pack is null) return 0;
+        if (pack is null) return new StarterSyncResult(0, 0);
 
         // 1. Ensure shared taxonomy categories
         var existingCats = await db.Categories.ToDictionaryAsync(c => c.Slug, ct);
@@ -253,13 +278,13 @@ public class CurriculumSeedService(DevPathDbContext db)
                 LearningObjectivesJson = JsonHelpers.Serialize(c.LearningObjectives),
                 Prerequisites = c.Prerequisites,
                 EstimatedHours = c.EstimatedHours,
-                Status = c.SortOrder == 1 ? CourseStatus.Active : CourseStatus.NotStarted,
-                StartDateUtc = c.SortOrder == 1 ? DateTime.UtcNow : null
+                Status = (autoEnrolFirstCourse && c.SortOrder == 1) ? CourseStatus.Active : CourseStatus.NotStarted,
+                StartDateUtc = (autoEnrolFirstCourse && c.SortOrder == 1) ? DateTime.UtcNow : null
             };
             db.Courses.Add(course);
             courseByKey[c.Key] = course;
 
-            if (c.SortOrder == 1)
+            if (autoEnrolFirstCourse && c.SortOrder == 1)
             {
                 db.CourseEnrolments.Add(new CourseEnrolment
                 {
@@ -311,14 +336,15 @@ public class CurriculumSeedService(DevPathDbContext db)
         }
         await db.SaveChangesAsync(ct);
 
-        // 6. Load all stage teaching packs (stage-*.json)
+        // 6. Load all matching topic teaching packs
         var richFiles = Directory.Exists(contentSeedDirectory)
-            ? Directory.GetFiles(contentSeedDirectory, "stage-*.json").OrderBy(f => f).ToList()
+            ? Directory.GetFiles(contentSeedDirectory, topicGlob).OrderBy(f => f).ToList()
             : new List<string>();
 
         var topicByKey = new Dictionary<string, Topic>(StringComparer.OrdinalIgnoreCase);
         var pendingPrereqs = new List<(string TopicKey, List<string> PrereqKeys)>();
         int addedTopics = 0;
+        int addedQuestions = 0;
 
         foreach (var file in richFiles)
         {
@@ -333,6 +359,7 @@ public class CurriculumSeedService(DevPathDbContext db)
                 var topic = AddRichTopicEntities(module, t);
                 topicByKey[t.Key] = topic;
                 addedTopics++;
+                addedQuestions += t.Assessment?.Questions?.Count ?? 0;
 
                 if (t.PrerequisiteTopicKeys is { Count: > 0 })
                     pendingPrereqs.Add((t.Key, t.PrerequisiteTopicKeys));
@@ -418,7 +445,7 @@ public class CurriculumSeedService(DevPathDbContext db)
         learningPath.EstimatedHours = Math.Round(courseByKey.Values.Sum(c => c.EstimatedHours), 1);
 
         await db.SaveChangesAsync(ct);
-        return addedTopics;
+        return new StarterSyncResult(addedTopics, addedQuestions + (pack.PlacementDiagnostic?.Questions?.Count ?? 0));
     }
 
     private Topic AddRichTopicEntities(Module module, SeedRichTopic t)

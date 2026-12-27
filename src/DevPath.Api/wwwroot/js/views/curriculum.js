@@ -1,5 +1,6 @@
-import { api } from '../api.js?v=14';
-import { esc, humanizeLabel, safeUrl, renderMarkdown, renderCodeBlock, renderDiagram, bindCopyButtons, stageBadge, tierBadge, statusDot, renderSegmentedTabs, toast, openModal, closeModal } from '../utils.js?v=14';
+import { api } from '../api.js?v=15';
+import { esc, humanizeLabel, safeUrl, renderMarkdown, renderCodeBlock, renderDiagram, bindCopyButtons, stageBadge, tierBadge, statusDot, renderSegmentedTabs, toast, openModal, closeModal } from '../utils.js?v=15';
+import { bindVisualWidgets } from '../visuals.js?v=15';
 
 // ================== CATALOG HUB (LEARNING PATHS + ALL COURSES) ==================
 export async function renderCatalogHub(container, navigate, params = {}) {
@@ -423,6 +424,7 @@ export async function renderLearnClassroom(container, navigate, params = {}) {
     container.querySelectorAll('[data-jump-quizzes]').forEach(b => b.addEventListener('click', () => navigate('practice', { tab: 'quizzes', courseId: selectedCourseId })));
     container.querySelectorAll('[data-jump-lab]').forEach(b => b.addEventListener('click', () => navigate('practice', { tab: 'lab', courseId: selectedCourseId })));
     bindCopyButtons(container);
+    bindVisualWidgets(container);
   };
 
   draw();

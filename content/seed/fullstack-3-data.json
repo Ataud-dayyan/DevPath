@@ -1,0 +1,583 @@
+{
+  "topics": [
+    {
+      "key": "fs-db-01-t01",
+      "moduleKey": "fs-db-01",
+      "title": "Tables, Rows & Relationships (Beyond Spreadsheets)",
+      "description": "See how relational databases like PostgreSQL work like supercharged linked spreadsheets—using Primary Keys and Foreign Keys to keep data clean.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 25,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Map everyday app data (Users, Orders, Courses) into clean tables, rows, and columns",
+        "Explain what a Primary Key and Foreign Key do in plain English",
+        "Understand why splitting related data into separate tables prevents duplicate update bugs"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Relational Basics\n- **Table** = One type of thing (`Users`, `Orders`). **Row** = One record. **Column** = One field (`Email`, `Price`).\n- **Primary Key (`Id`)** = Unique ID tag for every row (no two rows share it).\n- **Foreign Key (`UserId`)** = Points to a Primary Key in another table so records stay cleanly linked without duplicating user details.",
+      "lessons": [
+        {
+          "title": "Why Linked Tables Beat One Giant Spreadsheet",
+          "lessonType": "ConceptualExplanation",
+          "summary": "A visual beginner guide to relational tables, IDs, and foreign-key connections.",
+          "estimatedMinutes": 20,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Think of Linked Spreadsheets With Guardrails",
+              "contentMarkdown": "If you have ever used Excel or Google Sheets, you already understand 70% of relational databases!\n- A **Table** is a sheet (like `Users` or `Orders`).\n- A **Column** is a field (`Id`, `Name`, `Email`).\n- A **Row** is one individual entry.\n\nSo why not cram *everything* into one giant table? Imagine copying a customer's email address onto 50 separate order rows. The day that customer changes their email, you'd have to hunt down and fix 50 rows—and if you missed one, your data would contradict itself!\n\nInstead, relational databases split data into clean tables linked by **IDs**:\n- Every row in `Users` gets a unique **Primary Key (`Id`)**.\n- Every row in `Orders` stores just the **`UserId` (Foreign Key)** pointing back to that user. Change the user's email in ONE row, and every linked order automatically sees the update!"
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Animated Cartoon: Primary Key -> Foreign Key Connection",
+              "diagramMermaid": "visual:sql-relations"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Creating Two Clean Linked Tables in PostgreSQL",
+              "codeLanguage": "sql",
+              "codeSnippet": "CREATE TABLE users (\n  id SERIAL PRIMARY KEY,\n  name TEXT NOT NULL,\n  email TEXT NOT NULL UNIQUE\n);\n\nCREATE TABLE orders (\n  id SERIAL PRIMARY KEY,\n  user_id INT NOT NULL REFERENCES users(id),\n  total_cents INT NOT NULL,\n  created_at TIMESTAMPTZ DEFAULT NOW()\n);",
+              "expectedOutput": "Creates two tables where PostgreSQL refuses to insert an order for a user_id that does not exist."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Storing money as floating-point (`FLOAT`)**: Decimals like `0.1 + 0.2` cause rounding glitches (`0.30000000000000004`). Use `NUMERIC`/`DECIMAL` or integer cents (`total_cents`).\n2. **Skipping `UNIQUE` on emails**: Without a database `UNIQUE` constraint, two rapid signups can create duplicate accounts for the same email."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Foreign Keys",
+              "interactivePayload": {
+                "prompt": "Why does an `orders` table store `user_id` (a Foreign Key) instead of copying the user's name, phone, and email into every single order row?",
+                "options": [
+                  "Because SQL cannot store text strings",
+                  "To avoid duplicating user info across dozens of rows and keep updates consistent in one place",
+                  "Because Foreign Keys make HTML load faster",
+                  "So orders can exist without any user"
+                ],
+                "correctIndex": 1,
+                "hint": "Think about what happens when a customer changes their email address.",
+                "explanation": "Linking via `user_id` means user details live in one single place (`users`), preventing duplicate and out-of-sync data."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "PostgreSQL Official Tutorial",
+          "provider": "PostgreSQL",
+          "url": "https://www.postgresql.org/docs/current/tutorial.html",
+          "resourceType": "Documentation",
+          "recommendationReason": "Friendly, concise official introduction to tables, keys, and queries.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Model a Course & Lessons Schema",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Write `CREATE TABLE` SQL for `courses(id, title)` and `lessons(id, course_id, title)` with a Primary Key on each and a Foreign Key connecting `lessons.course_id` to `courses.id`.",
+          "starterCode": "CREATE TABLE courses (\n  id SERIAL PRIMARY KEY,\n  title TEXT NOT NULL\n);\n\n-- Now write CREATE TABLE lessons ...",
+          "codeLanguage": "sql",
+          "acceptanceCriteria": [
+            "Each table has a PRIMARY KEY",
+            "lessons.course_id references courses(id)"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Tables, Keys & Relationships",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the job of a **Primary Key**?",
+            "options": [
+              { "label": "Uniquely identify every single row in a table", "isCorrect": true },
+              { "label": "Encrypt the entire database", "isCorrect": false },
+              { "label": "Style the table with CSS", "isCorrect": false },
+              { "label": "Store the user's password", "isCorrect": false }
+            ],
+            "explanationMarkdown": "A Primary Key guarantees every row has a unique, non-null identifier."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What happens when you try to insert a row with a `user_id` that does not exist in `users`, assuming a **Foreign Key** constraint is set?",
+            "options": [
+              { "label": "The database rejects the insert to protect data integrity", "isCorrect": true },
+              { "label": "The database silently deletes the users table", "isCorrect": false },
+              { "label": "The browser crashes", "isCorrect": false },
+              { "label": "It creates a random user automatically", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Foreign key constraints enforce referential integrity so orphan records cannot sneak in."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Storing prices in `NUMERIC`/`DECIMAL` or integer cents is safer than `FLOAT` because floating-point math can introduce tiny rounding errors.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Exact decimal types or integer cents avoid binary floating-point inaccuracy on money."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which constraint prevents two different user rows from registering the exact same email address?",
+            "options": [
+              { "label": "UNIQUE", "isCorrect": true },
+              { "label": "ORDER BY", "isCorrect": false },
+              { "label": "LIMIT 1", "isCorrect": false },
+              { "label": "NULLABLE", "isCorrect": false }
+            ],
+            "explanationMarkdown": "A `UNIQUE` index guarantees uniqueness at the database level even under concurrent requests."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "In a `1-to-Many` relationship between `Authors` and `Books` (one author writes many books), which table holds the Foreign Key (`author_id`)?",
+            "options": [
+              { "label": "Books (the 'Many' side)", "isCorrect": true },
+              { "label": "Authors (the 'One' side)", "isCorrect": false },
+              { "label": "Neither table", "isCorrect": false },
+              { "label": "A CSS file", "isCorrect": false }
+            ],
+            "explanationMarkdown": "The foreign key always lives on the 'many' side so each book points to its single author."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-db-02-t01",
+      "moduleKey": "fs-db-02",
+      "title": "Everyday SQL: Reading, Filtering, Updating & Joining",
+      "description": "Learn the 5 practical SQL commands every fullstack developer actually writes—without drowning in rare academic syntax.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Read and filter rows with SELECT, WHERE, ORDER BY, and LIMIT",
+        "Add, update, and safely delete rows with INSERT, UPDATE ... WHERE, and DELETE ... WHERE",
+        "Combine linked tables cleanly using INNER JOIN"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Everyday SQL\n- **Read**: `SELECT name, email FROM users WHERE active = true ORDER BY created_at DESC LIMIT 20;`\n- **Create**: `INSERT INTO users (name, email) VALUES ('Sam', 'sam@example.com');`\n- **Update/Delete**: **ALWAYS double-check your `WHERE` clause** so you don't overwrite or wipe every row!\n- **Join**: `SELECT o.id, u.name FROM orders o JOIN users u ON o.user_id = u.id;`",
+      "lessons": [
+        {
+          "title": "SQL Reads Like Plain English",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Practical CRUD queries and JOINs explained with real app examples.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "You Only Need 5 Core Patterns to Be Productive",
+              "contentMarkdown": "SQL (Structured Query Language) looks intimidating until you realize it reads almost like an English sentence:\n- *\"Give me the title and price from products where price is under 50, newest first, top 10.\"* → `SELECT title, price FROM products WHERE price < 50 ORDER BY created_at DESC LIMIT 10;`\n\nWhether your backend uses C#, Node.js, Python, or Go, being able to read and write these 5 everyday statements (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `JOIN`) gives you x-ray vision into your app's data."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "The 5 Everyday Fullstack SQL Queries",
+              "codeLanguage": "sql",
+              "codeSnippet": "-- 1. Insert a new user\nINSERT INTO users (name, email) VALUES ('Lina', 'lina@dayro.dev');\n\n-- 2. Read & filter\nSELECT id, name FROM users WHERE email = 'lina@dayro.dev';\n\n-- 3. Update ONE specific row (ALWAYS include WHERE!)\nUPDATE users SET name = 'Lina Ade' WHERE id = 1;\n\n-- 4. Join orders with customer names\nSELECT o.id AS order_id, u.name, o.total_cents\nFROM orders o\nINNER JOIN users u ON o.user_id = u.id\nORDER BY o.created_at DESC\nLIMIT 10;\n\n-- 5. Delete ONE specific row\nDELETE FROM orders WHERE id = 42;",
+              "expectedOutput": "Clean, readable queries that create, fetch, update, combine, and remove records safely."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Running `UPDATE` or `DELETE` without `WHERE`**: `DELETE FROM users;` wipes the ENTIRE table! Always write the `WHERE` clause first (or test with `SELECT` first).\n2. **Using `SELECT *` on giant tables in production**: Request only the columns your UI actually needs (and never accidentally select `password_hash`!).\n3. **Forgetting `LIMIT` on list queries**: Loading 100,000 rows at once slows down your API and browser."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: The Dangerous Query",
+              "interactivePayload": {
+                "prompt": "What happens if you run `UPDATE users SET role = 'Admin';` with NO `WHERE` clause?",
+                "options": [
+                  "SQL refuses to run because WHERE is mandatory",
+                  "It updates only the first user",
+                  "It changes EVERY single user in the entire table to Admin",
+                  "It creates a new column"
+                ],
+                "correctIndex": 2,
+                "hint": "Without a `WHERE` filter, SQL applies your change to all rows in the table.",
+                "explanation": "Omitting `WHERE` applies an `UPDATE` or `DELETE` to **every row** in the table—always verify your `WHERE` filter!"
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "SQLBolt — Interactive Beginner SQL Lessons",
+          "provider": "SQLBolt",
+          "url": "https://sqlbolt.com/",
+          "resourceType": "Interactive",
+          "recommendationReason": "Short, hands-on browser exercises for practicing SELECT, WHERE, and JOIN.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Write a JOIN Query for Student Enrolments",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Given `students(id, name)` and `enrolments(id, student_id, course_name)`, write a `SELECT ... JOIN` query showing each student's name alongside their `course_name`, ordered alphabetically by student name.",
+          "starterCode": "SELECT s.name, e.course_name\nFROM enrolments e\n-- Add JOIN and ORDER BY",
+          "codeLanguage": "sql",
+          "acceptanceCriteria": [
+            "Joins enrolments.student_id = students.id",
+            "Orders results cleanly by student name"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Everyday SQL",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which SQL clause restricts how many rows are returned (helpful for pagination)?",
+            "options": [
+              { "label": "LIMIT", "isCorrect": true },
+              { "label": "JOIN", "isCorrect": false },
+              { "label": "INSERT", "isCorrect": false },
+              { "label": "CREATE", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`LIMIT` caps the number of rows returned by a `SELECT` query."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does an `INNER JOIN` between `orders` and `users` do?",
+            "options": [
+              { "label": "Combines matching rows from both tables based on the shared key (e.g., orders.user_id = users.id)", "isCorrect": true },
+              { "label": "Deletes duplicate rows", "isCorrect": false },
+              { "label": "Converts SQL into HTML", "isCorrect": false },
+              { "label": "Drops the users table", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`INNER JOIN` links related rows across tables where the `ON` condition matches."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Before running a risky `DELETE FROM orders WHERE ...`, testing the exact same `WHERE` clause with `SELECT *` first is a smart safety habit.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Previewing matching rows with `SELECT` confirms you're deleting only the rows you intended."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which keyword sorts query results from newest to oldest?",
+            "options": [
+              { "label": "ORDER BY created_at DESC", "isCorrect": true },
+              { "label": "SORT TOP created_at", "isCorrect": false },
+              { "label": "GROUP BY created_at", "isCorrect": false },
+              { "label": "FILTER created_at", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`ORDER BY column DESC` sorts in descending order (newest/largest first)."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why is selecting specific columns (`SELECT id, name`) often better than `SELECT *` in an API?",
+            "options": [
+              { "label": "It avoids transferring unnecessary or sensitive columns like password hashes", "isCorrect": true },
+              { "label": "SQL does not support SELECT *", "isCorrect": false },
+              { "label": "It automatically creates indexes", "isCorrect": false },
+              { "label": "It bypasses authentication", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Explicit column lists keep payloads lean and prevent accidentally exposing private fields."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-db-03-t01",
+      "moduleKey": "fs-db-03",
+      "title": "SQL vs NoSQL & Fast Caching with Redis",
+      "description": "Know when to pick a relational database (PostgreSQL), a document database (MongoDB), or a lightning-fast memory cache (Redis)—with an interactive Cache Hit vs Miss lab.",
+      "difficulty": "Beginner",
+      "tier": "Applied",
+      "estimatedMinutes": 25,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Compare SQL (structured tables) and NoSQL (flexible JSON documents) without hype",
+        "Explain how Redis caching makes repeated reads dramatically faster using the sticky-note analogy",
+        "Understand TTL (Time-To-Live) and why stale cache invalidation matters"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Choosing Data Tools\n- **PostgreSQL (SQL)**: Best default for 90% of apps (users, orders, payments, relationships, transactions).\n- **MongoDB / Firestore (NoSQL)**: Flexible JSON documents when schemas vary wildly or rapid prototyping.\n- **Redis (Cache)**: Ultra-fast RAM sticky-note sitting in front of your database for hot reads, sessions, and rate limits (always give cached entries a **TTL**!).",
+      "lessons": [
+        {
+          "title": "Filing Cabinets, Folders & Sticky Notes on Your Desk",
+          "lessonType": "ConceptualExplanation",
+          "summary": "A visual mental model for PostgreSQL, NoSQL, and Redis caching.",
+          "estimatedMinutes": 20,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Pick the Right Storage Tool Without Overthinking",
+              "contentMarkdown": "Don't let internet debates confuse you! Think of storage like an office:\n- **SQL (PostgreSQL / MySQL)** = A neatly organized **filing cabinet** with strict folders and cross-references. Amazing default for almost every app (users, inventory, courses, payments).\n- **NoSQL (MongoDB / Firestore)** = Flexible **manila folders** where each JSON document can have different fields. Handy for logs, catalogs with wildly different attributes, or real-time chat.\n- **Redis (In-Memory Cache)** = A **sticky note right on your monitor**! Walking to the filing cabinet (disk database) takes `150ms`; glancing at the sticky note in RAM takes `3ms`!\n\nTry the interactive **Cache Hit vs Miss Simulator** below: click **Fetch Profile** twice and watch the difference between a Cache Miss (slow DB trip) and a Cache Hit (instant RAM reply)!"
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Interactive Lab: Watch a Redis Cache Miss Turn Into a Cache Hit",
+              "diagramMermaid": "visual:cache-hit-miss"
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Caching without a TTL (expiration time)**: If data updates in the database, a sticky note that never expires shows outdated info forever! Always set a TTL (e.g., 60 seconds) or delete the cache key on update.\n2. **Adding Redis on Day 1 for 5 users**: PostgreSQL is already super fast for thousands of users—add caching when real measurements show repeated slow queries."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Cache Hits vs Misses",
+              "interactivePayload": {
+                "prompt": "A user requests the homepage leaderboard for the FIRST time. It is not in Redis yet, so the backend fetches it from PostgreSQL and stores a copy in Redis for 60 seconds. What is that first request called?",
+                "options": [
+                  "A Cache Hit",
+                  "A Cache Miss",
+                  "A SQL Injection",
+                  "A Merge Conflict"
+                ],
+                "correctIndex": 1,
+                "hint": "Was the answer already waiting on the sticky note (Hit), or did we miss it and walk to the database?",
+                "explanation": "When the item isn't in cache yet, it's a **Cache Miss**. The next 500 requests within 60 seconds become lightning-fast **Cache Hits**!"
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Redis Caching Overview",
+          "provider": "Redis",
+          "url": "https://redis.io/solutions/caching/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Simple overview of how cache-aside patterns speed up web backends.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Trace a Cache-Aside Read & Invalidation Flow",
+          "category": "AnalyseCode",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Write out the 4 steps your backend should follow in `GET /profile/:id` with Redis (TTL 60s), plus the 1 extra line `PUT /profile/:id` needs so users don't see their old name after editing.",
+          "starterCode": "// 1. Check cache.get('profile:' + id)\n// 2. If found -> return cached JSON\n// 3. Else -> query DB, cache.set(..., ttl=60)\n// On PUT /profile/:id -> ...",
+          "codeLanguage": "javascript",
+          "acceptanceCriteria": [
+            "Checks cache before querying DB and sets a TTL on miss",
+            "Deletes or updates the cache key when the profile is edited"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: SQL vs NoSQL & Caching",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why is **Redis** dramatically faster than a disk-based database for repeated lookups?",
+            "options": [
+              { "label": "It stores key-value data directly in RAM (memory)", "isCorrect": true },
+              { "label": "It compresses data into JPEG images", "isCorrect": false },
+              { "label": "It runs inside the user's browser", "isCorrect": false },
+              { "label": "It skips network connections", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Reading from RAM takes microseconds/milliseconds compared to disk queries and table joins."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does **TTL (Time-To-Live)** do on a cached item?",
+            "options": [
+              { "label": "Automatically expires and removes the cached copy after a set duration so data doesn't stay stale forever", "isCorrect": true },
+              { "label": "Deletes the user's account", "isCorrect": false },
+              { "label": "Limits password length", "isCorrect": false },
+              { "label": "Measures screen brightness", "isCorrect": false }
+            ],
+            "explanationMarkdown": "TTLs prevent stale data from lingering indefinitely in cache."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "PostgreSQL is a strong, reliable default database for most fullstack web apps that have structured relationships like Users, Courses, and Orders.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "PostgreSQL excels at structured data, joins, constraints, and ACID transactions—and even supports JSONB columns when needed."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What should your backend do when a user updates a record that is currently cached in Redis?",
+            "options": [
+              { "label": "Invalidate (delete) or refresh that cache key so the user sees their updated data immediately", "isCorrect": true },
+              { "label": "Restart the entire server", "isCorrect": false },
+              { "label": "Do nothing and hope nobody notices", "isCorrect": false },
+              { "label": "Disable HTTPS", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Invalidating the cache entry on write avoids serving outdated values."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which storage style is best known for storing flexible JSON-like documents without rigid table joins?",
+            "options": [
+              { "label": "Document NoSQL (e.g., MongoDB / Firestore)", "isCorrect": true },
+              { "label": "CSV files on Desktop", "isCorrect": false },
+              { "label": "CSS stylesheets", "isCorrect": false },
+              { "label": "SVG icons", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Document NoSQL stores store self-contained JSON-like documents."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-db-04-t01",
+      "moduleKey": "fs-db-04",
+      "title": "ORMs, Migrations & Stopping SQL Injection",
+      "description": "Learn how modern ORMs (EF Core, Prisma, SQLAlchemy) let your backend talk to databases cleanly, track table changes via migrations, and block SQL injection automatically.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 25,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain what an ORM does and recognize EF Core (C#), Prisma (Node.js), and SQLAlchemy (Python)",
+        "Understand why Database Migrations act like Git history for your table structure",
+        "Recognize SQL Injection and know why parameterized queries stop it cold"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Safe Data Access\n- **ORM** (EF Core / Prisma / SQLAlchemy) maps database tables directly to typed objects in your code.\n- **Migrations** = Version-controlled recipe files (`AddEmailColumn`, `CreateOrdersTable`) so dev and production databases stay in sync safely.\n- **SQL Injection** happens when you glue user text directly into a SQL string (`\"... = '\" + userInput + \"'\"`). Always use **parameterized queries** or your ORM!",
+      "lessons": [
+        {
+          "title": "Keeping Database Changes Safe & Hack-Proof",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Why teams use ORMs, migrations, and parameterized queries in every real app.",
+          "estimatedMinutes": 20,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Two Superpowers Every Fullstack Backend Uses",
+              "contentMarkdown": "1. **ORMs (Object-Relational Mappers)**: Instead of writing repetitive raw SQL strings everywhere, tools like **EF Core** (C#), **Prisma** (Node.js/TypeScript), and **SQLAlchemy** (Python) let you write clean code like `db.Users.FirstOrDefaultAsync(u => u.Email == email)` and translate it into **safe parameterized SQL** automatically.\n2. **Migrations**: Never manually edit tables on a live production database and hope you remember what you clicked! A **migration** is a small tracked file in Git (like `20261219_AddEmailLoginTokens`) that describes the exact table change so every teammate and cloud deploy applies it identically without losing user data.\n\n**And the #1 Database Security Rule:** NEVER concatenate user input into a SQL string! If someone types `' OR '1'='1` into an email box, glued SQL treats their text as executable SQL commands (**SQL Injection**). Parameterized queries keep user input strictly as *data*, never as code."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Vulnerable Glue SQL vs Safe Parameterized Query",
+              "codeLanguage": "javascript",
+              "codeSnippet": "// DANGEROUS — Never glue user input directly into SQL!\nconst badSql = `SELECT * FROM users WHERE email = '${userInput}'`;\n\n// SAFE — Parameterized query ($1 keeps userInput strictly as data)\nconst user = await db.query(\n  'SELECT id, name, email FROM users WHERE email = $1',\n  [userInput]\n);",
+              "expectedOutput": "Even if userInput is `' OR 1=1 --`, PostgreSQL searches literally for that weird email string and returns 0 rows safely."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Dropping & recreating the production DB to add a column**: Always use **additive migrations** (`AddColumn`, `CreateTable`) so existing user accounts and progress are preserved!\n2. **Thinking an ORM means you don't need to know SQL**: Knowing basic SQL helps you spot slow queries and debug real bugs quickly."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Stopping SQL Injection",
+              "interactivePayload": {
+                "prompt": "Which approach reliably prevents **SQL Injection** when searching for a user by email?",
+                "options": [
+                  "Concatenating `'SELECT * FROM users WHERE email = \"' + email + '\"'`",
+                  "Using parameterized queries (or an ORM like EF Core / Prisma that parameterizes inputs)",
+                  "Renaming the table to `users_secret`",
+                  "Hiding the input box with CSS"
+                ],
+                "correctIndex": 1,
+                "hint": "How do we make sure PostgreSQL treats user input strictly as a text value and never as SQL syntax?",
+                "explanation": "Parameterized queries send the SQL template and the user's input separately, making it impossible for user text to alter the SQL command."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "OWASP SQL Injection Prevention Cheat Sheet",
+          "provider": "OWASP",
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+          "resourceType": "Documentation",
+          "recommendationReason": "Industry-standard short guide to safe parameterized queries.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Fix a Vulnerable SQL Query",
+          "category": "RefactorCode",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Rewrite `\"SELECT * FROM products WHERE category = '\" + cat + \"'\"` as a safe parameterized query using `$1` (or an ORM filter like `db.Products.Where(p => p.Category == cat)`).",
+          "starterCode": "// Replace string concatenation with a safe parameterized query:\nconst sql = `SELECT * FROM products WHERE category = '${cat}'`;",
+          "codeLanguage": "javascript",
+          "acceptanceCriteria": [
+            "Removes string interpolation/concatenation of user input",
+            "Uses parameter placeholder or ORM lambda safely"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: ORMs, Migrations & SQL Safety",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the main purpose of **database migrations**?",
+            "options": [
+              { "label": "Tracking and applying schema changes reliably across dev and production without wiping existing data", "isCorrect": true },
+              { "label": "Moving CSS files between folders", "isCorrect": false },
+              { "label": "Compressing images", "isCorrect": false },
+              { "label": "Replacing Git entirely", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Migrations version-control your table changes so upgrades are repeatable and non-destructive."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What causes a **SQL Injection** vulnerability?",
+            "options": [
+              { "label": "Building SQL statements by concatenating raw user input directly into the query string", "isCorrect": true },
+              { "label": "Using Primary Keys on tables", "isCorrect": false },
+              { "label": "Adding a UNIQUE index", "isCorrect": false },
+              { "label": "Running PostgreSQL on Linux", "isCorrect": false }
+            ],
+            "explanationMarkdown": "String concatenation lets malicious input break out of quotes and inject arbitrary SQL commands."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "EF Core (C#), Prisma (Node.js), and SQLAlchemy (Python) are all examples of ORMs.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Each maps relational tables to strongly structured code models and generates parameterized SQL."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "You want to add an optional `bio` field to your live `Users` table without losing anyone's account. What should you do?",
+            "options": [
+              { "label": "Create an additive migration that adds a nullable `bio` column", "isCorrect": true },
+              { "label": "Drop the Users table and ask everyone to sign up again", "isCorrect": false },
+              { "label": "Edit the database file in Notepad", "isCorrect": false },
+              { "label": "Store bios in browser alerts", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Additive migrations safely evolve live production schemas with zero data loss."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why do parameterized queries stop SQL injection?",
+            "options": [
+              { "label": "The database compiles the SQL structure separately from the parameter values, so input is never executed as SQL", "isCorrect": true },
+              { "label": "They block all text containing letters", "isCorrect": false },
+              { "label": "They turn the database into read-only mode", "isCorrect": false },
+              { "label": "They hide the SQL port", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Separating SQL structure from data values makes injected quotes harmless literal characters."
+          }
+        ]
+      }
+    }
+  ]
+}
