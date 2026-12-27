@@ -744,6 +744,597 @@
           }
         ]
       }
+    },
+    {
+      "key": "fs-fe-06-t01",
+      "moduleKey": "fs-fe-06",
+      "title": "CSS Grid, Variables & Multi-Theme Styling",
+      "description": "Use CSS Grid for effortless 2D page layouts and CSS Custom Properties (--variables) to switch light and dark themes cleanly with zero duplicate stylesheets.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Know when to pick Flexbox (1D row/column) vs CSS Grid (2D rows and columns)",
+        "Use CSS custom properties (--bg, --text, --accent) to build instant multi-theme palettes",
+        "Create responsive auto-wrapping card grids with zero magic pixel math"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Grid & CSS Variables\n- **Flexbox** = 1D (one row or one column, like a navbar). **CSS Grid** = 2D (dashboards, sidebars + main content, card grids).\n- `grid-template-columns: repeat(3, minmax(0, 1fr));` creates 3 equal columns that never overflow.\n- **CSS Variables** (`:root { --bg: #fff; }` and `[data-theme=\"dark\"] { --bg: #0d0e10; }`) let one single line of JS switch your entire app's theme!",
+      "lessons": [
+        {
+          "title": "2D Grids & Theme Variables Made Painless",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Live CSS Grid sandbox plus the exact CSS variable pattern used by modern multi-theme apps.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Flexbox for Rows, Grid for Pages",
+              "contentMarkdown": "Once you know Flexbox and CSS Grid, you can build almost any layout on the web cleanly:\n- Use **Flexbox** when lining things up in **one direction** (like buttons in a toolbar or links in a header).\n- Use **CSS Grid** when arranging **both rows and columns** (like a sidebar + main workspace, or a 3-column card catalog).\n\nAnd for **Dark Mode / Themes**, don't write 500 duplicate CSS rules! Define **CSS Variables** once at the top (`--bg`, `--surface`, `--text`) and swap just those variables using a `data-theme=\"dark\"` attribute on `<html>`—every card, input, and button updates automatically!\n\nTry the live **CSS Grid Sandbox** right below to test 2 columns, 3 columns, and sidebar `1fr 2fr` splits."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Interactive Sandbox: Live CSS Grid Columns & Gap",
+              "diagramMermaid": "visual:css-grid-lab"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "CSS Variables for Instant Light & Dark Themes",
+              "codeLanguage": "css",
+              "codeSnippet": ":root {\n  --bg: #f7f6f2;\n  --surface: #ffffff;\n  --text: #141413;\n}\n\n[data-theme=\"dark\"] {\n  --bg: #0d0e10;\n  --surface: #141619;\n  --text: #f0efeb;\n}\n\n.cards {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));\n  gap: 16px;\n}\n\n.card { background: var(--surface); color: var(--text); }",
+              "expectedOutput": "Cards automatically wrap from 3 columns on desktop to 1 column on phones, and switching data-theme flips every surface instantly."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Using `1fr` without `minmax(0, 1fr)`**: Long code blocks or URLs inside a plain `1fr` grid cell can force the column to blow past the screen edge! Always use `minmax(0, 1fr)`.\n2. **Hardcoding `#000000` inside components**: Hardcoded hex colors ignore your dark theme! Always reference `var(--text)` or `var(--surface)`."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Choosing Grid vs Flexbox",
+              "interactivePayload": {
+                "prompt": "Why do modern apps define colors as CSS Custom Properties (`--bg`, `--surface`, `--text`) on `:root` and `[data-theme=\"dark\"]`?",
+                "options": [
+                  "Because browsers no longer support hex colors",
+                  "So switching one attribute updates every component's theme cleanly without duplicating layout CSS",
+                  "Because CSS variables run on the backend server",
+                  "To make images load faster"
+                ],
+                "correctIndex": 1,
+                "hint": "Think about how DAYRO Academy switches between Carbon Ink, Paper, Forest, Arctic, and Espresso without reloading the page.",
+                "explanation": "CSS variables separate color tokens from layout rules, letting a single `data-theme` change re-theme the entire UI instantaneously."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "CSS Grid Layout Guide — MDN",
+          "provider": "MDN",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout",
+          "resourceType": "Documentation",
+          "recommendationReason": "Clear visual reference for grid columns, fr units, and auto-fit.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Build an Auto-Responsive 3-Card Grid with Dark Mode",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Create a CSS Grid `.catalog` using `repeat(auto-fit, minmax(220px, 1fr))` and CSS variables `--bg` and `--text`, plus a `[data-theme=\"dark\"]` override.",
+          "starterCode": ":root { --bg: #fff; --text: #111; }\n/* Add [data-theme=\"dark\"] and .catalog grid */",
+          "codeLanguage": "css",
+          "acceptanceCriteria": [
+            "Uses CSS custom properties with var()",
+            "Responsive grid wraps cleanly without horizontal overflow"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: CSS Grid & Theme Variables",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does `minmax(0, 1fr)` prevent in a CSS Grid column?",
+            "options": [
+              { "label": "Wide child elements (like long code blocks) from forcing the grid column to overflow horizontally", "isCorrect": true },
+              { "label": "Text from appearing in bold", "isCorrect": false },
+              { "label": "Buttons from being clickable", "isCorrect": false },
+              { "label": "Dark mode from activating", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Plain `1fr` defaults to `minmax(auto, 1fr)`, which lets wide content push the column past the viewport."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "How do you read a CSS custom property named `--accent` inside a CSS rule?",
+            "options": [
+              { "label": "color: var(--accent);", "isCorrect": true },
+              { "label": "color: $accent;", "isCorrect": false },
+              { "label": "color: get(--accent);", "isCorrect": false },
+              { "label": "color: accent();", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`var(--property-name)` resolves the active CSS variable value for that element."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "You can use BOTH CSS Grid (for the overall page layout) and Flexbox (inside individual cards or toolbars) on the same page.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Grid and Flexbox complement each other: Grid handles 2D page structure while Flexbox aligns 1D rows."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "In CSS Grid, what does `grid-template-columns: 1fr 2fr;` create?",
+            "options": [
+              { "label": "Two columns where the second column is twice as wide as the first", "isCorrect": true },
+              { "label": "Three identical rows", "isCorrect": false },
+              { "label": "A hidden sidebar", "isCorrect": false },
+              { "label": "Two 1px borders", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`fr` stands for fractional share of available space: `1fr 2fr` divides space into 1/3 and 2/3."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What happens when JavaScript runs `document.documentElement.setAttribute('data-theme', 'dark')`?",
+            "options": [
+              { "label": "Any CSS variables defined under `[data-theme=\"dark\"]` immediately override the defaults across the page", "isCorrect": true },
+              { "label": "The browser reloads the server", "isCorrect": false },
+              { "label": "All HTML text is deleted", "isCorrect": false },
+              { "label": "It disconnects from the database", "isCorrect": false }
+            ],
+            "explanationMarkdown": "CSS custom properties cascade live whenever the matching attribute changes on `<html>`."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-fe-07-t01",
+      "moduleKey": "fs-fe-07",
+      "title": "JavaScript Data in Action: Arrays, Objects, map() & filter()",
+      "description": "Every web app renders lists of JSON objects—courses, messages, products. Master the 3 array superpowers (map, filter, find) with an interactive live pipeline.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Read and transform arrays of JSON objects cleanly using .filter(), .map(), and .find()",
+        "Use object destructuring (`const { name, price } = item`) to write readable code",
+        "Avoid mutating original arrays by mistake so state stays predictable"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Everyday JS Arrays\n- **`.filter(fn)`**: Keeps only items matching a condition (returns a **new** shorter array).\n- **`.map(fn)`**: Transforms every item into a new shape or HTML/JSX card (same length, **new** array).\n- **`.find(fn)`**: Returns the **first** matching item (or `undefined`).\n- **Destructuring**: `const { title, price } = product;` unpacks fields cleanly.",
+      "lessons": [
+        {
+          "title": "Turning Server JSON Lists Into Live UI Cards",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Master map(), filter(), and find() — the exact methods used in both Vanilla JS and React.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "The 3 Array Methods You Will Use Every Single Day",
+              "contentMarkdown": "When a backend API returns a list of 20 courses or products, you almost never write clunky `for (let i = 0; i < arr.length; i++)` loops in modern JavaScript. Instead, three clean methods handle 95% of UI work:\n\n1. **`.filter(...)`** — Search or narrow down a list (e.g., *only in-stock items*).\n2. **`.map(...)`** — Turn every data object into a formatted string, HTML card, or React `<Card />`.\n3. **`.find(...)`** — Grab one specific item by ID (e.g., `courses.find(c => c.id === selectedId)`).\n\nNotice the magic: `.filter()` and `.map()` **never destroy your original array**—they return brand-new arrays, which keeps your data clean and bug-free! Try clicking the live buttons in the sandbox below."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Interactive Lab: Chain .filter() and .map() Live",
+              "diagramMermaid": "visual:js-array-lab"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Filtering & Rendering Products Cleanly",
+              "codeLanguage": "javascript",
+              "codeSnippet": "const products = [\n  { id: 1, name: 'Keyboard', price: 45, inStock: true },\n  { id: 2, name: 'Mouse', price: 18, inStock: false },\n  { id: 3, name: 'USB Hub', price: 14, inStock: true }\n];\n\n// Keep only in-stock items, then map to display labels\nconst labels = products\n  .filter(p => p.inStock)\n  .map(({ name, price }) => `${name} ($${price})`);\n\nconsole.log(labels);",
+              "expectedOutput": "['Keyboard ($45)', 'USB Hub ($14)']"
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Forgetting `return` inside curly braces `{}`**: `arr.map(x => { x * 2 })` returns `[undefined, undefined]`! Either write `arr.map(x => x * 2)` (implicit return) OR `arr.map(x => { return x * 2; })`.\n2. **Using `.find()` when you wanted multiple matches**: `.find()` stops at the VERY FIRST match; use `.filter()` to get all matches."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: map() vs filter()",
+              "interactivePayload": {
+                "prompt": "You have 10 courses and want a new array containing ONLY the 3 courses where `completed === true`. Which array method should you call?",
+                "options": [
+                  ".map()",
+                  ".filter()",
+                  ".join()",
+                  ".push()"
+                ],
+                "correctIndex": 1,
+                "hint": "One method transforms every item (keeping all 10); another selects a subset matching a true/false test.",
+                "explanation": "`.filter(c => c.completed)` tests each item and returns a new array with only the matching items."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Array.prototype.map() — MDN",
+          "provider": "MDN",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/map",
+          "resourceType": "Documentation",
+          "recommendationReason": "Short, practical examples of .map() and chaining with .filter().",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Filter & Format Completed Tasks",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Given an array of task objects `{ id, title, done }`, chain `.filter()` and `.map()` to return an array of uppercase titles for tasks where `done === false`.",
+          "starterCode": "const tasks = [{ id: 1, title: 'Read SQL', done: true }, { id: 2, title: 'Build API', done: false }];\nconst todoTitles = tasks /* .filter(...).map(...) */;",
+          "codeLanguage": "javascript",
+          "acceptanceCriteria": [
+            "Returns ['BUILD API'] without mutating the original tasks array",
+            "Uses arrow functions cleanly"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: JavaScript Arrays, Objects & map/filter",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does `[1, 2, 3].map(n => n * 10)` return?",
+            "options": [
+              { "label": "[10, 20, 30]", "isCorrect": true },
+              { "label": "60", "isCorrect": false },
+              { "label": "[1, 2, 3, 10]", "isCorrect": false },
+              { "label": "10", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`.map()` transforms each element and returns a new array of the exact same length."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why does `[1, 2, 3].map(n => { n * 2 })` return `[undefined, undefined, undefined]`?",
+            "options": [
+              { "label": "Adding curly braces `{}` creates a function block that requires an explicit `return` statement", "isCorrect": true },
+              { "label": "JavaScript cannot multiply inside map()", "isCorrect": false },
+              { "label": "Arrays must have at least 5 elements", "isCorrect": false },
+              { "label": "n is a reserved keyword", "isCorrect": false }
+            ],
+            "explanationMarkdown": "With `{ ... }` you must write `return n * 2;`, or omit braces (`n => n * 2`) for an implicit return."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which method returns the **single first object** matching `u => u.id === 42`?",
+            "options": [
+              { "label": ".find()", "isCorrect": true },
+              { "label": ".filter()", "isCorrect": false },
+              { "label": ".map()", "isCorrect": false },
+              { "label": ".concat()", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`.find()` returns the first matching element directly (not wrapped in an array), or `undefined` if none match."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "`.filter()` and `.map()` leave the original array unchanged and return brand-new arrays.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Non-mutating array methods prevent subtle state bugs in both Vanilla JS and React."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does `const { email } = user;` do?",
+            "options": [
+              { "label": "Destructures `user.email` directly into a local variable named `email`", "isCorrect": true },
+              { "label": "Deletes email from the user object", "isCorrect": false },
+              { "label": "Sends an email automatically", "isCorrect": false },
+              { "label": "Converts user into an array", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Object destructuring extracts named properties cleanly in one line."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-fe-08-t01",
+      "moduleKey": "fs-fe-08",
+      "title": "React + Live Backend APIs (useEffect, Loading & Errors)",
+      "description": "Connect a React component to a real backend server safely: handle Loading, Error, and Empty states cleanly and avoid the #1 useEffect infinite-loop bug.",
+      "difficulty": "Intermediate",
+      "tier": "Applied",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain why data fetching runs inside useEffect(() => { ... }, []) instead of directly in render",
+        "Manage the 3 essential UI states for every API screen: loading, error, and data",
+        "Avoid infinite re-fetch loops by passing the right dependency array"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: React Data Fetching\n- Always track 3 states: `loading`, `error`, and `data`.\n- Put initial fetches inside `useEffect(() => { ... }, [])` — the empty `[]` dependency array means *\"run once when the component first appears\"*.\n- Missing the dependency array completely causes an **infinite loop** (fetch -> setState -> re-render -> fetch forever!).",
+      "lessons": [
+        {
+          "title": "Fetching Server Data in React Without Infinite Loops",
+          "lessonType": "ConceptualExplanation",
+          "summary": "The clean 3-state pattern (loading, error, data) every React fullstack screen uses.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Every Real Screen Has 3 States, Not 1",
+              "contentMarkdown": "When a React page opens, the data hasn't arrived from the server yet! A polished fullstack UI always handles all 3 moments cleanly:\n1. **Loading (`loading === true`)**: Show a calm skeleton or spinner so the user knows it's working.\n2. **Error (`error !== ''`)**: Show a clear message + Retry button if the network drops.\n3. **Ready (`data`)**: Render your list (or a friendly empty state if the list has 0 items).\n\nIn React, calling `fetch()` directly in the top body of a component would re-fire on *every single re-render*! Instead, wrap it in **`useEffect(() => { ... }, [])`**. That tiny empty array `[]` at the end tells React: *\"Run this effect once when the page mounts, not on every click.\"* If you want to re-fetch whenever `courseId` changes, put `[courseId]` in that array."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Clean React API Fetch Component",
+              "codeLanguage": "javascript",
+              "codeSnippet": "import { useEffect, useState } from 'react';\n\nfunction CourseList() {\n  const [courses, setCourses] = useState([]);\n  const [loading, setLoading] = useState(true);\n  const [error, setError] = useState('');\n\n  useEffect(() => {\n    async function load() {\n      try {\n        const res = await fetch('/api/v1/courses');\n        if (!res.ok) throw new Error('Could not load courses');\n        setCourses(await res.json());\n      } catch (err) {\n        setError(err.message);\n      } finally {\n        setLoading(false);\n      }\n    }\n    load();\n  }, []); // <-- Empty [] means run ONCE on mount!\n\n  if (loading) return <p>Loading courses...</p>;\n  if (error) return <p className=\"error\">{error}</p>;\n  return <ul>{courses.map(c => <li key={c.id}>{c.title}</li>)}</ul>;\n}",
+              "expectedOutput": "Displays 'Loading courses...', fetches /api/v1/courses once, then renders every course with a stable key prop."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Forgetting the `[]` dependency array**: `useEffect(() => { fetch().then(setCourses); })` with NO second argument triggers an infinite loop hammering your backend!\n2. **Forgetting `key={item.id}` inside `.map()`**: React needs a unique `key` (like the database ID, not random numbers) to update list items efficiently.\n3. **Making the `useEffect` callback itself `async`**: Write an inner `async function load()` inside `useEffect` and call it, because `useEffect` expects either nothing or a cleanup function—not a Promise."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: The Dependency Array",
+              "interactivePayload": {
+                "prompt": "A component fetches `/api/products` inside `useEffect(() => { loadProducts(); })` and calls `setProducts(data)`, but forgot the second argument (`[]`). What happens?",
+                "options": [
+                  "It fetches once and stops",
+                  "It enters an infinite loop: render -> fetch -> setProducts -> re-render -> fetch forever",
+                  "React refuses to compile",
+                  "It caches the response for 24 hours"
+                ],
+                "correctIndex": 1,
+                "hint": "With no dependency array, `useEffect` runs after EVERY single render—and `setProducts` triggers a new render!",
+                "explanation": "Omitting the dependency array causes `useEffect` to run after every render, creating an infinite fetch loop. Always pass `[]` (mount once) or `[filterId]`."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Synchronizing with Effects — React Docs",
+          "provider": "React",
+          "url": "https://react.dev/learn/synchronizing-with-effects",
+          "resourceType": "Documentation",
+          "recommendationReason": "Clear official explanation of useEffect dependencies and cleanup.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Add a Search Dependency to useEffect",
+          "category": "ModifyExisting",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Update a `useEffect` hook that fetches `/api/courses?q=${search}` so it automatically re-runs whenever the `search` state changes, while showing loading and error states.",
+          "starterCode": "useEffect(() => {\n  // fetch `/api/courses?q=${encodeURIComponent(search)}`\n}, [/* what goes here? */]);",
+          "codeLanguage": "javascript",
+          "acceptanceCriteria": [
+            "Includes [search] in the dependency array",
+            "Handles loading and error cleanly"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: React + Live APIs",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does an empty dependency array `[]` at the end of `useEffect(() => { ... }, [])` mean?",
+            "options": [
+              { "label": "Run the effect once when the component first mounts", "isCorrect": true },
+              { "label": "Never run the effect", "isCorrect": false },
+              { "label": "Run the effect every 10 milliseconds", "isCorrect": false },
+              { "label": "Delete all component state", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`[]` tells React the effect depends on no changing props/state, so it runs only once after initial mount."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why does React warn you to add a unique `key={item.id}` prop when rendering lists with `.map()`?",
+            "options": [
+              { "label": "So React can track which exact item changed, moved, or was deleted without re-creating the whole list", "isCorrect": true },
+              { "label": "To encrypt the item's text", "isCorrect": false },
+              { "label": "To sort the list alphabetically", "isCorrect": false },
+              { "label": "To store the list in PostgreSQL", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Stable unique keys let React reconcile list changes accurately and fast."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "If you want an effect to re-fetch whenever `userId` changes, you should put `[userId]` in the `useEffect` dependency array.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Listing `[userId]` re-runs the effect cleanly whenever `userId` changes."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which three UI states should every API-backed component handle?",
+            "options": [
+              { "label": "Loading, Error, and Ready/Empty Data", "isCorrect": true },
+              { "label": "Only Success", "isCorrect": false },
+              { "label": "Bold, Italic, and Underline", "isCorrect": false },
+              { "label": "Desktop, Printer, and Projector", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Handling loading, error, and empty/ready states ensures the UI never feels broken on slow networks."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why shouldn't you write `useEffect(async () => { ... }, [])` directly?",
+            "options": [
+              { "label": "An async function returns a Promise, whereas useEffect expects either nothing or a synchronous cleanup function", "isCorrect": true },
+              { "label": "JavaScript forbids async inside React files", "isCorrect": false },
+              { "label": "fetch() only works synchronously", "isCorrect": false },
+              { "label": "It breaks CSS flexbox", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Define an inner `async function load()` inside `useEffect` and invoke `load()` instead."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-fe-09-t01",
+      "moduleKey": "fs-fe-09",
+      "title": "Client-Side Routing & TypeScript Basics",
+      "description": "Learn how Single Page Apps (SPAs) switch pages instantly without full reloads, and see why TypeScript's gentle type shield stops silly typos before you deploy.",
+      "difficulty": "Intermediate",
+      "tier": "Applied",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": false,
+      "learningObjectives": [
+        "Explain how Single Page App (SPA) routing works (and why servers use a fallback to index.html)",
+        "Write basic TypeScript interfaces for API objects (string, number, boolean, optional ?)",
+        "Recognize how TypeScript compiles down to standard JavaScript and catches typos inside VS Code"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: SPA Routing & TypeScript\n- **SPA Routing**: Intercepts clicks, updates the URL (`#home` or History API `/courses/1`), and swaps only the main content—instant transitions!\n- **Server Fallback**: When a user refreshes `/courses/1`, the server returns `index.html` so the frontend router takes over (instead of a 404).\n- **TypeScript** = JavaScript + optional type annotations (`interface User { id: string; email: string; }`) that catch typos like `user.emial` at edit time.",
+      "lessons": [
+        {
+          "title": "Instant Navigation & Catching Typos Before Production",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Plain-English guide to client-side routing and the 20% of TypeScript that gives 80% of the benefit.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why TypeScript Feels Like a Friendly Co-Pilot",
+              "contentMarkdown": "Two things turn a messy growing frontend into a calm, professional codebase:\n\n1. **Client-Side Routing**: Notice how clicking **Home → Learn → Practice** in DAYRO Academy feels instant with zero white page flash! Instead of asking the server for a brand-new HTML page every click, JavaScript updates the URL and swaps only the `<main>` content. *(Tip: On deploy, configure a fallback route to `index.html` so refreshing `/courses/1` doesn't return 404!)*\n2. **TypeScript Basics**: Plain JavaScript happily lets you write `user.emial.toLowerCase()`—and won't tell you about the typo until a real user clicks the button and crashes! **TypeScript** adds a simple blueprint (`interface User`) right on top of JavaScript so VS Code underlines `emial` in red immediately. You don't need advanced TypeScript wizardry—just typing your API responses and function inputs eliminates half of all frontend bugs!"
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Illustration: Plain JS Crash vs TypeScript Compile-Time Shield",
+              "diagramMermaid": "visual:ts-bug-catcher"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "The 20% of TypeScript That Delivers 80% of Value",
+              "codeLanguage": "typescript",
+              "codeSnippet": "interface Course {\n  id: string;\n  title: string;\n  progressPercent: number;\n  subtitle?: string; // '?' means optional\n}\n\nfunction formatProgress(course: Course): string {\n  return `${course.title}: ${course.progressPercent}%`;\n  // Typo like course.titel would be caught RED right in VS Code!\n}",
+              "expectedOutput": "VS Code autocompletes every property on `course` and flags typos immediately before the code ever runs."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Putting `: any` everywhere in TypeScript**: Typing `: any` turns off the safety shield completely—use simple `interface` types or `unknown` instead.\n2. **Thinking TypeScript runs directly in browsers**: Browsers run plain JavaScript—TypeScript checks your types and strips them away at build time (zero runtime slowdown!)."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: When Does TypeScript Catch Errors?",
+              "interactivePayload": {
+                "prompt": "When does TypeScript catch a misspelled property like `course.titel` instead of `course.title`?",
+                "options": [
+                  "Only after a user reports a crash in production",
+                  "During development/build time inside your editor and compiler—before the code ever deploys",
+                  "Inside PostgreSQL",
+                  "Never — TypeScript only checks CSS"
+                ],
+                "correctIndex": 1,
+                "hint": "TypeScript analyzes your types statically before producing the final JavaScript bundle.",
+                "explanation": "TypeScript performs static type checking at edit and compile time, catching typos and mismatched API shapes before deployment."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "TypeScript for JavaScript Programmers — Official 5-Min Intro",
+          "provider": "TypeScript",
+          "url": "https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html",
+          "resourceType": "Documentation",
+          "recommendationReason": "Concise official intro covering interfaces and basic types without overwhelming jargon.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Define a TypeScript Interface for a User Profile API",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Write a TypeScript `interface UserProfile` with `id` (string), `email` (string), `streakDays` (number), and optional `avatarUrl` (`string`), plus a typed function `greet(user: UserProfile): string`.",
+          "starterCode": "interface UserProfile {\n  // define fields here\n}",
+          "codeLanguage": "typescript",
+          "acceptanceCriteria": [
+            "Uses string, number, and optional ? correctly",
+            "No `any` types used"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: SPA Routing & TypeScript Basics",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why does a Single Page App (SPA) server configure a fallback route returning `index.html`?",
+            "options": [
+              { "label": "So refreshing a deep client-side URL like `/courses/42` loads the app instead of returning a server 404", "isCorrect": true },
+              { "label": "To disable API endpoints", "isCorrect": false },
+              { "label": "To hide CSS files", "isCorrect": false },
+              { "label": "To log users out automatically", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Client-side routes live in JS; the server must serve `index.html` on browser refresh so the JS router can render the route."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does the `?` mean in `interface User { bio?: string; }` in TypeScript?",
+            "options": [
+              { "label": "The `bio` property is optional and may be omitted or undefined", "isCorrect": true },
+              { "label": "The `bio` property is encrypted", "isCorrect": false },
+              { "label": "The property must contain a question mark", "isCorrect": false },
+              { "label": "It deletes the field at runtime", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`?` marks an interface property as optional."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "TypeScript compiles down to standard JavaScript before running in the browser.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Browsers execute the compiled JavaScript output; TypeScript's type annotations are erased at build time."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why should beginners avoid scattering `: any` everywhere in TypeScript?",
+            "options": [
+              { "label": "`: any` turns off type checking for that variable, losing the bug-catching benefit of TypeScript", "isCorrect": true },
+              { "label": "`: any` slows down network requests", "isCorrect": false },
+              { "label": "`: any` is a syntax error", "isCorrect": false },
+              { "label": "`: any` breaks HTML forms", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`: any` disables type safety; defining small interfaces takes seconds and protects your code."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the biggest practical benefit of client-side SPA routing?",
+            "options": [
+              { "label": "Fast, smooth view transitions without reloading the entire browser page and sidebar every click", "isCorrect": true },
+              { "label": "It replaces databases", "isCorrect": false },
+              { "label": "It removes the need for HTTPS", "isCorrect": false },
+              { "label": "It works without JavaScript", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Keeping the shell loaded and swapping only the active view makes web apps feel snappy like desktop apps."
+          }
+        ]
+      }
     }
   ]
 }

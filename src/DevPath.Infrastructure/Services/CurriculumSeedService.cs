@@ -58,25 +58,86 @@ public class CurriculumSeedService(DevPathDbContext db)
             await File.ReadAllTextAsync(pathFile, ct), JsonHelpers.DefaultOptions);
         if (pack is null) return new StarterSyncResult(0, 0);
 
-        var hasPath = await db.LearningPaths.AnyAsync(
-            p => p.UserId == userId && p.Title == pack.LearningPath.Title, ct);
+        var existingPath = await db.LearningPaths
+            .Include(p => p.PathCourses)
+                .ThenInclude(pc => pc.Course)
+                    .ThenInclude(c => c.Modules)
+                        .ThenInclude(m => m.Topics)
+                            .ThenInclude(t => t.Assessments)
+                                .ThenInclude(a => a.Questions)
+            .FirstOrDefaultAsync(p => p.UserId == userId && p.Title == pack.LearningPath.Title, ct);
 
-        if (!hasPath)
+        if (existingPath is null)
         {
             var seeded = await SeedPathPackForUserAsync(userId, contentSeedDirectory, pathFileName, topicGlob, autoEnrol, ct);
             return new StarterSyncResult(seeded.AddedTopics, seeded.AddedQuestions);
         }
 
-        var moduleKeyMeta = new Dictionary<string, (string CourseTitle, string ModuleTitle)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var c in pack.Courses)
-            foreach (var m in c.Modules)
-                moduleKeyMeta[m.Key] = (c.Title, m.Title);
+        // Match each official pack course to the user's existing course (by Title or Path SortOrder),
+        // and additively create any newly added official modules without touching user progress or custom lessons.
+        var moduleByKey = new Dictionary<string, Module>(StringComparer.OrdinalIgnoreCase);
+        int addedModules = 0;
 
-        var userModules = await db.Modules
-            .Include(m => m.Course)
-            .Include(m => m.Topics).ThenInclude(t => t.Assessments).ThenInclude(a => a.Questions)
-            .Where(m => m.Course.UserId == userId)
-            .ToListAsync(ct);
+        foreach (var c in pack.Courses)
+        {
+            var existingCourse = existingPath.PathCourses
+                .Select(pc => pc.Course)
+                .FirstOrDefault(ec => string.Equals(ec.Title, c.Title, StringComparison.OrdinalIgnoreCase))
+                ?? existingPath.PathCourses
+                    .FirstOrDefault(pc => pc.SortOrder == c.SortOrder)?.Course;
+
+            if (existingCourse is null) continue;
+
+            // Gently refresh official stack metadata when a pack course expands (preserving custom renames)
+            var prefix = c.Title.Split(':')[0];
+            if (existingCourse.Title.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                existingCourse.Title = c.Title;
+                existingCourse.Technology = c.Technology;
+                existingCourse.Description = c.Description;
+                existingCourse.EstimatedHours = c.EstimatedHours;
+            }
+
+            int nextSortOrder = existingCourse.Modules.Count == 0
+                ? 1
+                : existingCourse.Modules.Max(m => m.SortOrder) + 1;
+
+            foreach (var m in c.Modules)
+            {
+                var existingMod = existingCourse.Modules.FirstOrDefault(em =>
+                    string.Equals(em.Title, m.Title, StringComparison.OrdinalIgnoreCase));
+
+                if (existingMod is null)
+                {
+                    var newModule = new Module
+                    {
+                        CourseId = existingCourse.Id,
+                        Course = existingCourse,
+                        Title = m.Title,
+                        Description = m.Description,
+                        Difficulty = ParseEnum(m.Difficulty, DifficultyLevel.Beginner),
+                        EstimatedMinutes = m.EstimatedMinutes,
+                        SortOrder = nextSortOrder++,
+                        IsRequired = m.IsRequired
+                    };
+                    db.Modules.Add(newModule);
+                    existingCourse.Modules.Add(newModule);
+                    moduleByKey[m.Key] = newModule;
+                    addedModules++;
+                }
+                else
+                {
+                    moduleByKey[m.Key] = existingMod;
+                }
+            }
+        }
+
+        if (addedModules > 0)
+        {
+            existingPath.EstimatedHours = pack.LearningPath.EstimatedHours;
+            existingPath.Description = pack.LearningPath.Description;
+            await db.SaveChangesAsync(ct);
+        }
 
         var richFiles = Directory.Exists(contentSeedDirectory)
             ? Directory.GetFiles(contentSeedDirectory, topicGlob).OrderBy(f => f).ToList()
@@ -85,6 +146,7 @@ public class CurriculumSeedService(DevPathDbContext db)
         int addedTopics = 0;
         int addedQuestions = 0;
         var resolvedTopicByKey = new Dictionary<string, Topic>(StringComparer.OrdinalIgnoreCase);
+        var pendingPrereqs = new List<(string TopicKey, List<string> PrereqKeys)>();
 
         foreach (var file in richFiles)
         {
@@ -94,18 +156,15 @@ public class CurriculumSeedService(DevPathDbContext db)
 
             foreach (var t in richPack.Topics)
             {
-                if (!moduleKeyMeta.TryGetValue(t.ModuleKey, out var meta)) continue;
-                var targetModule = userModules.FirstOrDefault(m =>
-                    string.Equals(m.Course.Title, meta.CourseTitle, StringComparison.OrdinalIgnoreCase) &&
-                    string.Equals(m.Title, meta.ModuleTitle, StringComparison.OrdinalIgnoreCase));
-
-                if (targetModule is null) continue;
+                if (!moduleByKey.TryGetValue(t.ModuleKey, out var targetModule)) continue;
 
                 if (targetModule.Topics.Count == 0)
                 {
                     var topic = AddRichTopicEntities(targetModule, t);
                     targetModule.Topics.Add(topic);
                     if (!string.IsNullOrWhiteSpace(t.Key)) resolvedTopicByKey[t.Key] = topic;
+                    if (t.PrerequisiteTopicKeys is { Count: > 0 })
+                        pendingPrereqs.Add((t.Key, t.PrerequisiteTopicKeys));
                     addedTopics++;
                     addedQuestions += t.Assessment?.Questions?.Count ?? 0;
                 }
@@ -129,6 +188,24 @@ public class CurriculumSeedService(DevPathDbContext db)
                             addedQuestions++;
                         }
                     }
+                }
+            }
+        }
+
+        if (addedTopics > 0)
+        {
+            await db.SaveChangesAsync(ct);
+            foreach (var (topicKey, prereqKeys) in pendingPrereqs)
+            {
+                if (!resolvedTopicByKey.TryGetValue(topicKey, out var topic)) continue;
+                foreach (var pk in prereqKeys)
+                {
+                    if (!resolvedTopicByKey.TryGetValue(pk, out var prereq) || prereq.Id == topic.Id) continue;
+                    db.TopicPrerequisites.Add(new TopicPrerequisite
+                    {
+                        TopicId = topic.Id,
+                        PrerequisiteTopicId = prereq.Id
+                    });
                 }
             }
         }

@@ -53,7 +53,7 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         Assert.NotNull(courses);
         Assert.Equal(10, courses.Count);
 
-        // Verify 100% of all 58 modules across both paths (40 C# + 18 Fullstack) have real authored topics
+        // Verify 100% of all 72 modules across both paths (40 C# + 32 Fullstack) have real authored topics
         int totalModules = 0;
         var seenTiers = new HashSet<TopicTier>();
         foreach (var c in courses)
@@ -65,7 +65,7 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
             foreach (var t in detail.Modules.SelectMany(m => m.Topics))
                 seenTiers.Add(t.Tier);
         }
-        Assert.Equal(58, totalModules);
+        Assert.Equal(72, totalModules);
         Assert.Contains(TopicTier.Essential, seenTiers);
         Assert.Contains(TopicTier.Applied, seenTiers);
         Assert.Contains(TopicTier.Advanced, seenTiers);
@@ -84,13 +84,13 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         Assert.NotEmpty(topicDetail.CodingExercises);
         Assert.NotEmpty(topicDetail.Assessments);
 
-        // Verify cross-stage Placement Diagnostic (25 questions) AND every single one of the 58 topic quizzes has >= 5 questions
+        // Verify cross-stage Placement Diagnostic (25 questions) AND every single one of the 72 topic quizzes has >= 5 questions
         var assessments = await _client.GetFromJsonAsync<List<AssessmentSummaryDto>>("/api/v1/assessments", JsonOpts);
         var diagnostic = assessments!.Single(a => a.IsDiagnosticPlacement);
         Assert.Equal(25, diagnostic.TotalQuestionsInBank);
 
         var topicQuizzes = assessments!.Where(a => !a.IsDiagnosticPlacement).ToList();
-        Assert.Equal(58, topicQuizzes.Count);
+        Assert.Equal(72, topicQuizzes.Count);
         Assert.All(topicQuizzes, q => Assert.True(q.TotalQuestionsInBank >= 5, $"Quiz '{q.Title}' only has {q.TotalQuestionsInBank} questions."));
 
         // Verify login works with the registered credentials
@@ -655,5 +655,53 @@ public class DevPathApiIntegrationTests : IClassFixture<DevPathWebFactory>
         Assert.False(signedIn!.IsNewAccount);
         Assert.Equal(existing.User.Id, signedIn.User.Id);
         Assert.True(signedIn.User.IsEmailVerified);
+    }
+
+    [Fact]
+    public async Task CurriculumSync_AdditivelyImportsNewlyExpandedModules_WithoutOverwritingExistingProgress()
+    {
+        await RegisterAndAuthenticateAsync("syncmod");
+
+        var courses = await _client.GetFromJsonAsync<List<CourseSummaryDto>>("/api/v1/courses", JsonOpts);
+        var frontend = courses!.Single(c => c.Title.StartsWith("Frontend Stack:", StringComparison.OrdinalIgnoreCase));
+        var backend = courses!.Single(c => c.Title.StartsWith("Backend Stack:", StringComparison.OrdinalIgnoreCase));
+
+        var feDetail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{frontend.Id}", JsonOpts);
+        var beDetail = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{backend.Id}", JsonOpts);
+        Assert.Equal(9, feDetail!.Modules.Count);
+        Assert.Equal(9, beDetail!.Modules.Count);
+
+        // Mark a lesson completed on Frontend Module 1 to simulate an existing learner's progress
+        var firstTopicId = feDetail.Modules.First().Topics.First().Id;
+        var firstTopicDetail = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{firstTopicId}", JsonOpts);
+        var firstLessonId = firstTopicDetail!.Lessons.First().Id;
+        (await _client.PostAsync($"/api/v1/lessons/{firstLessonId}/complete?completed=true", null)).EnsureSuccessStatusCode();
+
+        // Simulate an older account that only had the earlier modules by removing two newly expanded modules
+        var feNewMod = feDetail.Modules.Last();
+        var beNewMod = beDetail.Modules.Last();
+        (await _client.DeleteAsync($"/api/v1/modules/{feNewMod.Id}")).EnsureSuccessStatusCode();
+        (await _client.DeleteAsync($"/api/v1/modules/{beNewMod.Id}")).EnsureSuccessStatusCode();
+
+        // Trigger additive curriculum sync
+        var syncRes = await _client.PostAsync("/api/v1/curriculum/sync-starter-content", null);
+        syncRes.EnsureSuccessStatusCode();
+        var syncBody = await syncRes.Content.ReadAsStringAsync();
+        Assert.Contains("\"addedTopics\":2", syncBody);
+
+        // Verify both modules + their topics/quizzes were cleanly restored
+        var feAfter = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{frontend.Id}", JsonOpts);
+        var beAfter = await _client.GetFromJsonAsync<CourseDetailDto>($"/api/v1/courses/{backend.Id}", JsonOpts);
+        Assert.Equal(9, feAfter!.Modules.Count);
+        Assert.Equal(9, beAfter!.Modules.Count);
+
+        // Verify existing user progress on Module 1 was untouched
+        var topicAfter = await _client.GetFromJsonAsync<TopicDetailDto>($"/api/v1/topics/{firstTopicId}", JsonOpts);
+        Assert.True(topicAfter!.Lessons.First().IsCompleted);
+
+        // Second sync must be a no-op
+        var syncRes2 = await _client.PostAsync("/api/v1/curriculum/sync-starter-content", null);
+        syncRes2.EnsureSuccessStatusCode();
+        Assert.Contains("\"addedTopics\":0", await syncRes2.Content.ReadAsStringAsync());
     }
 }

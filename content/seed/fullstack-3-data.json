@@ -578,6 +578,448 @@
           }
         ]
       }
+    },
+    {
+      "key": "fs-db-05-t01",
+      "moduleKey": "fs-db-05",
+      "title": "Dashboard SQL: LEFT JOIN, COUNT, SUM & GROUP BY",
+      "description": "Power real analytics dashboards directly in PostgreSQL: count items per category, compute revenue totals with SUM, and keep zero-order rows visible with LEFT JOIN.",
+      "difficulty": "Beginner",
+      "tier": "Applied",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain the difference between INNER JOIN (only matching rows) and LEFT JOIN (keep all left rows even with 0 matches)",
+        "Use COUNT, SUM, AVG, and GROUP BY to compute dashboard summaries directly in SQL",
+        "Use HAVING to filter grouped results cleanly (vs WHERE for individual rows)"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Analytics SQL\n- **`INNER JOIN`**: Drops rows that have no match (e.g., users with 0 orders disappear!).\n- **`LEFT JOIN`**: Keeps ALL rows from the left table (users with 0 orders show `COUNT = 0`).\n- **`GROUP BY`** buckets rows together so `COUNT(*)`, `SUM(total)`, and `AVG(score)` summarize each group.\n- **`WHERE`** filters rows *before* grouping; **`HAVING`** filters groups *after* grouping.",
+      "lessons": [
+        {
+          "title": "Answering Real Dashboard Questions Directly in SQL",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Stop pulling 50,000 rows into JavaScript or C# just to count them—let PostgreSQL summarize in milliseconds.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Your Database Should Do the Counting",
+              "contentMarkdown": "Imagine building an Admin Dashboard showing: *\"How many orders has each customer placed, and how much have they spent?\"*\n\nA classic beginner mistake is fetching ALL 100,000 order rows into your backend API and counting them in a `foreach` loop. That wastes memory and bandwidth! PostgreSQL can compute the exact summary in **5 milliseconds** using `GROUP BY`, `COUNT`, and `SUM`.\n\n**And know `INNER JOIN` vs `LEFT JOIN`:**\n- `INNER JOIN` only returns customers who have **at least 1 order**.\n- `LEFT JOIN` keeps **every customer**, even brand-new customers with `0` orders (which is almost always what you want on a user dashboard!)."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Customer Order Summary Dashboard Query",
+              "codeLanguage": "sql",
+              "codeSnippet": "SELECT\n  u.id,\n  u.name,\n  COUNT(o.id) AS order_count,\n  COALESCE(SUM(o.total_cents), 0) AS total_spent_cents\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id\nGROUP BY u.id, u.name\nORDER BY total_spent_cents DESC;",
+              "expectedOutput": "Lists every user (even those with 0 orders!) alongside their exact order count and total spend."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Using `COUNT(*)` instead of `COUNT(o.id)` with `LEFT JOIN`**: `COUNT(*)` counts the `NULL` row as `1`, falsely telling you a brand-new user has 1 order! Always count a column from the joined table (`COUNT(o.id)`).\n2. **Forgetting `COALESCE(SUM(...), 0)`**: `SUM` of zero rows returns `NULL` instead of `0`; `COALESCE(..., 0)` turns `NULL` cleanly into `0`."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Keeping Zero-Order Users",
+              "interactivePayload": {
+                "prompt": "You want a report showing EVERY course in your catalog along with how many students enrolled—including brand-new courses with `0` students. Which join should you use?",
+                "options": [
+                  "INNER JOIN",
+                  "LEFT JOIN (with courses on the left)",
+                  "DROP JOIN",
+                  "No JOIN is needed"
+                ],
+                "correctIndex": 1,
+                "hint": "INNER JOIN hides rows that have no matching enrolment; which join preserves every row from the left table?",
+                "explanation": "`LEFT JOIN` keeps every course from the left table and lets `COUNT(e.id)` return `0` for courses without enrolments yet."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "PostgreSQL Aggregate Functions",
+          "provider": "PostgreSQL",
+          "url": "https://www.postgresql.org/docs/current/tutorial-agg.html",
+          "resourceType": "Documentation",
+          "recommendationReason": "Short, clear official guide to COUNT, SUM, GROUP BY, and HAVING.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Write a Top-Categories Sales Summary Query",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Given `products(id, category, price_cents)`, write a SQL query that groups by `category`, counts products per category, and shows only categories with at least 3 products (`HAVING COUNT(*) >= 3`).",
+          "starterCode": "SELECT category, COUNT(*) AS item_count\nFROM products\n-- add GROUP BY and HAVING",
+          "codeLanguage": "sql",
+          "acceptanceCriteria": [
+            "Uses GROUP BY category",
+            "Uses HAVING COUNT(*) >= 3 rather than WHERE"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Dashboard SQL & Aggregations",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the key difference between `WHERE` and `HAVING` in SQL?",
+            "options": [
+              { "label": "`WHERE` filters individual rows before grouping; `HAVING` filters aggregated groups after `GROUP BY`", "isCorrect": true },
+              { "label": "They are 100% interchangeable everywhere", "isCorrect": false },
+              { "label": "`HAVING` deletes rows permanently", "isCorrect": false },
+              { "label": "`WHERE` only works with numbers", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Because aggregates like `COUNT(*)` or `SUM(amount)` exist only after grouping, filtering on them requires `HAVING`."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "When using `LEFT JOIN` to count each user's orders, why should you write `COUNT(o.id)` instead of `COUNT(*)`?",
+            "options": [
+              { "label": "`COUNT(*)` counts the unmatched NULL-padded row as 1, while `COUNT(o.id)` ignores NULLs and accurately returns 0", "isCorrect": true },
+              { "label": "`COUNT(*)` is illegal in PostgreSQL", "isCorrect": false },
+              { "label": "`COUNT(o.id)` sorts alphabetically", "isCorrect": false },
+              { "label": "No difference at all", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`COUNT(column)` skips `NULL` values, making it exact for `LEFT JOIN` counts."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does `COALESCE(SUM(total_cents), 0)` do?",
+            "options": [
+              { "label": "Returns 0 instead of NULL when there are no matching rows to sum", "isCorrect": true },
+              { "label": "Multiplies the sum by 0", "isCorrect": false },
+              { "label": "Deletes NULL rows", "isCorrect": false },
+              { "label": "Rounds to the nearest 100", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`COALESCE` returns the first non-null argument, keeping numeric totals clean."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Computing `COUNT` and `SUM` in SQL is generally much faster and uses less memory than downloading 50,000 rows into your API and looping over them.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Databases are engineered to aggregate rows locally and send back just a tiny summary result."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which join keeps every row from the left table even when no matching row exists in the right table?",
+            "options": [
+              { "label": "LEFT JOIN", "isCorrect": true },
+              { "label": "INNER JOIN", "isCorrect": false },
+              { "label": "DELETE JOIN", "isCorrect": false },
+              { "label": "LIMIT JOIN", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`LEFT JOIN` preserves all left-hand records and fills unmatched right-hand columns with `NULL`."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-db-06-t01",
+      "moduleKey": "fs-db-06",
+      "title": "Database Speed: Indexes, Pagination & Avoiding N+1 Bugs",
+      "description": "Learn why a 1-line database index turns a 420ms table crawl into a 2ms lookup, and how to dodge the famous N+1 query slowdown in ORMs.",
+      "difficulty": "Intermediate",
+      "tier": "Applied",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain how a B-Tree database index works using the back-of-a-textbook index analogy",
+        "Know which columns deserve indexes (foreign keys, WHERE/ORDER BY filters) and why indexing EVERY column slows writes",
+        "Spot and fix the classic N+1 query problem when loading lists with related records"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Database Performance\n- **Index** = Textbook index at the back of a book: jumps straight to Row #8,412 in `2ms` instead of reading all 100,000 pages (`Full Table Scan`).\n- Index columns you frequently search/filter/join on (`email`, `user_id`, `(user_id, created_at)`). Don't blindly index every column (each index adds slight write overhead).\n- **N+1 Query Trap**: Fetching 50 courses (1 query), then running 1 extra query *inside a loop* for each course's modules (50 queries = 51 total!). Fix by eager-loading (`JOIN` / `.Include()`).",
+      "lessons": [
+        {
+          "title": "The Textbook Index Trick & The Famous N+1 Trap",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Interactive speed race comparing indexed vs unindexed queries plus spotting N+1 loops.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Why Would You Read All 500 Pages to Find One Word?",
+              "contentMarkdown": "Without an index, finding `WHERE email = 'lina@dayro.dev'` forces PostgreSQL to read **every single row** from Row #1 to Row #100,000 (**Full Table Scan**). Adding an **Index** (`CREATE INDEX idx_users_email ON users(email);`) builds a sorted lookup tree (just like the alphabetical index at the back of a textbook!) so PostgreSQL finds the exact row in **3–4 hops (~2ms)**!\n\nHit **Run Query Race** below to feel the difference, then watch out for the #1 ORM performance bug—the **N+1 Query Trap**:\n- You load 50 posts (`1` query).\n- Inside a `for` loop, you query the author for each post (`50` queries!).\n- Total = **51 database round-trips** instead of **1 single JOIN** (`.Include(p => p.Author)` in EF Core or `include: { author: true }` in Prisma)!"
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Interactive Race: B-Tree Index Lookup vs Full Table Scan",
+              "diagramMermaid": "visual:sql-index-race"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Creating a Targeted Composite Index in PostgreSQL",
+              "codeLanguage": "sql",
+              "codeSnippet": "-- Speeds up: SELECT * FROM orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 20;\nCREATE INDEX idx_orders_user_created\n  ON orders (user_id, created_at DESC);",
+              "expectedOutput": "PostgreSQL jumps straight to that user's newest 20 orders in ~1-2ms even with millions of total rows."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Indexing every single column**: Every `INSERT`/`UPDATE` has to update every index on that table—only index columns actually used in `WHERE`, `JOIN`, or `ORDER BY`.\n2. **Running database queries inside a `for`/`map` loop**: That's the N+1 trap! Fetch related data in one `JOIN` or `WHERE id IN (...)` query instead."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Spotting the N+1 Trap",
+              "interactivePayload": {
+                "prompt": "Your endpoint fetches 30 courses with 1 query, then loops over each course and runs `SELECT * FROM modules WHERE course_id = ?` inside the loop. How many database queries ran, and what is this bug called?",
+                "options": [
+                  "2 queries — Normal Join",
+                  "31 queries — The N+1 Query Problem",
+                  "1 query — B-Tree Index",
+                  "0 queries — Cache Hit"
+                ],
+                "correctIndex": 1,
+                "hint": "Count 1 query for the list of 30 courses + 30 queries inside the loop.",
+                "explanation": "1 initial query + N (30) per-item queries = 31 queries (**N+1 problem**). Fix it by eager-loading with a single `JOIN` / `.Include()`."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Use The Index, Luke! — Beginner SQL Indexing Guide",
+          "provider": "Use The Index, Luke",
+          "url": "https://use-the-index-luke.com/",
+          "resourceType": "Guide",
+          "recommendationReason": "The clearest developer-friendly visual explanation of how database indexes work.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Add an Index for a Slow User-Feed Query",
+          "category": "RefactorCode",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Your app frequently runs `SELECT * FROM study_sessions WHERE user_id = $1 ORDER BY started_at DESC LIMIT 10;`. Write the single `CREATE INDEX` statement that makes this query fast.",
+          "starterCode": "CREATE INDEX idx_study_sessions_user_started\n  ON study_sessions (/* columns */);",
+          "codeLanguage": "sql",
+          "acceptanceCriteria": [
+            "Puts equality filter column (user_id) first, then sort column (started_at DESC)",
+            "Explains why column order matters in composite indexes"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Indexes & Query Speed",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "How does a database **index** speed up `WHERE email = 'sam@dayro.dev'`?",
+            "options": [
+              { "label": "It lets the database look up the row via a sorted tree structure in a few hops instead of scanning every row", "isCorrect": true },
+              { "label": "It deletes half the rows in the table", "isCorrect": false },
+              { "label": "It disables foreign keys", "isCorrect": false },
+              { "label": "It converts SQL into CSS", "isCorrect": false }
+            ],
+            "explanationMarkdown": "B-Tree indexes allow logarithmic lookups (~2ms) instead of linear full table scans."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the trade-off of adding too many unnecessary indexes to a table?",
+            "options": [
+              { "label": "Every INSERT, UPDATE, and DELETE gets slower and uses extra disk space because all indexes must be kept updated", "isCorrect": true },
+              { "label": "SELECT queries stop working", "isCorrect": false },
+              { "label": "Users get logged out", "isCorrect": false },
+              { "label": "There is zero trade-off", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Indexes accelerate reads at the cost of extra write work and storage—create them purposefully."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "How do you fix an **N+1 query bug** when loading 40 orders and each order's customer?",
+            "options": [
+              { "label": "Fetch orders and customers together using a JOIN or ORM eager loading (.Include / include)", "isCorrect": true },
+              { "label": "Add a sleep(1000) inside the loop", "isCorrect": false },
+              { "label": "Remove the Primary Key", "isCorrect": false },
+              { "label": "Return HTML instead of JSON", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Eager loading via `JOIN` or `WHERE id IN (...)` collapses N+1 round-trips down to 1–2 fast queries."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "In a composite index `ON orders (user_id, created_at DESC)`, putting the equality filter (`user_id`) first lets PostgreSQL jump right to that user's already-sorted orders.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Leading with the equality column (`user_id`) followed by the sort column (`created_at`) is the classic index sweet spot."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which PostgreSQL command lets you inspect whether a query used an **Index Scan** or a slow **Seq Scan**?",
+            "options": [
+              { "label": "EXPLAIN ANALYZE", "isCorrect": true },
+              { "label": "DROP TABLE", "isCorrect": false },
+              { "label": "GIT STATUS", "isCorrect": false },
+              { "label": "CONSOLE LOG", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`EXPLAIN ANALYZE` shows the exact execution plan and real timing of any SQL query."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-db-07-t01",
+      "moduleKey": "fs-db-07",
+      "title": "Transactions (ACID), Data Integrity & Cloud Backups",
+      "description": "Make sure money, inventory, and multi-step updates NEVER end up half-finished! Test real crash recovery in our interactive ACID Bank Transfer simulator.",
+      "difficulty": "Intermediate",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain why multi-step writes (like deducting stock + creating an order) MUST run inside a single Transaction",
+        "Use BEGIN, COMMIT, and ROLLBACK (or ORM transaction blocks) for all-or-nothing safety",
+        "Follow simple production backup & point-in-time recovery habits so human mistakes are never fatal"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Transactions & Backups\n- **Transaction (`BEGIN` → `COMMIT` / `ROLLBACK`)**: Guarantees **all-or-nothing (Atomicity)**—either EVERY step succeeds together, or EVERY step rolls back cleanly.\n- Classic use cases: bank transfers, e-commerce checkout (decrement stock + create order), user signup + initial seed.\n- **Backups**: Managed databases like **Neon** offer automatic Point-in-Time Restore & branching—and you can always take manual snapshots with `pg_dump` before risky changes.",
+      "lessons": [
+        {
+          "title": "All-or-Nothing Safety for Critical Writes",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Interactive bank-transfer crash simulator demonstrating why Transactions protect real businesses.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "What Happens If the Server Crashes Halfway Through Checkout?",
+              "contentMarkdown": "Imagine Alice transfers **$50** to Bob. Behind the scenes, that takes **two** SQL updates:\n1. Subtract $50 from Alice.\n2. Add $50 to Bob.\n\nNow imagine the power flickers right between Step 1 and Step 2! Without a **Database Transaction**, Alice loses $50 and Bob gets $0—money literally vanished into thin air!\n\nWrapping both updates inside **`BEGIN` ... `COMMIT`** tells PostgreSQL: *\"Treat these steps as ONE indivisible unit (Atomic). If anything fails before `COMMIT`, automatically **`ROLLBACK`** everything as if nothing happened!\"*\n\nClick the buttons in the interactive **ACID Bank Transfer Simulator** below to watch what happens WITH vs WITHOUT a transaction!"
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Interactive Simulator: Server Crash With vs Without a Transaction",
+              "diagramMermaid": "visual:acid-transaction"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Atomic Transfer Transaction in PostgreSQL",
+              "codeLanguage": "sql",
+              "codeSnippet": "BEGIN;\n\nUPDATE accounts SET balance_cents = balance_cents - 5000\nWHERE id = 1 AND balance_cents >= 5000;\n\nUPDATE accounts SET balance_cents = balance_cents + 5000\nWHERE id = 2;\n\nCOMMIT; -- If any error occurs before this line, PostgreSQL runs ROLLBACK!",
+              "expectedOutput": "Either both balances update together atomically, or neither account changes at all."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Holding a database transaction open while calling a slow external API (like Stripe or an email server)**: Network calls take seconds and lock database rows! Keep transactions short and DB-only.\n2. **Never testing backups**: A backup you've never verified is a hope, not a plan. Know how to restore via `pg_dump` or Neon's instant branch/restore."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: What Does ROLLBACK Do?",
+              "interactivePayload": {
+                "prompt": "Inside an open database transaction, Step 1 inserts a new `Order` row, and Step 2 fails because the item is out of stock. What happens when the transaction runs `ROLLBACK`?",
+                "options": [
+                  "The Order row stays saved permanently",
+                  "Step 1's inserted Order row is cleanly undone so the database returns to its exact state before BEGIN",
+                  "PostgreSQL deletes the entire orders table",
+                  "The browser refreshes"
+                ],
+                "correctIndex": 1,
+                "hint": "Transactions are 'all-or-nothing' — if Step 2 fails, Step 1 cannot stay behind half-finished.",
+                "explanation": "`ROLLBACK` undoes every uncommitted change inside that transaction cleanly, preventing corrupt half-finished records."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "PostgreSQL Transactions Tutorial",
+          "provider": "PostgreSQL",
+          "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html",
+          "resourceType": "Documentation",
+          "recommendationReason": "Concise official explanation of BEGIN, COMMIT, and ROLLBACK.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Wrap an Inventory Checkout in a Transaction",
+          "category": "ImplementFeature",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Write a SQL transaction (`BEGIN` ... `COMMIT`) that decrements `products.stock` by 1 (only where `stock >= 1`) and inserts a matching row into `orders`.",
+          "starterCode": "BEGIN;\n-- 1. UPDATE products SET stock = stock - 1 WHERE id = 10 AND stock >= 1;\n-- 2. INSERT INTO orders ...\nCOMMIT;",
+          "codeLanguage": "sql",
+          "acceptanceCriteria": [
+            "Guards against negative stock (`AND stock >= 1`)",
+            "Wraps both operations inside BEGIN / COMMIT"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Transactions & Data Integrity",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "In **ACID** transactions, what does **Atomicity** mean?",
+            "options": [
+              { "label": "All-or-nothing: every operation in the transaction succeeds together, or all of them roll back cleanly", "isCorrect": true },
+              { "label": "The database runs on nuclear power", "isCorrect": false },
+              { "label": "Each table can only have 1 column", "isCorrect": false },
+              { "label": "Queries never need indexes", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Atomicity ensures partial failures never leave corrupt, half-applied data behind."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why should you avoid calling slow external HTTP APIs (like sending an email) while holding an open database transaction?",
+            "options": [
+              { "label": "Slow network calls hold database locks and connections open for seconds, blocking other users", "isCorrect": true },
+              { "label": "SQL blocks all HTTP ports", "isCorrect": false },
+              { "label": "Emails cannot be sent after COMMIT", "isCorrect": false },
+              { "label": "It breaks CSS themes", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Keep database transactions brief and focused purely on database reads/writes."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Adding `AND stock >= 1` directly in `UPDATE products SET stock = stock - 1 WHERE id = 10 AND stock >= 1` helps prevent overselling when two buyers click Checkout at the exact same millisecond.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "An atomic conditional `UPDATE` prevents race conditions where two concurrent checkouts both read `stock = 1`."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which built-in PostgreSQL command creates a portable SQL backup file of a database?",
+            "options": [
+              { "label": "pg_dump", "isCorrect": true },
+              { "label": "git clone", "isCorrect": false },
+              { "label": "npm install", "isCorrect": false },
+              { "label": "curl -X DELETE", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`pg_dump` exports a consistent snapshot of schema and data for safe backups."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which workflow is the strongest candidate for a database Transaction?",
+            "options": [
+              { "label": "Deducting wallet balance from Sender and crediting Receiver in one transfer", "isCorrect": true },
+              { "label": "Reading the public About page", "isCorrect": false },
+              { "label": "Toggling dark mode in localStorage", "isCorrect": false },
+              { "label": "Checking /api/v1/health", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Any multi-write business workflow where partial completion would corrupt balances or stock belongs in a transaction."
+          }
+        ]
+      }
     }
   ]
 }

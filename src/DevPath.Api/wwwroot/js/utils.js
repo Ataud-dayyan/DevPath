@@ -1,4 +1,4 @@
-import { renderVisualWidget } from './visuals.js?v=15';
+import { renderVisualWidget } from './visuals.js?v=16';
 
 export const THEMES = [
   { id: 'midnight', label: 'Carbon Ink', metaColor: '#0d0e10', chipBg: '#0d0e10', chipAccent: '#5b9cf6' },

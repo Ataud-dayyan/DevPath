@@ -588,6 +588,435 @@
           }
         ]
       }
+    },
+    {
+      "key": "fs-ops-05-t01",
+      "moduleKey": "fs-ops-05",
+      "title": "Domains, DNS, HTTPS & Reverse Proxies Explained Simply",
+      "description": "Ever wondered what happens when you buy a custom domain like `dayro.dev` and point it to Render? Trace DNS, TLS padlocks, and reverse proxies in plain English.",
+      "difficulty": "Beginner",
+      "tier": "Essential",
+      "estimatedMinutes": 25,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Explain what DNS (A and CNAME records) does when someone types your domain name",
+        "Understand why HTTPS (TLS certificates) protects logins and tokens on public Wi-Fi",
+        "Explain what a Reverse Proxy (Render, Cloudflare, Nginx) does in front of your app container"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Domains & HTTPS\n- **DNS** = The internet's phonebook (`dayro.dev` → server IP address via `A` or `CNAME` records).\n- **HTTPS / TLS** = Automatic encrypted tunnel + padlock (free via Let's Encrypt / Render / Cloudflare) so Wi-Fi snoops can't read passwords or tokens.\n- **Reverse Proxy** = The receptionist standing in front of your app: terminates HTTPS on port `443`, forwards traffic cleanly to your container on internal port `8080`, and sets `X-Forwarded-Proto: https`.",
+      "lessons": [
+        {
+          "title": "From Typing a Domain Name to Seeing the Padlock",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Animated journey through DNS, TLS encryption, and reverse proxies—no networking textbook required.",
+          "estimatedMinutes": 20,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Four Quiet Helpers Behind Every URL You Open",
+              "contentMarkdown": "When someone types `https://dayro.dev` on their phone, 4 friendly helpers hand off the request in milliseconds:\n1. **DNS (The Phonebook)**: Translates the human name `dayro.dev` into the server's actual IP address (using an **`A`** record for an IP, or a **`CNAME`** alias pointing to `devpath-3ycf.onrender.com`).\n2. **HTTPS / TLS (The Padlock)**: Scrambles every byte between the phone and server using a free **TLS certificate** (automatically renewed by Render/Vercel/Cloudflare). Without HTTPS, anyone on coffee-shop Wi-Fi could read login tokens in plain text!\n3. **Reverse Proxy (The Front Desk)**: Platforms like Render or Nginx accept public HTTPS on port `443`, unwrap the TLS encryption, and hand the plain HTTP request internally to your app container listening on port `8080`.\n4. **Your App**: Processes the request and returns `200 OK`!"
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Animated Cartoon: DNS → HTTPS Padlock → Reverse Proxy → Your App",
+              "diagramMermaid": "visual:dns-https-journey"
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Forgetting `UseForwardedHeaders()` behind a reverse proxy**: Because Render unwraps HTTPS before forwarding to your container, your backend might think incoming links are `http://` instead of `https://` unless you enable forwarded headers (`X-Forwarded-Proto`)!\n2. **Panicking when a new DNS record takes 5–30 minutes**: DNS caches globally (propagation)—give new DNS records a few minutes to update."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Why Do Apps Behind Render Use Forwarded Headers?",
+              "interactivePayload": {
+                "prompt": "Your Render app receives HTTPS requests from users, yet `Request.Scheme` inside your backend says `http` instead of `https`. Why?",
+                "options": [
+                  "Render's reverse proxy terminates HTTPS at the edge and forwards internally over HTTP—you need Forwarded Headers middleware to read `X-Forwarded-Proto: https`",
+                  "HTTPS does not work with APIs",
+                  "PostgreSQL downgraded the connection",
+                  "The user forgot to clear CSS cache"
+                ],
+                "correctIndex": 0,
+                "hint": "Think about what the Reverse Proxy receptionist does between port 443 and your container's internal port.",
+                "explanation": "Cloud reverse proxies terminate TLS at the edge and pass the original protocol in `X-Forwarded-Proto`, which `UseForwardedHeaders()` restores cleanly."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "How DNS Works — Cloudflare Learning Center",
+          "provider": "Cloudflare",
+          "url": "https://www.cloudflare.com/learning/dns/what-is-dns/",
+          "resourceType": "Article",
+          "recommendationReason": "Friendly, visual primer on DNS records, CNAMEs, and TLS.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Plan DNS Records for a Custom Domain",
+          "category": "AnalyseCode",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "List the 2 DNS records needed to point `app.dayro.dev` (CNAME) to `devpath-3ycf.onrender.com` and explain what TXT records (SPF/DKIM) do when verifying a domain for Resend emails.",
+          "starterCode": "# CNAME: app -> devpath-3ycf.onrender.com\n# TXT (SPF/DKIM): proves to Gmail/Outlook that Resend is allowed to send from @dayro.dev",
+          "codeLanguage": "bash",
+          "acceptanceCriteria": [
+            "Correctly distinguishes CNAME (alias) from TXT (domain ownership/email verification)"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: DNS, HTTPS & Reverse Proxies",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the job of **DNS**?",
+            "options": [
+              { "label": "Translating human-readable domain names (like dayro.dev) into server IP addresses", "isCorrect": true },
+              { "label": "Compiling C# code", "isCorrect": false },
+              { "label": "Storing user passwords", "isCorrect": false },
+              { "label": "Rendering CSS Flexbox", "isCorrect": false }
+            ],
+            "explanationMarkdown": "DNS acts as the internet's distributed directory mapping domain names to IP addresses."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why is **HTTPS** mandatory for any app with login forms or JWT tokens?",
+            "options": [
+              { "label": "It encrypts traffic in transit so anyone on the same Wi-Fi network cannot read passwords or tokens", "isCorrect": true },
+              { "label": "It replaces SQL databases", "isCorrect": false },
+              { "label": "It makes HTML tags optional", "isCorrect": false },
+              { "label": "It removes the need for authentication", "isCorrect": false }
+            ],
+            "explanationMarkdown": "TLS encryption protects credentials, cookies, and API payloads from eavesdropping and tampering."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which DNS record type points a subdomain like `academy.dayro.dev` to another hostname like `devpath-3ycf.onrender.com`?",
+            "options": [
+              { "label": "CNAME record", "isCorrect": true },
+              { "label": "CSS record", "isCorrect": false },
+              { "label": "SQL record", "isCorrect": false },
+              { "label": "ZIP record", "isCorrect": false }
+            ],
+            "explanationMarkdown": "A `CNAME` maps one domain name as an alias to another canonical hostname."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "A **Reverse Proxy** (such as Render's edge router, Cloudflare, or Nginx) sits in front of your backend container to handle HTTPS, routing, and buffering.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Reverse proxies shield your application container and handle TLS termination cleanly."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What standard port does public **HTTPS** traffic arrive on?",
+            "options": [
+              { "label": "443", "isCorrect": true },
+              { "label": "5432", "isCorrect": false },
+              { "label": "22", "isCorrect": false },
+              { "label": "3000", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Port `443` is the universal default for HTTPS (while `80` is plain HTTP and `5432` is PostgreSQL)."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-ops-06-t01",
+      "moduleKey": "fs-ops-06",
+      "title": "Fullstack Local Lab with Docker Compose (App + DB + Cache)",
+      "description": "Spin up an entire realistic fullstack environment (API + PostgreSQL + Redis) on your laptop with ONE command (`docker compose up`)—with named volumes and service DNS.",
+      "difficulty": "Intermediate",
+      "tier": "Applied",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Read and write a clean docker-compose.yml connecting an API, PostgreSQL, and Redis",
+        "Understand why containers talk to each other by service name (Host=db) instead of localhost",
+        "Use named volumes and healthchecks so data persists and the API waits until Postgres is ready"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Docker Compose\n- **`docker compose up -d`**: Starts your entire local stack in the background.\n- **Service DNS**: Inside Compose, your API reaches Postgres at `Host=db` (the service name)—NOT `localhost` (which means the API container itself!).\n- **Named Volumes** (`pgdata:/var/lib/postgresql/data`) preserve your local database across restarts.\n- **`docker compose down -v`** wipes volumes cleanly when you want a fresh start.",
+      "lessons": [
+        {
+          "title": "One Command to Boot Your Whole Fullstack Machine",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Practical docker-compose.yml blueprint plus the #1 container networking gotcha beginners hit.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "The #1 Docker Compose Gotcha: `localhost` Inside a Container",
+              "contentMarkdown": "Real fullstack apps rarely run alone—they need a **Backend**, **PostgreSQL**, and sometimes **Redis**. Installing and configuring all 3 manually on every teammate's PC takes hours. With **`docker-compose.yml`**, anyone clones your repo, runs `docker compose up`, and gets the exact same working stack in 15 seconds!\n\n**Watch out for the #1 beginner trap:**\nInside your `api` container, **`localhost` means the `api` container itself—NOT PostgreSQL!** Docker Compose automatically creates a private network where containers find each other by their **service name** (e.g., `Host=db;Port=5432` and `redis://cache:6379`)."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Clean Fullstack docker-compose.yml (API + Postgres + Redis)",
+              "codeLanguage": "yaml",
+              "codeSnippet": "services:\n  db:\n    image: postgres:17-alpine\n    environment:\n      POSTGRES_DB: app_dev\n      POSTGRES_USER: postgres\n      POSTGRES_PASSWORD: devpassword\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U postgres\"]\n      interval: 5s\n      retries: 5\n\n  cache:\n    image: redis:7-alpine\n\n  api:\n    build: .\n    ports:\n      - \"5000:8080\"\n    environment:\n      DATABASE_URL: postgresql://postgres:devpassword@db:5432/app_dev\n      REDIS_URL: redis://cache:6379\n    depends_on:\n      db:\n        condition: service_healthy\n\nvolumes:\n  pgdata:",
+              "expectedOutput": "Starts PostgreSQL, waits until it passes healthcheck, boots Redis and your API on localhost:5000, and keeps DB data in pgdata."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Setting `DATABASE_URL` to `@localhost:5432` inside `api`**: Fails with `Connection refused`! Use the Postgres service name (`@db:5432`).\n2. **Using `depends_on: [db]` without `condition: service_healthy`**: Without a healthcheck, `api` starts 2 seconds before Postgres finishes booting and crashes on startup."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Container-to-Container Networking",
+              "interactivePayload": {
+                "prompt": "In a `docker-compose.yml` with services named `api` and `db`, what hostname should `api` use in its `DATABASE_URL` to connect to PostgreSQL?",
+                "options": [
+                  "localhost",
+                  "db (the Compose service name)",
+                  "127.0.0.1",
+                  "index.html"
+                ],
+                "correctIndex": 1,
+                "hint": "Inside the `api` container, `localhost` points back to `api` itself—not to the neighboring container.",
+                "explanation": "Docker Compose provides automatic internal DNS using each service's name, so `api` connects to `db:5432`."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Docker Compose Overview",
+          "provider": "Docker",
+          "url": "https://docs.docker.com/compose/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Clean reference for Compose services, volumes, and healthchecks.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Inspect or Extend a Fullstack Compose File",
+          "category": "ModifyExisting",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Add a `ports` mapping (`\"5432:5432\"`) to the `db` service in the example Compose file so you can also connect from a local SQL client on your laptop, while keeping `api` talking to `db:5432` internally.",
+          "starterCode": "services:\n  db:\n    image: postgres:17-alpine\n    ports:\n      - \"5432:5432\"",
+          "codeLanguage": "yaml",
+          "acceptanceCriteria": [
+            "Maps host port 5432 to container port 5432",
+            "Preserves named volume pgdata and service_healthy dependency"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Docker Compose Fullstack Lab",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why does `DATABASE_URL=...@localhost:5432` fail when your backend runs inside a Docker Compose container?",
+            "options": [
+              { "label": "Inside a container, `localhost` refers to that container itself, not the separate PostgreSQL container", "isCorrect": true },
+              { "label": "Docker blocks port 5432 completely", "isCorrect": false },
+              { "label": "PostgreSQL refuses connections from containers", "isCorrect": false },
+              { "label": "YAML does not allow colons", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Each container has its own loopback interface; use the Compose service name (`db`) to reach sibling containers."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What does `condition: service_healthy` under `depends_on` ensure?",
+            "options": [
+              { "label": "The API container waits until PostgreSQL passes its readiness healthcheck before starting", "isCorrect": true },
+              { "label": "Docker upgrades PostgreSQL automatically", "isCorrect": false },
+              { "label": "It enables dark mode", "isCorrect": false },
+              { "label": "It deletes old containers", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Waiting for `service_healthy` prevents startup race crashes while Postgres initializes."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "In `ports: - \"5000:8080\"`, which port do you open in your laptop browser?",
+            "options": [
+              { "label": "http://localhost:5000 (the left side is the host port; right side is inside the container)", "isCorrect": true },
+              { "label": "http://localhost:8080", "isCorrect": false },
+              { "label": "http://localhost:5432", "isCorrect": false },
+              { "label": "http://localhost:80", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Docker port mappings always follow `HOST_PORT:CONTAINER_PORT`."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Running `docker compose down -v` removes named volumes as well as containers, wiping local database data.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "The `-v` flag deletes volumes—use plain `docker compose down` when you want to keep your local DB data."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What command starts all Compose services detached in the background?",
+            "options": [
+              { "label": "docker compose up -d", "isCorrect": true },
+              { "label": "docker compose delete", "isCorrect": false },
+              { "label": "git compose start", "isCorrect": false },
+              { "label": "npm compose run", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`-d` runs containers in detached background mode so your terminal stays free."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-ops-07-t01",
+      "moduleKey": "fs-ops-07",
+      "title": "Monitoring, Structured Logs & Safe Production Rollbacks",
+      "description": "Learn the calm, professional way engineers keep live apps healthy: structured logs (never logging passwords!), uptime monitors, and 1-click rollbacks when a deploy misbehaves.",
+      "difficulty": "Intermediate",
+      "tier": "Applied",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": false,
+      "learningObjectives": [
+        "Write useful, safe structured log entries (what failed, status code, user ID—NEVER secrets or passwords)",
+        "Use free uptime monitoring on /health to know if your site goes down before users tell you",
+        "Recover calmly from a bad deploy using Git revert or a cloud dashboard rollback"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Calm Production Ops\n- **Log smartly**: Include context (`statusCode`, `route`, `errorMessage`); **NEVER** log passwords, JWTs, or API keys!\n- **Uptime Checks**: Point a free monitor (UptimeRobot / Better Stack) at `/api/v1/health`.\n- **Safe Rollback**: If a deploy breaks production, **roll back to the last known-good deploy FIRST** (takes 30 seconds on Render!), then debug calmly locally without rushing.",
+      "lessons": [
+        {
+          "title": "Staying Calm When Something Breaks in Production",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Practical logging hygiene, uptime monitoring, and the golden rule of production rollbacks.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Roll Back First, Debug Second",
+              "contentMarkdown": "Every single engineer—even at Google or Stripe—eventually ships a bug to production. What separates professionals from panicked beginners is a calm playbook:\n1. **Roll back first**: On Render or Vercel, you can click **Rollback** to the previous working deploy in 30 seconds (or run `git revert <bad-commit>` + push). Users are happy again immediately, and you can debug calmly on your laptop!\n2. **Log useful context, NEVER secrets**: Good logs say `Email delivery failed (403): sender not activated`. Bad logs either say `Error!` (useless) OR dump the user's password / `BREVO_API_KEY` (security breach!).\n3. **Add a free `/health` uptime ping**: Tools like UptimeRobot check `https://yourapp.com/api/v1/health` every 5 minutes and alert you if your app stops responding."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Safe Structured Logging vs Unsafe Logging",
+              "codeLanguage": "csharp",
+              "codeSnippet": "// GOOD — Structured context, zero secrets leaked\nlogger.LogError(\"Email delivery failed ({Status}) for user {UserId}: {Reason}\",\n    (int)res.StatusCode, userId, safeReason);\n\n// BAD — Never log passwords, JWT tokens, or API keys!\n// logger.LogInformation(\"Login attempt with password {Password}\", req.Password);",
+              "expectedOutput": "Gives instant root-cause visibility in Render Logs without exposing sensitive credentials."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Trying to hot-fix directly in production while panicking**: Roll back to the working version first, then write a test reproducing the bug locally.\n2. **Using destructive DB migrations right before a deploy**: Additive migrations (adding nullable columns/new tables) make rolling back code safe—dropping a column immediately makes rollbacks painful!"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: First Priority During an Outage",
+              "interactivePayload": {
+                "prompt": "You push a new release to production and immediately notice sign-in starts returning `500` for everyone. What is the safest immediate action?",
+                "options": [
+                  "Leave the broken site down for 2 hours while rewriting code live",
+                  "Roll back to the previous known-good deploy immediately to restore users, then inspect logs and fix locally",
+                  "Delete the database",
+                  "Turn off logging"
+                ],
+                "correctIndex": 1,
+                "hint": "Restoring service quickly protects users and removes panic while you investigate.",
+                "explanation": "Rolling back immediately gets users working again in under a minute so you can reproduce and fix the bug properly with a test."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Render Rollbacks & Health Checks",
+          "provider": "Render Docs",
+          "url": "https://render.com/docs/deploys#rollbacks",
+          "resourceType": "Documentation",
+          "recommendationReason": "Quick guide to 1-click rollbacks and zero-downtime health checks on Render.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Design a Safe Incident Response Checklist",
+          "category": "BuildFromScratch",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Write a 4-step incident checklist for your own app: (1) check `/api/v1/health` & Render Logs, (2) roll back if user-facing core flow is broken, (3) reproduce & add a regression test locally, (4) redeploy cleanly.",
+          "starterCode": "1. Inspect logs & /api/v1/health...\n2. Roll back to last healthy deploy...",
+          "codeLanguage": "markdown",
+          "acceptanceCriteria": [
+            "Prioritizes restoring service before deep debugging",
+            "Includes verifying zero secrets in logs and adding a regression test"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Monitoring, Logs & Rollbacks",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which item should NEVER be written into application logs?",
+            "options": [
+              { "label": "User passwords, JWT tokens, and secret API keys", "isCorrect": true },
+              { "label": "HTTP status codes like 403 or 502", "isCorrect": false },
+              { "label": "Request path like /api/v1/health", "isCorrect": false },
+              { "label": "Timestamps in UTC", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Logs are often stored in third-party dashboards—never write credentials or tokens into them."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why do **additive database migrations** (adding new nullable columns/tables instead of dropping old ones right away) make rollbacks much safer?",
+            "options": [
+              { "label": "The previous version of your app code still runs cleanly against the database if you roll back", "isCorrect": true },
+              { "label": "They delete all old rows", "isCorrect": false },
+              { "label": "They skip Git commits", "isCorrect": false },
+              { "label": "They turn off HTTPS", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Keeping old columns intact during a release ensures an instant code rollback won't crash on missing columns."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the difference between `git revert <hash>` and `git reset --hard` on a shared `main` branch?",
+            "options": [
+              { "label": "`git revert` safely creates a new undo commit without rewriting shared history", "isCorrect": true },
+              { "label": "`git revert` deletes the repository", "isCorrect": false },
+              { "label": "They do the exact same thing", "isCorrect": false },
+              { "label": "`git revert` only edits CSS", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`git revert` preserves history cleanly and triggers an automatic safe redeploy."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "A simple `GET /api/v1/health` endpoint returning `200 OK` lets uptime monitors and cloud hosts detect outages automatically.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Lightweight health endpoints power automated monitoring, alerts, and zero-downtime deploys."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "When a new deploy breaks login for everyone, what should you do FIRST?",
+            "options": [
+              { "label": "Roll back to the previous working deploy immediately, then investigate and test the fix locally", "isCorrect": true },
+              { "label": "Keep the broken app live while guessing fixes", "isCorrect": false },
+              { "label": "Clear everyone's accounts", "isCorrect": false },
+              { "label": "Rename the domain", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Restoring service first protects users and gives you calm space to fix the root cause properly."
+          }
+        ]
+      }
     }
   ]
 }

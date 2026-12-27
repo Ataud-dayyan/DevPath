@@ -14,6 +14,12 @@ export function renderVisualWidget(key) {
     case 'git-branch-play': return renderGitPlayground();
     case 'docker-shipping': return renderDockerCartoon();
     case 'cicd-pipeline': return renderCicdCartoon();
+    case 'js-array-lab': return renderJsArrayLab();
+    case 'css-grid-lab': return renderCssGridLab();
+    case 'ts-bug-catcher': return renderTsShieldCartoon();
+    case 'sql-index-race': return renderSqlIndexRace();
+    case 'acid-transaction': return renderAcidTransactionSim();
+    case 'dns-https-journey': return renderDnsHttpsCartoon();
     default: return '';
   }
 }
@@ -257,6 +263,105 @@ export function bindVisualWidgets(root) {
       draw();
     });
     draw();
+  });
+
+  // 7. Interactive JS Array .filter() & .map() Lab
+  root.querySelectorAll('[data-visual="js-array-lab"]').forEach(box => {
+    const items = [
+      { name: 'Coffee', price: 4, inStock: true },
+      { name: 'Keyboard', price: 45, inStock: true },
+      { name: 'Notebook', price: 8, inStock: false },
+      { name: 'USB Cable', price: 12, inStock: true }
+    ];
+    let filterMode = 'all';
+    let uppercase = false;
+    const out = box.querySelector('[data-arr-out]');
+    const code = box.querySelector('[data-arr-code]');
+
+    const paint = () => {
+      let list = items;
+      let chain = 'items';
+      if (filterMode === 'cheap') { list = list.filter(i => i.price <= 15); chain += '.filter(i => i.price <= 15)'; }
+      if (filterMode === 'stock') { list = list.filter(i => i.inStock); chain += '.filter(i => i.inStock)'; }
+      const mapped = list.map(i => uppercase ? `${i.name.toUpperCase()} ($${i.price})` : `${i.name} ($${i.price})`);
+      chain += uppercase ? '.map(i => `${i.name.toUpperCase()} ($${i.price})`)' : '.map(i => `${i.name} ($${i.price})`)';
+
+      out.innerHTML = mapped.length === 0
+        ? '<span class="xs muted">[] (empty array)</span>'
+        : mapped.map(label => `<span class="viz-flex-item accent">${label}</span>`).join('');
+      code.textContent = chain;
+      box.querySelectorAll('[data-arr-filter]').forEach(b => b.classList.toggle('active', b.dataset.arrFilter === filterMode));
+      box.querySelector('[data-arr-map]')?.classList.toggle('active', uppercase);
+    };
+
+    box.querySelectorAll('[data-arr-filter]').forEach(b => b.addEventListener('click', () => { filterMode = b.dataset.arrFilter; paint(); }));
+    box.querySelector('[data-arr-map]')?.addEventListener('click', () => { uppercase = !uppercase; paint(); });
+    paint();
+  });
+
+  // 8. Interactive CSS Grid Lab
+  root.querySelectorAll('[data-visual="css-grid-lab"]').forEach(box => {
+    const stage = box.querySelector('[data-grid-stage]');
+    const code = box.querySelector('[data-grid-code]');
+    let cols = 'repeat(3, 1fr)';
+    let gap = '10px';
+
+    const apply = () => {
+      stage.style.gridTemplateColumns = cols;
+      stage.style.gap = gap;
+      code.textContent = `display: grid; grid-template-columns: ${cols}; gap: ${gap};`;
+      box.querySelectorAll('[data-grid-cols]').forEach(b => b.classList.toggle('active', b.dataset.gridCols === cols));
+      box.querySelectorAll('[data-grid-gap]').forEach(b => b.classList.toggle('active', b.dataset.gridGap === gap));
+    };
+
+    box.querySelectorAll('[data-grid-cols]').forEach(b => b.addEventListener('click', () => { cols = b.dataset.gridCols; apply(); }));
+    box.querySelectorAll('[data-grid-gap]').forEach(b => b.addEventListener('click', () => { gap = b.dataset.gridGap; apply(); }));
+    apply();
+  });
+
+  // 9. Interactive SQL Index Speed Race
+  root.querySelectorAll('[data-visual="sql-index-race"]').forEach(box => {
+    const scanFill = box.querySelector('[data-race-scan]');
+    const idxFill = box.querySelector('[data-race-idx]');
+    const msg = box.querySelector('[data-race-msg]');
+    box.querySelector('[data-race-run]')?.addEventListener('click', () => {
+      scanFill.style.transition = 'none';
+      idxFill.style.transition = 'none';
+      scanFill.style.width = '0%';
+      idxFill.style.width = '0%';
+      void scanFill.offsetWidth;
+      idxFill.style.transition = 'width 0.14s ease-out';
+      scanFill.style.transition = 'width 1.45s linear';
+      idxFill.style.width = '100%';
+      scanFill.style.width = '100%';
+      msg.innerHTML = '<span class="status-dot success">Index Lookup: 2ms (4 hops)</span> &nbsp;vs&nbsp; <span class="status-dot warning">Full Table Scan: 420ms (checked all 100,000 rows!)</span>';
+    });
+  });
+
+  // 10. Interactive ACID Transaction Simulator
+  root.querySelectorAll('[data-visual="acid-transaction"]').forEach(box => {
+    const aEl = box.querySelector('[data-tx-a]');
+    const bEl = box.querySelector('[data-tx-b]');
+    const log = box.querySelector('[data-tx-log]');
+
+    const setBal = (a, b) => {
+      aEl.textContent = `$${a}`;
+      bEl.textContent = `$${b}`;
+    };
+
+    box.querySelector('[data-tx-act="unsafe"]')?.addEventListener('click', () => {
+      setBal(50, 100);
+      log.innerHTML = '<span class="status-dot danger">CRASH WITHOUT TRANSACTION!</span> &nbsp;Deducted $50 from Alice, then server crashed before crediting Bob. $50 vanished into thin air!';
+    });
+    box.querySelector('[data-tx-act="safe"]')?.addEventListener('click', () => {
+      setBal(100, 100);
+      log.innerHTML = '<span class="status-dot success">CRASH INSIDE TRANSACTION -> ROLLBACK!</span> &nbsp;PostgreSQL undid the partial deduction automatically. Both balances stayed accurate ($100 / $100).';
+    });
+    box.querySelector('[data-tx-act="commit"]')?.addEventListener('click', () => {
+      setBal(50, 150);
+      log.innerHTML = '<span class="status-dot success">COMMITTED CLEANLY!</span> &nbsp;Both accounts updated atomically: Alice $50, Bob $150 (total $200 preserved).';
+    });
+    setBal(100, 100);
   });
 }
 
@@ -593,6 +698,150 @@ function renderCicdCartoon() {
         <text x="554" y="68" text-anchor="middle" class="viz-label-mono">HTTPS 200 ●</text>
 
         <text x="320" y="138" text-anchor="middle" class="viz-sub">Every push is automatically built and tested before going live over HTTPS.</text>
+      </svg>
+    </div>`;
+}
+
+function renderJsArrayLab() {
+  return `
+    <div class="viz-card" data-visual="js-array-lab">
+      <div class="viz-head"><span class="mono muted">INTERACTIVE LAB · JAVASCRIPT .filter() &amp; .map()</span></div>
+      <div class="viz-controls">
+        <button type="button" class="viz-chip-btn" data-arr-filter="all">All (4 items)</button>
+        <button type="button" class="viz-chip-btn" data-arr-filter="cheap">.filter(price &lt;= $15)</button>
+        <button type="button" class="viz-chip-btn" data-arr-filter="stock">.filter(inStock)</button>
+        <button type="button" class="viz-chip-btn" data-arr-map>.map(UPPERCASE)</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;min-height:44px;align-items:center" data-arr-out></div>
+      <div class="viz-caption mono xs" data-arr-code></div>
+    </div>`;
+}
+
+function renderCssGridLab() {
+  return `
+    <div class="viz-card" data-visual="css-grid-lab">
+      <div class="viz-head"><span class="mono muted">INTERACTIVE SANDBOX · CSS GRID COLUMNS</span></div>
+      <div class="viz-controls">
+        <div class="viz-ctrl-group">
+          <span class="xs mono muted">columns</span>
+          <button type="button" class="viz-chip-btn" data-grid-cols="repeat(2, 1fr)">2 cols</button>
+          <button type="button" class="viz-chip-btn" data-grid-cols="repeat(3, 1fr)">3 cols</button>
+          <button type="button" class="viz-chip-btn" data-grid-cols="1fr 2fr">sidebar 1:2</button>
+        </div>
+        <div class="viz-ctrl-group">
+          <span class="xs mono muted">gap</span>
+          <button type="button" class="viz-chip-btn" data-grid-gap="6px">6px</button>
+          <button type="button" class="viz-chip-btn" data-grid-gap="16px">16px</button>
+        </div>
+      </div>
+      <div style="display:grid;padding:0.75rem;border:1px dashed var(--border-strong);border-radius:var(--radius-sm);background:var(--surface)" data-grid-stage>
+        <div class="viz-flex-item">Card 1</div>
+        <div class="viz-flex-item accent">Card 2</div>
+        <div class="viz-flex-item success">Card 3</div>
+        <div class="viz-flex-item">Card 4</div>
+      </div>
+      <div class="viz-caption mono xs" data-grid-code></div>
+    </div>`;
+}
+
+function renderTsShieldCartoon() {
+  return `
+    <div class="viz-card">
+      <div class="viz-head"><span class="mono muted">ANIMATED ILLUSTRATION · TYPESCRIPT COMPILE-TIME SHIELD</span></div>
+      <svg class="viz-svg" viewBox="0 0 640 150" role="img" aria-label="Comparison showing plain JavaScript crashing in production vs TypeScript catching typos inside the editor">
+        <rect x="18" y="20" width="280" height="96" rx="8" class="viz-box"/>
+        <text x="34" y="44" class="viz-title">Plain JavaScript</text>
+        <text x="34" y="66" class="viz-label-mono">user.emial.toLowerCase()</text>
+        <text x="34" y="92" class="viz-sub" style="fill:var(--danger)">✗ Crashes live when a user clicks!</text>
+
+        <rect x="342" y="20" width="280" height="96" rx="8" class="viz-box viz-box-ok"/>
+        <text x="358" y="44" class="viz-title">TypeScript Shield</text>
+        <text x="358" y="66" class="viz-label-mono">Property 'emial' does not exist!</text>
+        <text x="358" y="92" class="viz-sub" style="fill:var(--success)">✓ Caught red-underlined before deploy</text>
+
+        <text x="320" y="138" text-anchor="middle" class="viz-sub">TypeScript adds gentle guardrails on top of JavaScript and compiles back to normal JS for the browser.</text>
+      </svg>
+    </div>`;
+}
+
+function renderSqlIndexRace() {
+  return `
+    <div class="viz-card" data-visual="sql-index-race">
+      <div class="viz-head">
+        <span class="mono muted">INTERACTIVE RACE · FULL TABLE SCAN VS B-TREE INDEX</span>
+        <button type="button" class="viz-chip-btn active" data-race-run>Run Query Race →</button>
+      </div>
+      <div class="form-stack" style="gap:0.65rem">
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px" class="xs mono"><span>With Index (B-Tree)</span><span class="muted">~2ms</span></div>
+          <div class="progress-track" style="height:8px"><div class="progress-fill success" style="width:12%" data-race-idx></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px" class="xs mono"><span>No Index (Full Scan 100k rows)</span><span class="muted">~420ms</span></div>
+          <div class="progress-track" style="height:8px"><div class="progress-fill" style="width:12%;background:var(--warning)" data-race-scan></div></div>
+        </div>
+      </div>
+      <div class="viz-caption small" data-race-msg>Click <strong>Run Query Race</strong> to compare finding <code>email = 'lina@dayro.dev'</code> with vs without an index.</div>
+    </div>`;
+}
+
+function renderAcidTransactionSim() {
+  return `
+    <div class="viz-card" data-visual="acid-transaction">
+      <div class="viz-head">
+        <span class="mono muted">INTERACTIVE SIMULATOR · ACID BANK TRANSFER ($50)</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="viz-chip-btn" data-tx-act="unsafe">Crash (No TX)</button>
+          <button type="button" class="viz-chip-btn" data-tx-act="safe">Crash (With TX)</button>
+          <button type="button" class="viz-chip-btn active" data-tx-act="commit">Success (COMMIT)</button>
+        </div>
+      </div>
+      <div class="viz-dom-grid">
+        <div class="viz-state-box">
+          <div class="xs mono muted">ALICE'S ACCOUNT</div>
+          <div style="font-size:1.35rem;font-weight:650" class="tabular" data-tx-a>$100</div>
+        </div>
+        <div class="viz-state-box">
+          <div class="xs mono muted">BOB'S ACCOUNT</div>
+          <div style="font-size:1.35rem;font-weight:650" class="tabular" data-tx-b>$100</div>
+        </div>
+      </div>
+      <div class="viz-caption small" data-tx-log>Test how a database Transaction guarantees all-or-nothing safety if the server crashes mid-transfer.</div>
+    </div>`;
+}
+
+function renderDnsHttpsCartoon() {
+  return `
+    <div class="viz-card">
+      <div class="viz-head"><span class="mono muted">ANIMATED ILLUSTRATION · DNS → HTTPS PADLOCK → YOUR APP</span></div>
+      <svg class="viz-svg" viewBox="0 0 640 155" role="img" aria-label="Animated journey showing DNS lookup, HTTPS TLS encryption, reverse proxy, and app container">
+        <rect x="14" y="26" width="124" height="82" rx="8" class="viz-box"/>
+        <text x="76" y="56" text-anchor="middle" class="viz-title">1. DNS</text>
+        <text x="76" y="74" text-anchor="middle" class="viz-sub">Phonebook</text>
+        <text x="76" y="92" text-anchor="middle" class="viz-label-mono">dayro.dev → IP</text>
+
+        <rect x="176" y="26" width="130" height="82" rx="8" class="viz-box viz-box-ok"/>
+        <text x="241" y="56" text-anchor="middle" class="viz-title">2. HTTPS / TLS</text>
+        <text x="241" y="74" text-anchor="middle" class="viz-sub">Encrypted Tunnel</text>
+        <text x="241" y="92" text-anchor="middle" class="viz-label-mono">🔒 Certificate ✓</text>
+
+        <rect x="344" y="26" width="130" height="82" rx="8" class="viz-box viz-box-accent"/>
+        <text x="409" y="56" text-anchor="middle" class="viz-title">3. Reverse Proxy</text>
+        <text x="409" y="74" text-anchor="middle" class="viz-sub">Front Door</text>
+        <text x="409" y="92" text-anchor="middle" class="viz-label-mono">Render / Nginx</text>
+
+        <rect x="512" y="26" width="114" height="82" rx="8" class="viz-box"/>
+        <text x="569" y="56" text-anchor="middle" class="viz-title">4. Your App</text>
+        <text x="569" y="74" text-anchor="middle" class="viz-sub">Port :8080</text>
+        <text x="569" y="92" text-anchor="middle" class="viz-label-mono">200 OK</text>
+
+        <line x1="140" y1="67" x2="174" y2="67" class="viz-track"/>
+        <line x1="308" y1="67" x2="342" y2="67" class="viz-track"/>
+        <line x1="476" y1="67" x2="510" y2="67" class="viz-track"/>
+        <circle r="4.5" cy="67" class="viz-packet-res">
+          <animate attributeName="cx" values="142;338;508;142" dur="3.6s" repeatCount="indefinite"/>
+        </circle>
+        <text x="320" y="140" text-anchor="middle" class="viz-sub">DNS finds the address → TLS locks the tunnel → the Reverse Proxy forwards traffic cleanly to your container.</text>
       </svg>
     </div>`;
 }

@@ -739,6 +739,582 @@
           }
         ]
       }
+    },
+    {
+      "key": "fs-be-06-t01",
+      "moduleKey": "fs-be-06",
+      "title": "Hands-On Node.js & Express CRUD API",
+      "description": "Build a real working Node.js + Express JSON API from scratch: understand `express.json()` middleware, route parameters (`:id`), CRUD endpoints, and clean error handling.",
+      "difficulty": "Beginner",
+      "tier": "Applied",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Wire up a clean Express server with GET, POST, and DELETE routes",
+        "Explain what middleware (like express.json() and auth guards) does in the request pipeline",
+        "Return honest status codes (200, 201, 400, 404) and handle unexpected errors cleanly"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Express API Essentials\n- **`app.use(express.json())`**: Middleware that parses incoming JSON bodies into `req.body`.\n- **Route params**: `/api/tasks/:id` → read via `req.params.id`.\n- **Query params**: `/api/tasks?done=true` → read via `req.query.done`.\n- **Error middleware**: 4-argument `(err, req, res, next)` handler catches crashes centrally so your API never leaks raw stack traces.",
+      "lessons": [
+        {
+          "title": "Building a Clean Express CRUD API Step-by-Step",
+          "lessonType": "ConceptualExplanation",
+          "summary": "A practical, runnable walkthrough of Express routes, middleware, and validation.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Think of Middleware Like Airport Security Checkpoints",
+              "contentMarkdown": "In **Express (Node.js)**, every incoming HTTP request walks through a line of small helper functions called **middleware** before reaching your route handler:\n1. **JSON Parser (`app.use(express.json())`)**: Unpacks the JSON request body into `req.body`.\n2. **Logger / Auth Check**: Records the request or verifies the user's Bearer token.\n3. **Your Route Handler**: Validates input, updates data, and sends `res.status(201).json(...)`.\n\nIf you forget `app.use(express.json())`, `req.body` will mysteriously be `undefined`—one of the classic Day-1 Node.js gotchas!"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Complete Mini Tasks API in Node.js + Express",
+              "codeLanguage": "javascript",
+              "codeSnippet": "import express from 'express';\nconst app = express();\napp.use(express.json()); // Parse JSON request bodies\n\nlet tasks = [{ id: 1, title: 'Learn Express', done: false }];\n\napp.get('/api/tasks', (req, res) => res.json(tasks));\n\napp.post('/api/tasks', (req, res) => {\n  const title = (req.body.title || '').trim();\n  if (!title) return res.status(400).json({ error: 'Title is required' });\n  const item = { id: Date.now(), title, done: false };\n  tasks.push(item);\n  res.status(201).json(item);\n});\n\napp.delete('/api/tasks/:id', (req, res) => {\n  const id = Number(req.params.id);\n  const before = tasks.length;\n  tasks = tasks.filter(t => t.id !== id);\n  if (tasks.length === before) return res.status(404).json({ error: 'Not found' });\n  res.status(204).send();\n});\n\napp.listen(process.env.PORT || 3000);",
+              "expectedOutput": "Serves GET /api/tasks (200), POST /api/tasks (201/400), and DELETE /api/tasks/:id (204/404) cleanly."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Forgetting `return` before `res.status(400).json(...)`**: Without `return`, JavaScript keeps executing the rest of the function and crashes with `Cannot set headers after they are sent`!\n2. **Forgetting `Number(req.params.id)`**: URL parameters are ALWAYS strings (`\"1\"`), so `\"1\" === 1` evaluates to `false`!"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Why Is req.body Undefined?",
+              "interactivePayload": {
+                "prompt": "You send a valid JSON `POST /api/tasks` body to your Express app, but `req.body` is `undefined`. What single line did you likely forget?",
+                "options": [
+                  "app.use(express.json());",
+                  "console.log(tasks);",
+                  "res.status(404);",
+                  "import react from 'react';"
+                ],
+                "correctIndex": 0,
+                "hint": "Express doesn't parse JSON request bodies automatically unless you register its built-in JSON middleware.",
+                "explanation": "`app.use(express.json())` tells Express to parse incoming `application/json` payloads and attach them to `req.body`."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Express Routing Guide — Official Docs",
+          "provider": "Express.js",
+          "url": "https://expressjs.com/en/guide/routing.html",
+          "resourceType": "Documentation",
+          "recommendationReason": "Concise official guide to Express routes, params, and middleware.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Add a PATCH /api/tasks/:id Toggle Route in Express",
+          "category": "ImplementFeature",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Add a `PATCH /api/tasks/:id` route that finds the task by `Number(req.params.id)`, returns `404` if missing, flips `task.done = !task.done`, and returns `200 OK` with the updated task.",
+          "starterCode": "app.patch('/api/tasks/:id', (req, res) => {\n  // 1. find task\n  // 2. return 404 if not found\n  // 3. toggle done and return JSON\n});",
+          "codeLanguage": "javascript",
+          "acceptanceCriteria": [
+            "Converts req.params.id to Number",
+            "Returns 404 with return statement if task does not exist"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Node.js & Express CRUD API",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What happens if you call `res.status(400).json(...)` in Express WITHOUT `return`, and later call `res.status(201).json(...)` in the same handler?",
+            "options": [
+              { "label": "Express throws 'Cannot set headers after they are sent' because you tried to reply twice", "isCorrect": true },
+              { "label": "The browser merges both JSON objects", "isCorrect": false },
+              { "label": "It automatically retries the database", "isCorrect": false },
+              { "label": "Nothing happens", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Always `return res.status(400)...` on early exits so the handler stops immediately."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "In `GET /api/products/42?sort=price`, where do `42` and `price` live on the Express `req` object?",
+            "options": [
+              { "label": "`req.params.id` is `'42'` and `req.query.sort` is `'price'`", "isCorrect": true },
+              { "label": "Both live in `req.body`", "isCorrect": false },
+              { "label": "Both live in `req.cookies`", "isCorrect": false },
+              { "label": "Neither is accessible", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Path placeholders (`:id`) go into `req.params`; `?key=value` pairs go into `req.query`."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "In Express, `req.params.id` is always received as a string even if the URL says `/api/tasks/5`.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "URL segments are text, so convert with `Number(req.params.id)` before strict `===` numeric comparisons."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the role of Express **middleware**?",
+            "options": [
+              { "label": "Functions that run in order on requests (such as JSON parsing, logging, CORS, or auth) before or after route handlers", "isCorrect": true },
+              { "label": "HTML templates", "isCorrect": false },
+              { "label": "SQL tables", "isCorrect": false },
+              { "label": "Browser extensions", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Middleware forms a clean pipeline for cross-cutting concerns."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Which status code is ideal when `DELETE /api/tasks/5` succeeds and returns no response body?",
+            "options": [
+              { "label": "204 No Content", "isCorrect": true },
+              { "label": "401 Unauthorized", "isCorrect": false },
+              { "label": "502 Bad Gateway", "isCorrect": false },
+              { "label": "302 Found", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`204 No Content` signals clean deletion with an intentionally empty response body."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-be-07-t01",
+      "moduleKey": "fs-be-07",
+      "title": "Hands-On Python & FastAPI CRUD API",
+      "description": "Experience why Python's FastAPI is one of the fastest-growing backend frameworks: clean Python type hints automatically validate requests AND generate interactive Swagger docs.",
+      "difficulty": "Beginner",
+      "tier": "Applied",
+      "estimatedMinutes": 35,
+      "sortOrder": 1,
+      "isRequired": false,
+      "learningObjectives": [
+        "Define clean request schemas in Python using Pydantic BaseModel",
+        "Build GET, POST, and error-handling endpoints using FastAPI decorators and HTTPException",
+        "Use FastAPI's built-in `/docs` Swagger UI to test endpoints interactively"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Python FastAPI\n- **Pydantic `BaseModel`**: Automatically validates incoming JSON types & required fields (returns clean `422` errors for bad input!).\n- **`HTTPException(status_code=404, detail=...)`**: Clean way to return 404/400/401 responses.\n- **`/docs`**: FastAPI automatically generates a live interactive Swagger testing page for every route.",
+      "lessons": [
+        {
+          "title": "Automatic Validation & Live Docs with Python FastAPI",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Build a typed, self-documenting Python backend API in under 25 lines of readable code.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Write Clean Python Types, Get Validation & Swagger Free",
+              "contentMarkdown": "Python is famous for clean readability, and **FastAPI** takes full advantage of Python's type hints:\n- You define a simple **Pydantic `BaseModel`** class describing what fields a request expects (like `title: str` and `price: float`).\n- If a client forgets `title` or sends `\"price\": \"banana\"`, FastAPI **automatically rejects it** with a helpful JSON validation message before your function even runs!\n- Open `http://localhost:8000/docs` and FastAPI gives you a complete interactive **Swagger UI** where you can test every endpoint with one click."
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Clean FastAPI CRUD Endpoint with Pydantic Validation",
+              "codeLanguage": "python",
+              "codeSnippet": "from fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel, Field\n\napp = FastAPI()\n\nclass CreateBook(BaseModel):\n    title: str = Field(min_length=2, max_length=120)\n    pages: int = Field(gt=0)\n\nbooks: list[dict] = []\n\n@app.post('/api/books', status_code=201)\ndef create_book(payload: CreateBook):\n    book = {'id': len(books) + 1, 'title': payload.title, 'pages': payload.pages}\n    books.append(book)\n    return book\n\n@app.get('/api/books/{book_id}')\ndef get_book(book_id: int):\n    for b in books:\n        if b['id'] == book_id:\n            return b\n    raise HTTPException(status_code=404, detail='Book not found')",
+              "expectedOutput": "Validates title length and pages > 0 automatically, returns 201 on create, 404 on missing ID, and publishes /docs."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Forgetting Python virtual environments (`venv`)**: Always create a project `.venv` so packages for Project A don't clash with Project B.\n2. **Returning `{'error': 'Not found'}` with default status `200`**: Use `raise HTTPException(status_code=404, detail=...)` so the HTTP status code is genuinely `404`."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Pydantic Validation",
+              "interactivePayload": {
+                "prompt": "In the FastAPI example above (`pages: int = Field(gt=0)`), what happens if a client sends `{\"title\": \"Clean Code\", \"pages\": -5}`?",
+                "options": [
+                  "FastAPI saves -5 into the list",
+                  "FastAPI automatically rejects the request with a validation error before create_book() runs",
+                  "The server shuts down",
+                  "FastAPI converts -5 to 100"
+                ],
+                "correctIndex": 1,
+                "hint": "`gt=0` means 'greater than zero' — Pydantic enforces this rule automatically.",
+                "explanation": "Pydantic checks `gt=0` and returns a clean `422 Unprocessable Entity` JSON explaining why `pages` was invalid."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "FastAPI First Steps — Official Docs",
+          "provider": "FastAPI",
+          "url": "https://fastapi.tiangolo.com/tutorial/first-steps/",
+          "resourceType": "Documentation",
+          "recommendationReason": "5-minute official walkthrough to run FastAPI locally with Uvicorn.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Write a FastAPI Pydantic Model for a Course",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Define a Pydantic `CreateCourse(BaseModel)` with `title` (min 3 chars), `difficulty` (string), and `estimated_hours` (`gt=0`), plus a `POST /api/courses` route returning status `201`.",
+          "starterCode": "from pydantic import BaseModel, Field\n\nclass CreateCourse(BaseModel):\n    # add fields with Field(...) rules",
+          "codeLanguage": "python",
+          "acceptanceCriteria": [
+            "Validates title length and positive hours with Field",
+            "Returns status_code=201 on POST"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Python & FastAPI CRUD",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What library does FastAPI use for automatic request-body validation from Python type hints?",
+            "options": [
+              { "label": "Pydantic", "isCorrect": true },
+              { "label": "jQuery", "isCorrect": false },
+              { "label": "Bootstrap", "isCorrect": false },
+              { "label": "SQLite", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Pydantic validates and parses incoming JSON automatically based on your `BaseModel` definitions."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What URL automatically serves interactive Swagger API documentation in a FastAPI app?",
+            "options": [
+              { "label": "/docs", "isCorrect": true },
+              { "label": "/css", "isCorrect": false },
+              { "label": "/admin-secret", "isCorrect": false },
+              { "label": "/git", "isCorrect": false }
+            ],
+            "explanationMarkdown": "FastAPI exposes Swagger UI at `/docs` and ReDoc at `/redoc` automatically."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "How do you cleanly return a `404 Not Found` error from a FastAPI route?",
+            "options": [
+              { "label": "raise HTTPException(status_code=404, detail='Not found')", "isCorrect": true },
+              { "label": "print('404')", "isCorrect": false },
+              { "label": "return None", "isCorrect": false },
+              { "label": "exit(1)", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Raising `HTTPException` sends the exact status code and JSON detail message cleanly."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Using a Python virtual environment (`.venv`) keeps each project's dependencies isolated so different apps don't conflict.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Virtual environments prevent version clashes across Python projects on the same computer."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "In `@app.get('/api/books/{book_id}') def get_book(book_id: int):`, what happens if someone requests `/api/books/abc`?",
+            "options": [
+              { "label": "FastAPI rejects it automatically with a 422 validation error because 'abc' is not an integer", "isCorrect": true },
+              { "label": "Python crashes with an unhandled crash", "isCorrect": false },
+              { "label": "It returns all books", "isCorrect": false },
+              { "label": "It treats abc as 0", "isCorrect": false }
+            ],
+            "explanationMarkdown": "FastAPI validates path parameters against their Python type hints automatically."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-be-08-t01",
+      "moduleKey": "fs-be-08",
+      "title": "Real-World Backend Features: Pagination, Uploads & Emails",
+      "description": "Go beyond toy CRUD apps! Learn how real fullstack backends paginate big lists, store user file uploads safely in cloud object storage, and send emails reliably over HTTPS.",
+      "difficulty": "Intermediate",
+      "tier": "Applied",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Implement safe pagination (`?page=1&pageSize=20`) with a max page-size cap",
+        "Explain why user uploads should go to Object Storage (S3 / Cloudflare R2 / Cloudinary) instead of ephemeral cloud container disks",
+        "Explain why modern cloud hosts use HTTPS Email APIs instead of raw SMTP ports"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Practical Production Features\n- **Pagination**: Always cap `pageSize` (e.g., `Math.Clamp(size, 1, 100)`) so nobody can request `pageSize=1000000` and crash your server!\n- **File Uploads**: Never save user avatars to a cloud container's local disk—containers wipe their disk on redeploy! Store files in **Object Storage** (Cloudflare R2, AWS S3, Supabase Storage) and save only the URL in PostgreSQL.\n- **Transactional Emails**: Free cloud hosts (like Render Free) block SMTP ports `25/465/587`; send emails over **HTTPS port 443** (Resend, Brevo, or HTTPS webhook relays).",
+      "lessons": [
+        {
+          "title": "Three Real-World Backend Patterns Every App Needs",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Pagination caps, ephemeral container disks vs Object Storage, and HTTPS email delivery.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "What Breaks When Toy Apps Meet Real Users",
+              "contentMarkdown": "Three real-world realities surprise almost every developer on their first live deployment:\n\n1. **Pagination (`?page=1&pageSize=20`)**: Returning 50,000 rows in one JSON response freezes browsers and spikes memory. Always paginate list endpoints AND clamp `pageSize` on the backend (e.g., max `50` or `100`).\n2. **File Uploads & Ephemeral Disks**: On platforms like Render, your app container's local hard drive is **wiped clean every time you redeploy**! If users upload profile photos to `./uploads/`, every photo disappears on your next `git push`. Always upload files to **Object Storage** (Cloudflare R2, AWS S3, or Cloudinary) and store just the image URL in your database.\n3. **Sending Emails Over HTTPS**: Many cloud free tiers block outbound SMTP ports (`25`, `465`, `587`) to stop spam bots. Sending verification and reset emails via an **HTTPS REST API** (port `443`) works reliably everywhere!"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Safe Pagination Calculation (Any Backend)",
+              "codeLanguage": "javascript",
+              "codeSnippet": "// Always clamp page and pageSize so callers cannot ask for 1,000,000 rows\nconst page = Math.max(1, Number(req.query.page) || 1);\nconst pageSize = Math.min(50, Math.max(1, Number(req.query.pageSize) || 20));\nconst offset = (page - 1) * pageSize;\n\n// SQL: SELECT id, title FROM courses ORDER BY created_at DESC LIMIT $1 OFFSET $2",
+              "expectedOutput": "Safely fetches at most 50 rows per page even if someone passes ?pageSize=999999."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Saving user uploads to the container's local filesystem**: Redeploying deletes them! Use S3/R2/Cloudinary.\n2. **Accepting arbitrary file types without checking size or MIME type**: Always enforce a max size (e.g., 5 MB) and allowlist safe extensions (`.png`, `.jpg`, `.webp`, `.pdf`)."
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Where Should Uploaded Images Live?",
+              "interactivePayload": {
+                "prompt": "Users upload profile pictures to your app hosted on Render. Where should those image files be stored so they don't vanish on the next deploy?",
+                "options": [
+                  "Inside the container's local `/tmp` folder",
+                  "In cloud Object Storage (like Cloudflare R2, AWS S3, or Cloudinary), storing only the file URL in PostgreSQL",
+                  "Inside `index.html`",
+                  "Inside browser localStorage"
+                ],
+                "correctIndex": 1,
+                "hint": "Remember that cloud app containers have temporary (ephemeral) local disks that reset on every redeploy.",
+                "explanation": "Object Storage keeps uploaded files permanently and serves them fast over CDN, while PostgreSQL stores the lightweight URL reference."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Cloudflare R2 Object Storage Overview",
+          "provider": "Cloudflare",
+          "url": "https://developers.cloudflare.com/r2/",
+          "resourceType": "Documentation",
+          "recommendationReason": "S3-compatible object storage with a generous free tier for real fullstack file uploads.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Implement Safe Pagination Helper",
+          "category": "BuildFromScratch",
+          "difficulty": "Beginner",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Write a small helper function `getPagination(rawPage, rawSize)` that defaults to page `1`, size `20`, clamps size between `1` and `50`, and returns `{ page, pageSize, offset }`.",
+          "starterCode": "function getPagination(rawPage, rawSize) {\n  // return { page, pageSize, offset }\n}",
+          "codeLanguage": "javascript",
+          "acceptanceCriteria": [
+            "Negative or zero page defaults cleanly to 1",
+            "pageSize is capped at 50 max and calculates offset = (page - 1) * pageSize"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Pagination, Uploads & Emails",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why should a backend clamp `pageSize` (for example, max 50 items) on paginated endpoints?",
+            "options": [
+              { "label": "To stop a client from requesting 1,000,000 rows at once and overloading memory or the database", "isCorrect": true },
+              { "label": "Because JSON arrays can only hold 50 items", "isCorrect": false },
+              { "label": "To disable sorting", "isCorrect": false },
+              { "label": "Because SQL does not support LIMIT", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Enforcing a server-side maximum page size protects API stability and response times."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What happens to files saved directly onto a standard Render Free web container's local disk when you push a new deploy?",
+            "options": [
+              { "label": "They are wiped because container disks are ephemeral", "isCorrect": true },
+              { "label": "They are automatically backed up to GitHub", "isCorrect": false },
+              { "label": "They move into CSS automatically", "isCorrect": false },
+              { "label": "They double in resolution", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Cloud containers spin up fresh filesystems on redeploy—persistent uploads belong in Object Storage (S3/R2/Cloudinary)."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Many cloud free tiers block outbound SMTP ports (25, 465, 587), which is why HTTPS email APIs (port 443) are more reliable.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "HTTPS port 443 is always open on cloud platforms, making REST/webhook email delivery dependable."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "If `page = 3` and `pageSize = 20`, what SQL `OFFSET` skips pages 1 and 2?",
+            "options": [
+              { "label": "40", "isCorrect": true },
+              { "label": "60", "isCorrect": false },
+              { "label": "3", "isCorrect": false },
+              { "label": "20", "isCorrect": false }
+            ],
+            "explanationMarkdown": "`offset = (page - 1) * pageSize = (3 - 1) * 20 = 40`."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What two validations should ALWAYS run on user file uploads?",
+            "options": [
+              { "label": "File size limit and allowed file/MIME type verification", "isCorrect": true },
+              { "label": "Checking if the filename is in alphabetical order", "isCorrect": false },
+              { "label": "Ensuring the user is on Windows", "isCorrect": false },
+              { "label": "Removing HTTPS", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Limiting upload size and verifying file types protects storage budgets and prevents malicious uploads."
+          }
+        ]
+      }
+    },
+    {
+      "key": "fs-be-09-t01",
+      "moduleKey": "fs-be-09",
+      "title": "Testing & Debugging Backends (Postman & Automated Tests)",
+      "description": "Stop clicking through 6 UI screens just to test one backend fix! Learn how to verify APIs directly with Postman/curl and write automated tests that catch regressions forever.",
+      "difficulty": "Intermediate",
+      "tier": "Essential",
+      "estimatedMinutes": 30,
+      "sortOrder": 1,
+      "isRequired": true,
+      "learningObjectives": [
+        "Test backend endpoints independently with Postman, Swagger, or curl before wiring up the UI",
+        "Distinguish Unit Tests (fast logic checks) from Integration Tests (real HTTP + database pipeline)",
+        "Read backend stack traces from the top of YOUR own code frame instead of panicking"
+      ],
+      "revisionSummaryMarkdown": "### Quick Recall: Backend Testing & Debugging\n- **Test the API directly first** (Swagger / Postman / curl) so you instantly know whether a bug is in the frontend or backend!\n- **Unit Test**: Tests one small pure function (e.g., discount calculation, mastery rule) in 1 millisecond.\n- **Integration Test**: Fires real HTTP requests (`POST /login` → `GET /courses`) against an isolated test DB—highest confidence per line of test code!\n- **Stack traces**: Scan for the FIRST line pointing to **your own source file** (e.g., `OrderService.cs:42`), ignore framework noise.",
+      "lessons": [
+        {
+          "title": "Isolating Bugs Fast & Writing High-Value API Tests",
+          "lessonType": "ConceptualExplanation",
+          "summary": "Practical backend debugging habits and why a handful of integration tests save hours of manual re-testing.",
+          "estimatedMinutes": 25,
+          "sections": [
+            {
+              "sectionType": "Explanation",
+              "title": "Split the Problem in Half: Frontend Bug or Backend Bug?",
+              "contentMarkdown": "When a button fails in a fullstack app, beginners often stare at both frontend and backend code at once. Experienced engineers split the problem in 10 seconds:\n- Fire the exact endpoint directly in **Swagger UI**, **Postman**, or **`curl`**.\n- If the API returns `200 OK` with perfect JSON → the backend is innocent; check your frontend!\n- If the API returns `400` or `500` → the frontend is innocent; check your backend logs & stack trace!\n\nAnd once your endpoint works, lock that behavior in with an **automated Integration Test** (using **xUnit** in C#, **Supertest/Vitest** in Node.js, or **pytest** in Python). Before every deploy, running `dotnet test` or `npm test` checks your entire auth, permissions, and core flows in seconds!"
+            },
+            {
+              "sectionType": "CodeExample",
+              "title": "Testing a Protected Endpoint with curl",
+              "codeLanguage": "bash",
+              "codeSnippet": "# 1. Verify server health\ncurl -i https://devpath-3ycf.onrender.com/api/v1/health\n\n# 2. Test a protected endpoint without a token (should return 401!)\ncurl -i https://devpath-3ycf.onrender.com/api/v1/auth/me\n\n# 3. Send JSON with POST\ncurl -X POST http://localhost:3000/api/tasks \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"title\":\"Write API tests\"}'",
+              "expectedOutput": "Prints exact HTTP status codes, headers, and JSON bodies directly in your terminal."
+            },
+            {
+              "sectionType": "CommonMistakes",
+              "title": "Common Beginner Mistakes",
+              "contentMarkdown": "1. **Pointing automated tests at your live Production database**: NEVER! Always use a dedicated disposable test database or SQLite in-memory DB so tests can't touch real user data.\n2. **Testing only the happy path**: Always test unauthorized access (`401`), missing records (`404`), and another user's private resource (`404`/`403`)!"
+            },
+            {
+              "sectionType": "KnowledgeCheck",
+              "title": "Knowledge Check: Unit vs Integration Tests",
+              "interactivePayload": {
+                "prompt": "You want to verify that `POST /api/orders` rejects an unauthenticated request with `401`, validates input, saves to a test database, and returns `201 Created`. What kind of test checks that whole flow?",
+                "options": [
+                  "A CSS media query",
+                  "An API Integration Test",
+                  "A favicon check",
+                  "A font preload"
+                ],
+                "correctIndex": 1,
+                "hint": "It exercises routing, auth middleware, validation, controller logic, and database persistence together.",
+                "explanation": "An **Integration Test** runs real HTTP requests through your API pipeline and disposable test database to verify end-to-end correctness."
+              }
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "title": "Postman Learning Center — API Testing Basics",
+          "provider": "Postman",
+          "url": "https://learning.postman.com/docs/getting-started/overview/",
+          "resourceType": "Documentation",
+          "recommendationReason": "Clear guide to inspecting API responses, headers, and auth tokens.",
+          "isRequired": false
+        }
+      ],
+      "codingExercises": [
+        {
+          "title": "Write 3 Test Cases for a Login/Notes Endpoint",
+          "category": "WriteAutomatedTests",
+          "difficulty": "Intermediate",
+          "isIndependentChallenge": true,
+          "instructionsMarkdown": "Outline (or write in xUnit/Vitest/pytest) 3 integration tests for `/api/notes`: (1) unauthenticated request returns `401`, (2) valid POST returns `201`, and (3) User B trying to read User A's note returns `404` or `403`.",
+          "starterCode": "// Test 1: GET /api/notes without Bearer token -> expect 401\n// Test 2: POST /api/notes with valid token -> expect 201\n// Test 3: User B GET /api/notes/:userANoteId -> expect 404/403",
+          "codeLanguage": "javascript",
+          "acceptanceCriteria": [
+            "Covers unauthenticated rejection, happy-path create, and cross-user isolation",
+            "Uses an isolated test database, never production"
+          ]
+        }
+      ],
+      "assessment": {
+        "title": "Check: Backend Testing & Debugging",
+        "passingScorePercent": 70,
+        "questions": [
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "Why should automated integration tests NEVER connect to your production database?",
+            "options": [
+              { "label": "Tests create, modify, and wipe test data—running against production risks corrupting or deleting real users' data", "isCorrect": true },
+              { "label": "Production databases reject SELECT queries", "isCorrect": false },
+              { "label": "Tests only work on Windows", "isCorrect": false },
+              { "label": "Databases cannot handle HTTP", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Always isolate tests with an in-memory or dedicated disposable test database."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "What is the fastest way to tell whether a bug is in your frontend JS or your backend API?",
+            "options": [
+              { "label": "Call the API endpoint directly with Postman, Swagger, or curl and inspect its exact status and JSON", "isCorrect": true },
+              { "label": "Delete node_modules randomly", "isCorrect": false },
+              { "label": "Change your browser theme", "isCorrect": false },
+              { "label": "Rename all CSS classes", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Testing the API directly isolates server behavior from browser UI code in seconds."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "When reading a long 40-line server exception stack trace, where should you look first?",
+            "options": [
+              { "label": "The exception message at the top and the first stack frame inside your own application code file", "isCorrect": true },
+              { "label": "Only the very bottom line of framework internals", "isCorrect": false },
+              { "label": "Ignore it and restart the laptop", "isCorrect": false },
+              { "label": "Only the timestamp", "isCorrect": false }
+            ],
+            "explanationMarkdown": "The exception message + your own filename and line number pinpoint where the failure happened."
+          },
+          {
+            "questionType": "TrueFalse",
+            "promptMarkdown": "Testing that User B cannot read or delete User A's private records is one of the most valuable security tests a backend can have.",
+            "options": [
+              { "label": "True", "isCorrect": true },
+              { "label": "False", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Broken Object Level Authorization (IDOR) is the #1 API security flaw—automated ownership tests catch it immediately."
+          },
+          {
+            "questionType": "MultipleChoice",
+            "promptMarkdown": "How does a **Unit Test** differ from an **Integration Test**?",
+            "options": [
+              { "label": "A Unit Test checks one small function in isolation; an Integration Test verifies multiple layers (HTTP, auth, DB) working together", "isCorrect": true },
+              { "label": "Unit Tests require a live cloud server", "isCorrect": false },
+              { "label": "Integration Tests only check CSS colors", "isCorrect": false },
+              { "label": "They are identical", "isCorrect": false }
+            ],
+            "explanationMarkdown": "Combining fast unit tests for business rules with integration tests for API flows gives balanced confidence."
+          }
+        ]
+      }
     }
   ]
 }

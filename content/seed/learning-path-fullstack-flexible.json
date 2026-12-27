@@ -1,13 +1,14 @@
 {
   "categories": [
-    { "name": "Frontend Stack", "slug": "frontend-stack", "description": "Building clean, responsive, interactive user interfaces in the browser with HTML, CSS, JavaScript, and React." },
-    { "name": "Backend Stack", "slug": "backend-stack", "description": "Server-side languages (Node.js, Python, C#), REST APIs, authentication, validation, and backend fundamentals." },
-    { "name": "Data & Storage", "slug": "data-storage", "description": "Relational databases, everyday SQL, PostgreSQL, NoSQL vs SQL, caching with Redis, and safe ORMs." },
-    { "name": "DevOps Stack", "slug": "devops-stack", "description": "Git workflows, terminal habits, environment variables, Docker containers, CI/CD, and cloud deployment." }
+    { "name": "Frontend Stack", "slug": "frontend-stack", "description": "Building clean, responsive, interactive user interfaces in the browser with HTML, CSS, JavaScript, React, and TypeScript." },
+    { "name": "Backend Stack", "slug": "backend-stack", "description": "Server-side languages (Node.js, Python, C#), REST APIs, CRUD apps, authentication, validation, and API testing." },
+    { "name": "Data & Storage", "slug": "data-storage", "description": "Relational databases, everyday SQL, aggregations, indexes, transactions, PostgreSQL, NoSQL, Redis, and safe ORMs." },
+    { "name": "DevOps Stack", "slug": "devops-stack", "description": "Git workflows, terminal habits, DNS & HTTPS, Docker Compose, CI/CD, cloud deployment, and production monitoring." }
   ],
   "technologies": [
     { "name": "HTML & CSS", "kind": "Language", "description": "Core structure and styling languages of every web page." },
     { "name": "JavaScript", "kind": "Language", "description": "The programming language of the browser and Node.js servers." },
+    { "name": "TypeScript", "kind": "Language", "description": "JavaScript with compile-time type safety for catching bugs early." },
     { "name": "React", "kind": "Framework", "description": "Popular component-based library for building interactive UIs." },
     { "name": "Node.js", "kind": "Framework", "description": "JavaScript runtime for fast backend servers and APIs." },
     { "name": "Python", "kind": "Language", "description": "Beginner-friendly language widely used for FastAPI/Django backends and AI." },
@@ -17,58 +18,66 @@
   ],
   "learningPath": {
     "title": "Fullstack Software Engineering (Flexible Stack Track)",
-    "description": "A beginner-friendly, modular fullstack curriculum organized into 4 independent stacks: Frontend, Backend, Data & Storage, and DevOps. Start with whichever stack excites you most or switch stacks anytime—every lesson uses plain English, animated visual cartoons, and interactive mini-labs.",
+    "description": "A comprehensive, beginner-friendly 32-module fullstack curriculum organized into 4 independent stacks: Frontend (9), Backend (9), Data & Storage (7), and DevOps (7). Start with whichever stack excites you most or switch stacks anytime—every lesson uses plain English, animated visual cartoons, and interactive mini-labs.",
     "targetDiscipline": "Fullstack Software Engineering",
-    "estimatedHours": 9.0,
-    "completionCriteria": "Build practical comfort across Frontend, Backend, Data, and DevOps stacks by completing the interactive lessons, sandboxes, exercises, and topic checks in the order that fits your goals."
+    "estimatedHours": 16.5,
+    "completionCriteria": "Build practical independence across Frontend, Backend, Data, and DevOps stacks by completing the interactive lessons, sandboxes, coding exercises, and topic checks in the order that fits your goals."
   },
   "courses": [
     {
       "key": "fs-frontend-stack",
-      "title": "Frontend Stack: HTML, CSS, JavaScript & React",
+      "title": "Frontend Stack: HTML, CSS, JavaScript, React & TypeScript",
       "categorySlug": "frontend-stack",
-      "technology": "HTML · CSS · JS · React",
+      "technology": "HTML · CSS · JS · React · TS",
       "difficulty": "Beginner",
-      "estimatedHours": 2.5,
+      "estimatedHours": 4.5,
       "isRequiredInPath": true,
       "sortOrder": 1,
       "prerequisites": "None — jump straight in anytime.",
-      "description": "Learn how browsers turn code into real interactive apps: HTML & the DOM tree, painless CSS Flexbox layouts, JavaScript events & fetch(), React components & state, and browser DevTools.",
+      "description": "Go from zero to building modern interactive web frontends: semantic HTML & DOM, Box Model & Flexbox, CSS Grid & themes, JavaScript arrays/fetch(), React components & live API state, routing, TypeScript basics, and browser DevTools.",
       "learningObjectives": [
-        "Structure accessible web pages with semantic HTML and understand the live DOM tree",
-        "Build responsive layouts cleanly using the CSS Box Model and Flexbox without guesswork",
-        "Use JavaScript events, fetch(), and component state to connect UIs to real backend APIs"
+        "Build responsive, accessible layouts using semantic HTML, Flexbox, CSS Grid, and theme variables",
+        "Work confidently with JavaScript arrays, objects, events, and async fetch() calls",
+        "Build interactive multi-view frontends using React components, state, effects, routing, and TypeScript safety"
       ],
       "modules": [
         { "key": "fs-fe-01", "title": "HTML & How Browsers Build the DOM Tree", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": true, "description": "Plain-English guide to HTML tags, semantic structure, and the live DOM tree." },
         { "key": "fs-fe-02", "title": "CSS Made Simple: Box Model, Flexbox & Mobile Layouts", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Master spacing, Flexbox alignment, and responsive breakpoints with an interactive sandbox." },
         { "key": "fs-fe-03", "title": "JavaScript Essentials: Events, Async & Talking to APIs", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Everyday JS variables, click/form events, JSON, and calling servers with fetch()." },
         { "key": "fs-fe-04", "title": "Modern UI Frameworks: Components, Props & State (React)", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Why teams use React/Vue: reusable components, props vs state, and reactive re-rendering." },
-        { "key": "fs-fe-05", "title": "Forms, Validation, Accessibility & Browser DevTools", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": false, "description": "Inspecting live styles and Network calls in DevTools plus friendly accessible forms." }
+        { "key": "fs-fe-05", "title": "Forms, Validation, Accessibility & Browser DevTools", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": false, "description": "Inspecting live styles and Network calls in DevTools plus friendly accessible forms." },
+        { "key": "fs-fe-06", "title": "CSS Grid, Variables & Multi-Theme Styling", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "2D page grids, CSS custom properties (--var), dark/light themes, and crisp hover states." },
+        { "key": "fs-fe-07", "title": "JavaScript Data in Action: Arrays, Objects, map() & filter()", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Turning JSON lists into clean UI cards with map(), filter(), find(), and destructuring." },
+        { "key": "fs-fe-08", "title": "React + Live Backend APIs (useEffect, Loading & Errors)", "difficulty": "Intermediate", "estimatedMinutes": 35, "isRequired": true, "description": "Loading live server data cleanly, avoiding infinite render loops, and handling loading/error states." },
+        { "key": "fs-fe-09", "title": "Client-Side Routing & TypeScript Basics", "difficulty": "Intermediate", "estimatedMinutes": 30, "isRequired": false, "description": "Multi-page SPA navigation plus why TypeScript catches typo bugs before users ever see them." }
       ]
     },
     {
       "key": "fs-backend-stack",
-      "title": "Backend Stack: Languages, Servers, APIs & Auth",
+      "title": "Backend Stack: Node.js, Python, C#, APIs & Auth",
       "categorySlug": "backend-stack",
       "technology": "Node.js · Python · C# · REST",
       "difficulty": "Beginner",
-      "estimatedHours": 2.5,
+      "estimatedHours": 4.5,
       "isRequiredInPath": true,
       "sortOrder": 2,
       "prerequisites": "None — can be studied independently or alongside Frontend.",
-      "description": "Understand what happens behind the scenes on a server: the Waiter & Kitchen model, comparing Node.js, Python, and C#, REST status codes, login security (sessions & JWTs), and protecting APIs.",
+      "description": "Master real server-side development across ecosystems: Waiter & Kitchen model, Node.js/Python/C# compared, REST status codes, hands-on Express & FastAPI CRUD APIs, auth/JWTs, pagination/uploads/emails, and API testing.",
       "learningObjectives": [
-        "Explain how a backend server receives requests, runs business rules, and replies with JSON",
-        "Compare Node.js, Python (FastAPI), and C# (ASP.NET Core) comfortably without language fear",
-        "Design clean REST endpoints with accurate status codes, validation, CORS, and secure authentication"
+        "Design and build real CRUD REST APIs in Node.js (Express), Python (FastAPI), or C# (ASP.NET Core)",
+        "Secure backends with password hashing, JWTs/sessions, input validation, CORS, and environment secrets",
+        "Implement practical features like search/pagination, file uploads, transactional emails, and automated API tests"
       ],
       "modules": [
         { "key": "fs-be-01", "title": "What a Backend Server Really Does (Waiter & Kitchen)", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": true, "description": "Friendly restaurant analogy explaining clients, servers, routes, and JSON." },
         { "key": "fs-be-02", "title": "Backend Languages Compared: Node.js, Python & C#", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "See the exact same API endpoint written in Express, FastAPI, and ASP.NET Core." },
         { "key": "fs-be-03", "title": "REST APIs, HTTP Methods & Everyday Status Codes", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "GET, POST, PUT, DELETE and the 6 status codes you use 95% of the time." },
         { "key": "fs-be-04", "title": "Authentication Made Clear: Passwords, Sessions & JWTs", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Why passwords are hashed, hotel-keycard JWTs vs sessions, and login links." },
-        { "key": "fs-be-05", "title": "Input Validation, CORS & Protecting Secrets (.env)", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": true, "description": "Never trusting browser input, solving CORS errors, and keeping API keys out of Git." }
+        { "key": "fs-be-05", "title": "Input Validation, CORS & Protecting Secrets (.env)", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": true, "description": "Never trusting browser input, solving CORS errors, and keeping API keys out of Git." },
+        { "key": "fs-be-06", "title": "Hands-On Node.js & Express CRUD API", "difficulty": "Beginner", "estimatedMinutes": 35, "isRequired": true, "description": "Build a clean Express JSON API with middleware, route params, and centralized error handling." },
+        { "key": "fs-be-07", "title": "Hands-On Python & FastAPI CRUD API", "difficulty": "Beginner", "estimatedMinutes": 35, "isRequired": false, "description": "Build a typed Python API with Pydantic automatic validation and instant Swagger docs." },
+        { "key": "fs-be-08", "title": "Real-World Backend Features: Pagination, Uploads & Emails", "difficulty": "Intermediate", "estimatedMinutes": 30, "isRequired": true, "description": "Handling search/page limits, safe file storage, and sending emails over HTTPS APIs." },
+        { "key": "fs-be-09", "title": "Testing & Debugging Backends (Postman & Automated Tests)", "difficulty": "Intermediate", "estimatedMinutes": 30, "isRequired": true, "description": "Testing endpoints before building UIs, reading stack traces, and writing fast API integration tests." }
       ]
     },
     {
@@ -77,44 +86,50 @@
       "categorySlug": "data-storage",
       "technology": "SQL · PostgreSQL · Redis",
       "difficulty": "Beginner",
-      "estimatedHours": 2.0,
+      "estimatedHours": 3.5,
       "isRequiredInPath": true,
       "sortOrder": 3,
       "prerequisites": "None — jump in anytime you want to understand how apps store data.",
-      "description": "Demystify databases for fullstack developers: tables and keys, everyday SQL queries, choosing SQL vs NoSQL, speeding up apps with Redis caching, and safe ORMs/migrations.",
+      "description": "Go from basic tables to production-ready data engineering: keys & relationships, everyday SQL, dashboard aggregations, B-Tree indexes & query speed, Redis caching, ORMs/migrations, and ACID transactions & backups.",
       "learningObjectives": [
-        "Model clean relational tables with primary keys and foreign keys",
-        "Write everyday SQL queries (SELECT, WHERE, INSERT, UPDATE, JOIN) with confidence",
-        "Know when to pick SQL vs NoSQL, how Redis caching works, and how ORMs prevent SQL injection"
+        "Model clean relational schemas and write everyday CRUD, JOIN, and GROUP BY dashboard queries",
+        "Keep databases fast with targeted indexes, pagination, and Redis cache-aside patterns",
+        "Protect data integrity using parameterized queries, additive migrations, ACID transactions, and backups"
       ],
       "modules": [
         { "key": "fs-db-01", "title": "Tables, Rows & Relationships (Beyond Spreadsheets)", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": true, "description": "Primary keys, foreign keys, and why splitting tables keeps data clean." },
         { "key": "fs-db-02", "title": "Everyday SQL: Reading, Filtering, Updating & Joining", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Practical SQL commands every fullstack developer actually uses." },
         { "key": "fs-db-03", "title": "SQL vs NoSQL & Fast Caching with Redis", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": true, "description": "Filing cabinet vs sticky-note mental model for PostgreSQL, MongoDB, and Redis." },
-        { "key": "fs-db-04", "title": "ORMs, Migrations & Stopping SQL Injection", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": true, "description": "How Prisma, EF Core, and SQLAlchemy keep queries safe and schemas versioned." }
+        { "key": "fs-db-04", "title": "ORMs, Migrations & Stopping SQL Injection", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": true, "description": "How Prisma, EF Core, and SQLAlchemy keep queries safe and schemas versioned." },
+        { "key": "fs-db-05", "title": "Dashboard SQL: LEFT JOIN, COUNT, SUM & GROUP BY", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Answering real analytics questions directly in SQL without loading thousands of rows." },
+        { "key": "fs-db-06", "title": "Database Speed: Indexes, Pagination & Avoiding N+1 Bugs", "difficulty": "Intermediate", "estimatedMinutes": 30, "isRequired": true, "description": "Why indexes turn 400ms scans into 2ms lookups and how to spot the N+1 query trap." },
+        { "key": "fs-db-07", "title": "Transactions (ACID), Data Integrity & Cloud Backups", "difficulty": "Intermediate", "estimatedMinutes": 30, "isRequired": true, "description": "All-or-nothing money/inventory updates with BEGIN/COMMIT/ROLLBACK plus safe backup habits." }
       ]
     },
     {
       "key": "fs-devops-stack",
-      "title": "DevOps & Deployment Stack: Git, Docker, CI/CD & Cloud",
+      "title": "DevOps & Deployment Stack: Git, Docker, HTTPS, CI/CD & Cloud",
       "categorySlug": "devops-stack",
-      "technology": "Git · Docker · GitHub Actions",
+      "technology": "Git · Docker · HTTPS · CI/CD",
       "difficulty": "Beginner",
-      "estimatedHours": 2.0,
+      "estimatedHours": 3.5,
       "isRequiredInPath": true,
       "sortOrder": 4,
       "prerequisites": "None — pick up deployment and team tools whenever you're ready to ship.",
-      "description": "Turn code on your laptop into live apps anyone can open: panic-free Git branches, everyday terminal habits, Docker shipping containers, GitHub Actions CI/CD, and cloud hosting.",
+      "description": "Ship and operate fullstack software calmly: panic-free Git, terminal & env vars, DNS/HTTPS/reverse proxies, Docker containers & Docker Compose local stacks, GitHub Actions CI/CD, and production health & rollbacks.",
       "learningObjectives": [
-        "Use Git commits, branches, and pull requests safely without fear of losing work",
-        "Package any app consistently with Dockerfiles and environment variables",
-        "Ship fullstack apps to cloud platforms with automated CI/CD checks and live log debugging"
+        "Collaborate safely with Git branches, pull requests, and automated GitHub Actions CI checks",
+        "Package and run fullstack apps locally with Dockerfiles and Docker Compose",
+        "Explain DNS, HTTPS certificates, reverse proxies, cloud deployments, live logs, and calm incident recovery"
       ],
       "modules": [
         { "key": "fs-ops-01", "title": "Git & GitHub Without Panic: Commits, Branches & PRs", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": true, "description": "Video-game save points analogy + interactive Git branch playground." },
         { "key": "fs-ops-02", "title": "Terminal Basics & Environment Configuration", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": true, "description": "The 10 command-line habits and env vars every developer uses daily." },
         { "key": "fs-ops-03", "title": "Docker in Plain English: Containers & Compose", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Shipping container cartoon analogy for images, containers, and local stacks." },
-        { "key": "fs-ops-04", "title": "CI/CD Pipelines & Deploying Fullstack Apps to the Cloud", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Automated GitHub Actions checks, Render/Vercel hosting, and reading production logs." }
+        { "key": "fs-ops-04", "title": "CI/CD Pipelines & Deploying Fullstack Apps to the Cloud", "difficulty": "Beginner", "estimatedMinutes": 30, "isRequired": true, "description": "Automated GitHub Actions checks, Render/Vercel hosting, and reading production logs." },
+        { "key": "fs-ops-05", "title": "Domains, DNS, HTTPS & Reverse Proxies Explained Simply", "difficulty": "Beginner", "estimatedMinutes": 25, "isRequired": true, "description": "How typing https://yourapp.com finds your server, encrypts traffic, and reaches your app." },
+        { "key": "fs-ops-06", "title": "Fullstack Local Lab with Docker Compose (App + DB + Cache)", "difficulty": "Intermediate", "estimatedMinutes": 30, "isRequired": true, "description": "Writing a clean docker-compose.yml with service networking, volumes, and healthchecks." },
+        { "key": "fs-ops-07", "title": "Monitoring, Structured Logs & Safe Production Rollbacks", "difficulty": "Intermediate", "estimatedMinutes": 30, "isRequired": false, "description": "Spotting real errors early, avoiding alert fatigue, and rolling back bad deploys calmly." }
       ]
     }
   ]
