@@ -1,10 +1,10 @@
-import { api } from './api.js?v=12';
-import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=12';
-import { renderHome, renderProgressHub } from './views/dashboard.js?v=12';
-import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=12';
-import { renderPracticeHub } from './views/assessments.js?v=12';
-import { renderSettings } from './views/productivity.js?v=12';
-import { startAuthCanvas, stopAuthCanvas, setAuthCanvasTheme } from './auth-bg.js?v=12';
+import { api } from './api.js?v=13';
+import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=13';
+import { renderHome, renderProgressHub } from './views/dashboard.js?v=13';
+import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=13';
+import { renderPracticeHub } from './views/assessments.js?v=13';
+import { renderSettings } from './views/productivity.js?v=13';
+import { startAuthCanvas, stopAuthCanvas, setAuthCanvasTheme } from './auth-bg.js?v=13';
 
 const state = {
   user: null,
@@ -79,6 +79,7 @@ async function selectTheme(themeId, persistToServer = false) {
 }
 
 function setAuthPanel(panel) {
+  document.getElementById('password-auth-panel')?.classList.toggle('hidden', panel !== 'password');
   document.getElementById('magic-request-panel')?.classList.toggle('hidden', panel !== 'request');
   document.getElementById('magic-sent-panel')?.classList.toggle('hidden', panel !== 'sent');
   document.getElementById('magic-verify-panel')?.classList.toggle('hidden', panel !== 'verify');
@@ -109,7 +110,7 @@ function startResendCooldown(seconds) {
   }, 1000);
 }
 
-function showAuth(initialPanel = 'request') {
+function showAuth(initialPanel = 'password') {
   document.getElementById('app-shell').classList.add('hidden');
   document.getElementById('auth-screen').classList.remove('hidden');
   if (state.timerInterval) clearInterval(state.timerInterval);
@@ -453,6 +454,71 @@ async function verifyMagicTokenFromUrl(rawToken) {
 
 // ================== BOOTSTRAP ==================
 function wireShellEvents() {
+  document.querySelectorAll('[data-auth-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.authTab;
+      document.querySelectorAll('[data-auth-tab]').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('login-form')?.classList.toggle('hidden', mode !== 'login');
+      document.getElementById('register-form')?.classList.toggle('hidden', mode !== 'register');
+    });
+  });
+
+  document.getElementById('login-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('login-error');
+    errEl.classList.add('hidden');
+    const fd = new FormData(e.target);
+    try {
+      const res = await api.post('/auth/login', {
+        emailOrUsername: fd.get('emailOrUsername'),
+        password: fd.get('password')
+      });
+      api.setToken(res.token);
+      state.user = res.user;
+      showApp();
+      await loadActiveSession();
+      await navigate(window.location.hash.replace('#', '') || 'home');
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  document.getElementById('register-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('register-error');
+    errEl.classList.add('hidden');
+    const fd = new FormData(e.target);
+    try {
+      const res = await api.post('/auth/register', {
+        displayName: fd.get('displayName'),
+        username: fd.get('username'),
+        email: fd.get('email'),
+        password: fd.get('password')
+      });
+      api.setToken(res.token);
+      state.user = res.user;
+      showApp();
+      toast('Account created! Your 6-Stage C# & .NET learning roadmap is ready.', 'success');
+      await loadActiveSession();
+      await navigate('home');
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  document.getElementById('show-magic-panel-btn')?.addEventListener('click', () => {
+    document.getElementById('magic-error')?.classList.add('hidden');
+    setAuthPanel('request');
+    document.getElementById('magic-email-input')?.focus();
+  });
+
+  document.getElementById('back-to-password-btn')?.addEventListener('click', () => {
+    document.getElementById('login-error')?.classList.add('hidden');
+    setAuthPanel('password');
+  });
+
   document.getElementById('magic-link-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const emailInput = document.getElementById('magic-email-input');
@@ -520,7 +586,7 @@ function wireShellEvents() {
     if (e.target.id === 'modal-overlay') closeModal();
   });
 
-  window.addEventListener('devpath:unauthorized', () => showAuth('request'));
+  window.addEventListener('devpath:unauthorized', () => showAuth('password'));
   window.addEventListener('hashchange', () => {
     if (state.user) navigate(window.location.hash.replace('#', '') || 'home');
   });
@@ -541,7 +607,7 @@ async function init() {
   }
 
   if (!api.getToken()) {
-    showAuth('request');
+    showAuth('password');
     return;
   }
 
@@ -552,7 +618,7 @@ async function init() {
     await navigate(window.location.hash.replace('#', '') || 'home');
   } catch {
     api.setToken(null);
-    showAuth('request');
+    showAuth('password');
   }
 }
 
