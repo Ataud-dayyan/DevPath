@@ -29,6 +29,16 @@
               "contentMarkdown": "Imagine ordering food at a restaurant. You sit in the dining room (the **frontend**), read the menu, and place an order. You do **not** walk into the kitchen, open the refrigerator, or change prices on the cash register. The kitchen and cashier (the **backend**) verify your order, check stock in the pantry (the **database**), cook the meal, and send back the finished dish.\n\nSoftware works the same way. Anything sent to a user's browser or phone can be inspected and modified using DevTools. Therefore, security checks, payment totals, password verification, and database access must happen on the backend server you control."
             },
             {
+              "sectionType": "Diagram",
+              "title": "Animated Cartoon: Browser (Customer) -> API (Waiter) -> Database (Kitchen)",
+              "diagramMermaid": "visual:client-server-kitchen"
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Animated Journey: DNS Lookup -> HTTPS Padlock -> Reverse Proxy -> Your Server",
+              "diagramMermaid": "visual:dns-https-journey"
+            },
+            {
               "sectionType": "Explanation",
               "title": "Step-by-Step: What Happens When You Visit https://dayro.academy/courses",
               "contentMarkdown": "1. **DNS Lookup**: The browser asks the Domain Name System (DNS) to translate the human-readable domain (`dayro.academy`) into a numeric IP address (e.g., `203.0.113.42`).\n2. **TCP + TLS Handshake**: The browser opens a reliable network connection (TCP) to port `443` and negotiates encryption keys (TLS/HTTPS) so no one on public Wi-Fi can read or tamper with the traffic.\n3. **HTTP Request**: The browser sends a plain-text structured message such as `GET /api/v1/courses HTTP/1.1` with headers.\n4. **Backend Processing**: Your ASP.NET Core server receives the request, checks the user's identity, queries PostgreSQL, and shapes the result as JSON.\n5. **HTTP Response**: The server replies with a status code (`200 OK`), headers, and the JSON payload. The frontend JavaScript parses the JSON and draws the HTML UI."
@@ -258,6 +268,11 @@
               "sectionType": "Explanation",
               "title": "HTTP Is the Shared Language of Every Web API",
               "contentMarkdown": "Whether a frontend is written in React, Swift, Kotlin, or Vanilla JavaScript, it speaks **HTTP** (Hypertext Transfer Protocol) to your ASP.NET Core backend. Once you can read a raw HTTP request and response like a plain document, debugging API bugs with Postman or browser DevTools becomes effortless."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Interactive Simulator: Send Real HTTP Requests & Inspect Status Codes",
+              "diagramMermaid": "visual:http-simulator"
             },
             {
               "sectionType": "Explanation",
@@ -716,6 +731,11 @@
               "sectionType": "Explanation",
               "title": "Solving HTTP's Amnesia",
               "contentMarkdown": "HTTP is **stateless**: two requests arriving 10 milliseconds apart carry no built-in memory that they came from the same person. Yet you obviously don't want to type your email and password on every button click. Authentication mechanisms solve this by issuing a verifiable credential once at login that the client attaches to every subsequent request."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Animated Cartoon: How JWT Authentication Works Like a Hotel Keycard",
+              "diagramMermaid": "visual:auth-keycard"
             },
             {
               "sectionType": "Explanation",

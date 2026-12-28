@@ -1,6 +1,6 @@
-import { api } from '../api.js?v=17';
-import { esc, humanizeLabel, stageBadge, statusDot, formatMinutes, formatDateTime, renderBarChart, renderDailySparkBars, renderSegmentedTabs } from '../utils.js?v=17';
-import { renderProjects } from './productivity.js?v=17';
+import { api } from '../api.js?v=18';
+import { esc, humanizeLabel, stageBadge, statusDot, formatMinutes, formatDateTime, renderBarChart, renderDailySparkBars, renderSegmentedTabs } from '../utils.js?v=18';
+import { renderProjects } from './productivity.js?v=18';
 
 // ================== HOME (ARCHITECTURAL LEARNING WORKSPACE) ==================
 export async function renderHome(container, navigate, user) {

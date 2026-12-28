@@ -29,6 +29,11 @@
               "contentMarkdown": "When your ASP.NET Core server restarts or scales to 3 containers, every in-memory `List<T>` vanishes. **PostgreSQL** persists your data safely to disk, enforces business invariants concurrently across thousands of requests, and answers complex queries in milliseconds."
             },
             {
+              "sectionType": "Diagram",
+              "title": "Animated Cartoon: Primary Key -> Foreign Key Table Connection",
+              "diagramMermaid": "visual:sql-relations"
+            },
+            {
               "sectionType": "CodeExample",
               "title": "Creating Tables with Constraints & Core SQL CRUD in PostgreSQL",
               "contentMarkdown": "Notice how the database itself guarantees no duplicate emails, no negative prices, and no orphaned courses pointing to a nonexistent user:",
@@ -251,6 +256,11 @@
               "sectionType": "Explanation",
               "title": "Why Your API Feels Instant at 50 Rows and Crawls at 500,000",
               "contentMarkdown": "Every query looks fast on an empty dev database. Without an index, PostgreSQL reads every row on disk (**Sequential Scan**). Adding the right B-tree index turns a 900ms query into a 1.2ms **Index Scan**—a 750x speedup without changing a line of C#!"
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Interactive Speed Race: B-Tree Index Lookup (~2ms) vs Full Table Scan (~420ms)",
+              "diagramMermaid": "visual:sql-index-race"
             },
             {
               "sectionType": "CodeExample",
@@ -694,6 +704,11 @@
               "sectionType": "Explanation",
               "title": "Preventing Half-Saved Corrupt Data",
               "contentMarkdown": "Imagine transferring $100 from Account A to Account B: you subtract $100 from A, then the server crashes before adding $100 to B! Without a **database transaction**, $100 vanishes into thin air. Transactions guarantee **all-or-nothing** execution."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Interactive Simulator: ACID Bank Transfer Crash (No TX vs ROLLBACK vs COMMIT)",
+              "diagramMermaid": "visual:acid-transaction"
             },
             {
               "sectionType": "CodeExample",

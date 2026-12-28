@@ -65,6 +65,13 @@ public class CurriculumSeedService(DevPathDbContext db)
                         .ThenInclude(m => m.Topics)
                             .ThenInclude(t => t.Assessments)
                                 .ThenInclude(a => a.Questions)
+            .Include(p => p.PathCourses)
+                .ThenInclude(pc => pc.Course)
+                    .ThenInclude(c => c.Modules)
+                        .ThenInclude(m => m.Topics)
+                            .ThenInclude(t => t.Lessons)
+                                .ThenInclude(l => l.Sections)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(p => p.UserId == userId && p.Title == pack.LearningPath.Title, ct);
 
         if (existingPath is null)
@@ -145,6 +152,7 @@ public class CurriculumSeedService(DevPathDbContext db)
 
         int addedTopics = 0;
         int addedQuestions = 0;
+        int addedVisuals = 0;
         var resolvedTopicByKey = new Dictionary<string, Topic>(StringComparer.OrdinalIgnoreCase);
         var pendingPrereqs = new List<(string TopicKey, List<string> PrereqKeys)>();
 
@@ -172,6 +180,41 @@ public class CurriculumSeedService(DevPathDbContext db)
                 {
                     var existingTopic = targetModule.Topics.First();
                     if (!string.IsNullOrWhiteSpace(t.Key)) resolvedTopicByKey[t.Key] = existingTopic;
+
+                    // Additively sync any newly added animated visual cartoons (visual:*) into existing official lessons
+                    if (t.Lessons is { Count: > 0 } && existingTopic.Lessons.FirstOrDefault() is { } existingLesson)
+                    {
+                        var existingVisuals = existingLesson.Sections
+                            .Where(s => !string.IsNullOrWhiteSpace(s.DiagramMermaid))
+                            .Select(s => s.DiagramMermaid.Trim())
+                            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                        int nextSecOrder = existingLesson.Sections.Count == 0
+                            ? 1
+                            : existingLesson.Sections.Max(s => s.SortOrder) + 1;
+
+                        foreach (var seedSec in t.Lessons[0].Sections.Where(s =>
+                            !string.IsNullOrWhiteSpace(s.DiagramMermaid) &&
+                            s.DiagramMermaid.StartsWith("visual:", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            var mermaid = seedSec.DiagramMermaid!.Trim();
+                            if (existingVisuals.Contains(mermaid)) continue;
+                            var newSec = new LessonSection
+                            {
+                                LessonId = existingLesson.Id,
+                                Lesson = existingLesson,
+                                SortOrder = nextSecOrder++,
+                                SectionType = LessonSectionType.Diagram,
+                                Title = seedSec.Title,
+                                ContentMarkdown = seedSec.ContentMarkdown ?? string.Empty,
+                                DiagramMermaid = mermaid
+                            };
+                            db.LessonSections.Add(newSec);
+                            existingLesson.Sections.Add(newSec);
+                            existingVisuals.Add(mermaid);
+                            addedVisuals++;
+                        }
+                    }
 
                     // Additively sync any newly expanded quiz questions without modifying existing questions or attempts!
                     if (t.Assessment is not null && existingTopic.Assessments.FirstOrDefault() is { } existingAss)
@@ -241,7 +284,7 @@ public class CurriculumSeedService(DevPathDbContext db)
             }
         }
 
-        if (addedTopics > 0 || addedQuestions > 0)
+        if (addedTopics > 0 || addedQuestions > 0 || addedVisuals > 0)
             await db.SaveChangesAsync(ct);
 
         return new StarterSyncResult(addedTopics, addedQuestions);

@@ -29,6 +29,11 @@
               "contentMarkdown": "Code is written once and read 20 times—by teammates and by *you* six months later. Clean Git history, readable methods, and accurate documentation turn a fragile personal script into a real engineering codebase."
             },
             {
+              "sectionType": "Diagram",
+              "title": "Interactive Playground: Watch Git Branch, Commit & Merge in Action",
+              "diagramMermaid": "visual:git-branch-play"
+            },
+            {
               "sectionType": "CodeExample",
               "title": "Daily Professional Git Workflow Commands",
               "contentMarkdown": "Use small, focused commits and always inspect `git status` and `git diff` before pushing:",
@@ -253,6 +258,11 @@
               "contentMarkdown": "A **Docker container** bundles your compiled `.NET 10` API together with its exact Linux runtime libraries into an immutable image. Whether it runs on your laptop, GitHub Actions, or Render in the cloud, it behaves identically."
             },
             {
+              "sectionType": "Diagram",
+              "title": "Animated Cartoon: Why Docker Containers Ship Identically Everywhere",
+              "diagramMermaid": "visual:docker-shipping"
+            },
+            {
               "sectionType": "CodeExample",
               "title": "Production Multi-Stage `.NET 10` Dockerfile",
               "contentMarkdown": "Notice layer caching (copying `.csproj` and running `dotnet restore` before copying source code) and running as the built-in non-root `$APP_UID` user:",
@@ -472,6 +482,11 @@
               "contentMarkdown": "Shipping your API to production is exciting—until a bad migration, expired certificate, or unexpected user input causes `500` errors at 2 AM. Professional backend engineers set up **automated CI**, **health checks**, **structured logs**, and **backups** *before* problems happen."
             },
             {
+              "sectionType": "Diagram",
+              "title": "Animated Pipeline: Git Push -> Automated Tests -> Build -> Production Deploy",
+              "diagramMermaid": "visual:cicd-pipeline"
+            },
+            {
               "sectionType": "CodeExample",
               "title": "GitHub Actions CI Pipeline (`.github/workflows/ci.yml`)",
               "contentMarkdown": "Every push and pull request automatically builds and runs your full xUnit test suite in a clean Linux runner:",
@@ -689,6 +704,11 @@
               "sectionType": "Explanation",
               "title": "Scaling Without Over-Engineering (Optional Advanced Track)",
               "contentMarkdown": "This optional **Advanced** module ties everything you've learned together. Real system design is not drawing 20 microservice boxes on a whiteboard—it is understanding concrete bottlenecks (database I/O, slow synchronous jobs, abusive traffic bursts) and choosing the simplest reliable tool that solves them."
+            },
+            {
+              "sectionType": "Diagram",
+              "title": "Interactive Simulator: Redis Cache Hit (1ms) vs Database Cache Miss (120ms)",
+              "diagramMermaid": "visual:cache-hit-miss"
             },
             {
               "sectionType": "Diagram",

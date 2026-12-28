@@ -146,18 +146,46 @@
   --shadow-modal: 0 20px 50px rgba(0, 0, 0, 0.55);
 }
 
-/* Subtle, Intentional Motion */
+/* Crisp, Tactile UI Motion */
 @keyframes viewEnter {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+@keyframes cardRise {
+  from { opacity: 0; transform: translateY(10px) scale(0.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes modalPop {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(10px) scale(0.965); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes backdropFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes toastIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes progressGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes barRise {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes pulseRing {
+  0% { box-shadow: 0 0 0 0 rgba(52, 199, 123, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(52, 199, 123, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 199, 123, 0); }
+}
+@keyframes skeletonPulse {
+  0%, 100% { opacity: 0.48; }
+  50% { opacity: 0.85; }
+}
+@keyframes vizDashFlow {
+  to { stroke-dashoffset: -24; }
 }
 @keyframes spin {
   to { transform: rotate(360deg); }
@@ -252,12 +280,16 @@ select.theme-select:focus { outline: none; border-color: var(--accent); }
 .viz-card {
   background: var(--bg); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 1rem 1.1rem; margin: 0.85rem 0;
+  animation: cardRise 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: border-color 0.2s ease;
 }
+.viz-card:hover { border-color: var(--border-strong); }
 .viz-head {
   display: flex; align-items: center; justify-content: space-between;
   gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem;
 }
 .viz-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.viz-svg [stroke-dasharray] { animation: vizDashFlow 1.6s linear infinite; }
 .viz-box { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.4; }
 .viz-box-accent { stroke: var(--accent); }
 .viz-box-ok { stroke: var(--success); }
@@ -515,8 +547,15 @@ select.theme-select:focus { outline: none; border-color: var(--accent); }
 
 .main-content {
   padding: 1.75rem 1.85rem 2.75rem; max-width: 1140px; width: 100%; margin: 0 auto;
-  animation: viewEnter 0.16s ease;
+  animation: viewEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
+.main-content > * {
+  animation: cardRise 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.main-content > *:nth-child(2) { animation-delay: 45ms; }
+.main-content > *:nth-child(3) { animation-delay: 90ms; }
+.main-content > *:nth-child(4) { animation-delay: 135ms; }
+.main-content > *:nth-child(5) { animation-delay: 180ms; }
 .main-content.wide-mode { max-width: 1340px; }
 
 .app-footer {
@@ -548,8 +587,8 @@ select.theme-select:focus { outline: none; border-color: var(--accent); }
 }
 .timer-pill:hover { border-color: var(--border-strong); background: var(--surface-2); }
 .timer-label { font-family: var(--font-sans); font-size: 12px; font-weight: 500; color: var(--muted); }
-.timer-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: 0.55; }
-.timer-dot.running { background: var(--success); opacity: 1; }
+.timer-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); opacity: 0.55; transition: background-color 0.2s ease; }
+.timer-dot.running { background: var(--success); opacity: 1; animation: pulseRing 1.8s ease-out infinite; }
 
 /* Hub Header & Architectural Underline Tabs */
 .hub-header {
@@ -654,10 +693,20 @@ select.theme-select:focus { outline: none; border-color: var(--accent); }
   align-items: center; gap: 1rem;
   padding: 0.9rem 1.2rem;
   border-bottom: 1px solid var(--border);
-  cursor: pointer; transition: background-color 0.12s;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: cardRise 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+.index-row:nth-child(2) { animation-delay: 30ms; }
+.index-row:nth-child(3) { animation-delay: 60ms; }
+.index-row:nth-child(4) { animation-delay: 90ms; }
+.index-row:nth-child(5) { animation-delay: 120ms; }
+.index-row:nth-child(6) { animation-delay: 150ms; }
+.index-row:nth-child(7) { animation-delay: 180ms; }
+.index-row:nth-child(8) { animation-delay: 210ms; }
 .index-row:last-child { border-bottom: none; }
 .index-row:hover { background: var(--surface-2); }
+.index-row:active { transform: scale(0.996); }
 .index-row.is-current { background: var(--accent-soft); }
 .index-row.is-current:hover { background: var(--surface-2); }
 .index-num {
@@ -669,8 +718,11 @@ select.theme-select:focus { outline: none; border-color: var(--accent); }
 .index-meta { font-size: 12.5px; color: var(--muted); }
 .index-prog { display: flex; flex-direction: column; gap: 5px; }
 .index-prog-head { display: flex; justify-content: space-between; font-size: 12px; font-variant-numeric: tabular-nums; }
-.index-action { text-align: right; font-size: 12.5px; font-weight: 550; color: var(--muted); }
-.index-row:hover .index-action { color: var(--text); }
+.index-action {
+  text-align: right; font-size: 12.5px; font-weight: 550; color: var(--muted);
+  transition: color 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.index-row:hover .index-action { color: var(--text); transform: translateX(4px); }
 
 /* General Grids & Flat Hairline Panels */
 .grid { display: grid; gap: 1rem; }
@@ -682,7 +734,15 @@ select.theme-select:focus { outline: none; border-color: var(--accent); }
   background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 1.25rem 1.35rem;
   min-width: 0; max-width: 100%;
+  transition: border-color 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: cardRise 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+.grid > .card:nth-child(2) { animation-delay: 40ms; }
+.grid > .card:nth-child(3) { animation-delay: 80ms; }
+.grid > .card:nth-child(4) { animation-delay: 120ms; }
+.grid > .card:nth-child(5) { animation-delay: 160ms; }
+.grid > .card:nth-child(6) { animation-delay: 200ms; }
+.grid > .card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
 .card-header {
   display: flex; align-items: flex-start; justify-content: space-between;
   gap: 0.75rem; margin-bottom: 0.9rem; flex-wrap: wrap;
@@ -789,11 +849,12 @@ select.theme-select:focus { outline: none; border-color: var(--accent); }
   border: 1px solid var(--border-strong);
   font-size: 13px; font-weight: 550; cursor: pointer;
   background: var(--surface); color: var(--text);
-  transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
   min-height: 35px; white-space: nowrap;
 }
-.btn:hover { background: var(--surface-2); border-color: var(--border-strong); text-decoration: none; }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:hover { background: var(--surface-2); border-color: var(--border-strong); text-decoration: none; transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(0) scale(0.975); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 .btn.is-loading {
   opacity: 0.78;
   cursor: wait;
@@ -893,7 +954,12 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 
 /* Crisp Thin Progress Track */
 .progress-track { height: 4px; background: var(--track); border-radius: 99px; overflow: hidden; width: 100%; }
-.progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.progress-fill {
+  height: 100%; background: var(--accent); border-radius: 99px;
+  transform-origin: left center;
+  animation: progressGrow 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
 .progress-fill.success { background: var(--success); }
 
 /* Alerts, Empty States, Tables */
@@ -978,15 +1044,21 @@ tbody tr:last-child td { border-bottom: none; }
 .bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .spark-bars { display: flex; align-items: flex-end; gap: 4px; height: 104px; padding-top: 0.4rem; }
 .spark-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; min-width: 5px; }
-.spark-bar { width: 100%; background: var(--accent); border-radius: 2px 2px 0 0; min-height: 2px; transition: height 0.35s ease; }
-.spark-bar.zero { background: var(--track); }
+.spark-bar {
+  width: 100%; background: var(--accent); border-radius: 2px 2px 0 0; min-height: 2px;
+  transform-origin: bottom center;
+  animation: barRise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: height 0.35s ease, opacity 0.18s ease;
+}
+.spark-bar:hover { opacity: 0.8; }
+.spark-bar.zero { background: var(--track); animation: none; }
 
-/* Subtle Flat Skeletons */
+/* Smooth Pulsing Skeletons */
 .skeleton-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .skeleton-card {
   height: 130px; border-radius: var(--radius);
   background: var(--surface); border: 1px solid var(--border);
-  opacity: 0.7;
+  animation: skeletonPulse 1.4s ease-in-out infinite;
 }
 
 /* Command Palette */
