@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Serialization;
 using DevPath.Api.Middleware;
@@ -8,6 +9,7 @@ using DevPath.Infrastructure.Security;
 using DevPath.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -41,8 +43,26 @@ if (!builder.Environment.IsEnvironment("Testing"))
         options.UseNpgsql(normalizedConnection, npgsql =>
         {
             npgsql.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(10), errorCodesToAdd: null);
+            npgsql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
         }));
 }
+
+// Fast Brotli + Gzip compression for API JSON & static assets (shrinks payloads ~75-85%)
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat([
+        "application/json",
+        "application/javascript",
+        "text/javascript",
+        "text/css",
+        "image/svg+xml"
+    ]);
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(opt => opt.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(opt => opt.Level = CompressionLevel.Fastest);
 
 // Application services
 builder.Services.AddSingleton<PasswordHashService>();
@@ -149,6 +169,7 @@ if (!app.Environment.IsEnvironment("Testing"))
 }
 
 app.UseForwardedHeaders();
+app.UseResponseCompression();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 var enableSwagger = app.Environment.IsDevelopment() ||
@@ -169,13 +190,26 @@ app.UseStaticFiles(new StaticFileOptions
     OnPrepareResponse = ctx =>
     {
         var path = ctx.File.Name;
-        if (path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) ||
-            path.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
-            path.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
+        var hasVersionQuery = ctx.Context.Request.Query.ContainsKey("v");
+
+        if (path.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
         {
             ctx.Context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
             ctx.Context.Response.Headers.Pragma = "no-cache";
             ctx.Context.Response.Headers.Expires = "0";
+        }
+        else if (hasVersionQuery && (
+            path.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
+            path.EndsWith(".css", StringComparison.OrdinalIgnoreCase) ||
+            path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase)))
+        {
+            // Cache-busted (?v=XX) static assets can be cached aggressively by the browser
+            ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        }
+        else if (path.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
+                 path.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers.CacheControl = "no-cache, must-revalidate";
         }
     }
 });

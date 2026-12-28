@@ -1,15 +1,16 @@
-import { api } from '../api.js?v=16';
-import { esc, humanizeLabel, stageBadge, statusDot, formatMinutes, formatDateTime, renderBarChart, renderDailySparkBars, renderSegmentedTabs } from '../utils.js?v=16';
-import { renderProjects } from './productivity.js?v=16';
+import { api } from '../api.js?v=17';
+import { esc, humanizeLabel, stageBadge, statusDot, formatMinutes, formatDateTime, renderBarChart, renderDailySparkBars, renderSegmentedTabs } from '../utils.js?v=17';
+import { renderProjects } from './productivity.js?v=17';
 
 // ================== HOME (ARCHITECTURAL LEARNING WORKSPACE) ==================
 export async function renderHome(container, navigate, user) {
-  const [data, assessments, paths] = await Promise.all([
+  // Eliminates redundant /learning-paths & full 73-assessment fetch on Home!
+  const [data, diagnostics] = await Promise.all([
     api.get('/dashboard'),
-    api.get('/assessments'),
-    api.get('/learning-paths?includeArchived=false')
+    api.get('/assessments?diagnosticOnly=true')
   ]);
 
+  const paths = data.activeLearningPaths || [];
   let selectedPathId = paths[0]?.id || null;
   const pathDetailsCache = new Map();
   const getPathDetail = async (id) => {
@@ -21,7 +22,12 @@ export async function renderHome(container, navigate, user) {
   };
 
   let primaryPath = await getPathDetail(selectedPathId);
-  const untakenDiagnostic = assessments.find(a => a.isDiagnosticPlacement && a.attemptCount === 0);
+
+  // Silently warm the alternate track & course catalog so switching tabs is instant
+  paths.slice(1).forEach(p => api.prefetch(`/learning-paths/${p.id}`));
+  api.prefetch('/courses?includeArchived=false');
+
+  const untakenDiagnostic = diagnostics.find(a => a.isDiagnosticPlacement && a.attemptCount === 0);
   const nextRec = data.recommendations.find(r => r.courseId && r.topicId) || data.recommendations[0] || null;
   const firstName = (user?.displayName || user?.username || 'Learner').split(' ')[0];
 

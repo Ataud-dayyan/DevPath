@@ -1,6 +1,6 @@
-import { api } from '../api.js?v=16';
-import { esc, humanizeLabel, safeUrl, renderMarkdown, renderCodeBlock, renderDiagram, bindCopyButtons, stageBadge, tierBadge, statusDot, renderSegmentedTabs, toast, openModal, closeModal } from '../utils.js?v=16';
-import { bindVisualWidgets } from '../visuals.js?v=16';
+import { api } from '../api.js?v=17';
+import { esc, humanizeLabel, safeUrl, renderMarkdown, renderCodeBlock, renderDiagram, bindCopyButtons, stageBadge, tierBadge, statusDot, renderSegmentedTabs, toast, openModal, closeModal } from '../utils.js?v=17';
+import { bindVisualWidgets } from '../visuals.js?v=17';
 
 // ================== CATALOG HUB (LEARNING PATHS + ALL COURSES) ==================
 export async function renderCatalogHub(container, navigate, params = {}) {
@@ -205,16 +205,28 @@ async function renderCoursesBody(container, navigate) {
 
 // ================== LEARN CLASSROOM (DOCUMENTATION-GRADE READER) ==================
 export async function renderLearnClassroom(container, navigate, params = {}) {
-  const courses = await api.get('/courses?includeArchived=false');
+  // Parallelize course list + requested course + requested topic to eliminate 3-step waterfall!
+  const [courses, prefetchedCourse, prefetchedTopic] = await Promise.all([
+    api.get('/courses?includeArchived=false'),
+    params.courseId ? api.get(`/courses/${params.courseId}`).catch(() => null) : Promise.resolve(null),
+    params.topicId ? api.get(`/topics/${params.topicId}`).catch(() => null) : Promise.resolve(null)
+  ]);
   if (courses.length === 0) {
     container.innerHTML = '<div class="empty-state"><h3>No Courses Loaded</h3><p>Open Settings to sync the official curriculum.</p></div>';
     return;
   }
 
   let selectedCourseId = params.courseId && courses.some(c => c.id === params.courseId) ? params.courseId : courses[0].id;
-  let courseDetail = await api.get(`/courses/${selectedCourseId}`);
-  let selectedTopicId = params.topicId || courseDetail.modules.flatMap(m => m.topics)[0]?.id || null;
-  let topicDetail = selectedTopicId ? await api.get(`/topics/${selectedTopicId}`) : null;
+  let courseDetail = (prefetchedCourse && prefetchedCourse.id === selectedCourseId)
+    ? prefetchedCourse
+    : await api.get(`/courses/${selectedCourseId}`);
+  const initialTopics = courseDetail.modules.flatMap(m => m.topics);
+  let selectedTopicId = (params.topicId && initialTopics.some(t => t.id === params.topicId))
+    ? params.topicId
+    : (initialTopics[0]?.id || null);
+  let topicDetail = selectedTopicId
+    ? ((prefetchedTopic && prefetchedTopic.id === selectedTopicId) ? prefetchedTopic : await api.get(`/topics/${selectedTopicId}`))
+    : null;
   let activeTab = 'lesson'; // lesson | mastery | practice
   let tierFilter = '';
   let showSyllabus = true;
@@ -425,6 +437,9 @@ export async function renderLearnClassroom(container, navigate, params = {}) {
     container.querySelectorAll('[data-jump-lab]').forEach(b => b.addEventListener('click', () => navigate('practice', { tab: 'lab', courseId: selectedCourseId })));
     bindCopyButtons(container);
     bindVisualWidgets(container);
+
+    // Silently prefetch the next lesson so "Next ->" opens instantaneously
+    if (nextTopic?.id) api.prefetch(`/topics/${nextTopic.id}`);
   };
 
   draw();

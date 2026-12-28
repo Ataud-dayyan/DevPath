@@ -12,13 +12,19 @@ public class AdaptiveRecommendationService(DevPathDbContext db)
         var recs = new List<AdaptiveRecommendationDto>();
         var now = DateTime.UtcNow;
 
-        // 1. Overdue or due revisions (High priority)
+        // 1. Overdue or due revisions (High priority) — lean projection
         var dueRevisions = await db.RevisionSchedules
             .AsNoTracking()
-            .Include(r => r.Topic).ThenInclude(t => t.Module)
             .Where(r => r.UserId == userId && r.Status != RevisionStatus.Paused && r.NextDueAtUtc <= now)
             .OrderBy(r => r.NextDueAtUtc)
             .Take(3)
+            .Select(r => new
+            {
+                r.TopicId,
+                TopicTitle = r.Topic.Title,
+                CourseId = r.Topic.Module.CourseId,
+                r.NextDueAtUtc
+            })
             .ToListAsync(ct);
 
         foreach (var rev in dueRevisions)
@@ -27,77 +33,109 @@ public class AdaptiveRecommendationService(DevPathDbContext db)
             recs.Add(new AdaptiveRecommendationDto(
                 RecommendationType: "Revision",
                 Priority: "High",
-                Title: $"Revise: {rev.Topic.Title}",
+                Title: $"Revise: {rev.TopicTitle}",
                 Reason: daysOverdue > 0
                     ? $"Overdue by {daysOverdue} day(s). Spaced recall protects long-term retention."
                     : "Scheduled for spaced-repetition review today.",
-                CourseId: rev.Topic.Module.CourseId,
+                CourseId: rev.CourseId,
                 TopicId: rev.TopicId,
                 AssessmentId: null));
         }
 
-        // 2. Topics marked NeedsRevision or failed assessments -> check prerequisites & weak areas
+        // 2. Competencies (lean projection — avoids downloading markdown/notes!)
         var competencies = await db.TopicCompetencies
             .AsNoTracking()
-            .Include(tc => tc.Topic).ThenInclude(t => t.Module)
-            .Include(tc => tc.Topic).ThenInclude(t => t.Prerequisites).ThenInclude(p => p.PrerequisiteTopic).ThenInclude(pt => pt.Module)
             .Where(tc => tc.UserId == userId)
+            .Select(tc => new
+            {
+                tc.TopicId,
+                tc.Stage,
+                tc.ManualOverrideStage,
+                tc.IndependentImplementationCompleted,
+                TopicTitle = tc.Topic.Title,
+                CourseId = tc.Topic.Module.CourseId
+            })
             .ToListAsync(ct);
 
-        var compByTopic = competencies.ToDictionary(c => c.TopicId);
+        var effectiveStageByTopic = competencies.ToDictionary(
+            c => c.TopicId,
+            c => c.ManualOverrideStage ?? c.Stage);
 
-        foreach (var weak in competencies.Where(c => c.Stage == CompetencyStage.NeedsRevision).Take(2))
+        var weakTopics = competencies.Where(c => c.Stage == CompetencyStage.NeedsRevision).Take(2).ToList();
+        if (weakTopics.Count > 0)
         {
-            // Check if any prerequisite topic is not yet Proficient/Mastered
-            var missingPrereq = weak.Topic.Prerequisites
-                .Select(p => p.PrerequisiteTopic)
-                .FirstOrDefault(pt => !compByTopic.TryGetValue(pt.Id, out var pc) || pc.EffectiveStage < CompetencyStage.Proficient);
+            var weakIds = weakTopics.Select(w => w.TopicId).ToList();
+            var weakPrereqs = await db.TopicPrerequisites
+                .AsNoTracking()
+                .Where(p => weakIds.Contains(p.TopicId))
+                .Select(p => new
+                {
+                    p.TopicId,
+                    p.PrerequisiteTopicId,
+                    PrereqTitle = p.PrerequisiteTopic.Title,
+                    PrereqCourseId = p.PrerequisiteTopic.Module.CourseId
+                })
+                .ToListAsync(ct);
 
-            if (missingPrereq is not null)
+            foreach (var weak in weakTopics)
             {
-                recs.Add(new AdaptiveRecommendationDto(
-                    RecommendationType: "Prerequisite",
-                    Priority: "High",
-                    Title: $"Reinforce prerequisite: {missingPrereq.Title}",
-                    Reason: $"Needed before retrying '{weak.Topic.Title}' which currently needs revision.",
-                    CourseId: missingPrereq.Module.CourseId,
-                    TopicId: missingPrereq.Id,
-                    AssessmentId: null));
-            }
-            else
-            {
-                recs.Add(new AdaptiveRecommendationDto(
-                    RecommendationType: "Practice",
-                    Priority: "High",
-                    Title: $"Revisit & practice: {weak.Topic.Title}",
-                    Reason: "Recent assessment or revision flagged this topic as needing reinforcement.",
-                    CourseId: weak.Topic.Module.CourseId,
-                    TopicId: weak.TopicId,
-                    AssessmentId: null));
+                var missingPrereq = weakPrereqs
+                    .Where(p => p.TopicId == weak.TopicId)
+                    .FirstOrDefault(p => !effectiveStageByTopic.TryGetValue(p.PrerequisiteTopicId, out var stage) || stage < CompetencyStage.Proficient);
+
+                if (missingPrereq is not null)
+                {
+                    recs.Add(new AdaptiveRecommendationDto(
+                        RecommendationType: "Prerequisite",
+                        Priority: "High",
+                        Title: $"Reinforce prerequisite: {missingPrereq.PrereqTitle}",
+                        Reason: $"Needed before retrying '{weak.TopicTitle}' which currently needs revision.",
+                        CourseId: missingPrereq.PrereqCourseId,
+                        TopicId: missingPrereq.PrerequisiteTopicId,
+                        AssessmentId: null));
+                }
+                else
+                {
+                    recs.Add(new AdaptiveRecommendationDto(
+                        RecommendationType: "Practice",
+                        Priority: "High",
+                        Title: $"Revisit & practice: {weak.TopicTitle}",
+                        Reason: "Recent assessment or revision flagged this topic as needing reinforcement.",
+                        CourseId: weak.CourseId,
+                        TopicId: weak.TopicId,
+                        AssessmentId: null));
+                }
             }
         }
 
-        // 3. Topics ready for assessment (AssessmentPending)
+        // 3. Topics ready for assessment (AssessmentPending) — single batched query
         var pendingAssessmentTopics = competencies
             .Where(c => c.Stage == CompetencyStage.AssessmentPending)
             .Take(2)
             .ToList();
 
-        foreach (var pending in pendingAssessmentTopics)
+        if (pendingAssessmentTopics.Count > 0)
         {
-            var assessmentId = await db.Assessments
-                .Where(a => a.TopicId == pending.TopicId)
-                .Select(a => (Guid?)a.Id)
-                .FirstOrDefaultAsync(ct);
+            var pendingIds = pendingAssessmentTopics.Select(p => p.TopicId).ToList();
+            var assessmentMap = await db.Assessments
+                .AsNoTracking()
+                .Where(a => a.TopicId.HasValue && pendingIds.Contains(a.TopicId.Value))
+                .GroupBy(a => a.TopicId!.Value)
+                .Select(g => new { TopicId = g.Key, AssessmentId = g.Select(x => x.Id).FirstOrDefault() })
+                .ToDictionaryAsync(x => x.TopicId, x => (Guid?)x.AssessmentId, ct);
 
-            recs.Add(new AdaptiveRecommendationDto(
-                RecommendationType: "Assessment",
-                Priority: "Medium",
-                Title: $"Take assessment: {pending.Topic.Title}",
-                Reason: "Learning and practical exercises are complete — verify understanding with an assessment.",
-                CourseId: pending.Topic.Module.CourseId,
-                TopicId: pending.TopicId,
-                AssessmentId: assessmentId));
+            foreach (var pending in pendingAssessmentTopics)
+            {
+                assessmentMap.TryGetValue(pending.TopicId, out var assessmentId);
+                recs.Add(new AdaptiveRecommendationDto(
+                    RecommendationType: "Assessment",
+                    Priority: "Medium",
+                    Title: $"Take assessment: {pending.TopicTitle}",
+                    Reason: "Learning and practical exercises are complete — verify understanding with an assessment.",
+                    CourseId: pending.CourseId,
+                    TopicId: pending.TopicId,
+                    AssessmentId: assessmentId));
+            }
         }
 
         // 4. Topics Proficient but missing independent challenge or teach-back
@@ -109,15 +147,15 @@ public class AdaptiveRecommendationService(DevPathDbContext db)
             recs.Add(new AdaptiveRecommendationDto(
                 RecommendationType: "Deepen",
                 Priority: "Medium",
-                Title: $"Verify mastery: {prof.Topic.Title}",
+                Title: $"Verify mastery: {prof.TopicTitle}",
                 Reason: gap,
-                CourseId: prof.Topic.Module.CourseId,
+                CourseId: prof.CourseId,
                 TopicId: prof.TopicId,
                 AssessmentId: null));
         }
 
-        // 5. Frequent assisted debugging topics -> recommend more practical exercises
-        var assistedDebugTopicIds = await db.DebuggingRecords
+        // 5. Frequent assisted debugging topics — single batched lookup
+        var assistedDebugTopics = await db.DebuggingRecords
             .AsNoTracking()
             .Where(d => d.UserId == userId && d.UsedExternalAssistance && d.TopicId.HasValue)
             .GroupBy(d => d.TopicId!.Value)
@@ -127,78 +165,97 @@ public class AdaptiveRecommendationService(DevPathDbContext db)
             .Take(2)
             .ToListAsync(ct);
 
-        foreach (var dbg in assistedDebugTopicIds)
+        if (assistedDebugTopics.Count > 0)
         {
-            if (recs.Any(r => r.TopicId == dbg.TopicId)) continue;
-            var topic = await db.Topics.AsNoTracking().Include(t => t.Module).FirstOrDefaultAsync(t => t.Id == dbg.TopicId, ct);
-            if (topic is null) continue;
-            recs.Add(new AdaptiveRecommendationDto(
-                RecommendationType: "Practice",
-                Priority: "Medium",
-                Title: $"Build independence: {topic.Title}",
-                Reason: $"You recorded {dbg.Count} assisted debugging sessions on this topic. Try an independent exercise.",
-                CourseId: topic.Module.CourseId,
-                TopicId: topic.Id,
-                AssessmentId: null));
-        }
-
-        // 6. Next unstarted/in-progress topic with authored lessons in path order (skipping Proficient/Mastered placement-credited topics!)
-        var pathCourseOrder = await db.LearningPathCourses
-            .AsNoTracking()
-            .Include(lpc => lpc.LearningPath)
-            .Where(lpc => lpc.LearningPath.UserId == userId && !lpc.LearningPath.IsArchived)
-            .OrderBy(lpc => lpc.SortOrder)
-            .Select(lpc => new { lpc.CourseId, lpc.SortOrder })
-            .ToListAsync(ct);
-
-        var courseOrderMap = pathCourseOrder
-            .GroupBy(x => x.CourseId)
-            .ToDictionary(g => g.Key, g => g.Min(x => x.SortOrder));
-
-        var candidateCourseIds = pathCourseOrder.Select(x => x.CourseId).Distinct().ToList();
-        if (candidateCourseIds.Count == 0)
-        {
-            candidateCourseIds = await db.Courses
+            var dbgIds = assistedDebugTopics.Select(d => d.TopicId).ToList();
+            var dbgTopicInfo = await db.Topics
                 .AsNoTracking()
-                .Where(c => c.UserId == userId && !c.IsArchived)
-                .OrderBy(c => c.CreatedAtUtc)
-                .Select(c => c.Id)
-                .ToListAsync(ct);
-        }
+                .Where(t => dbgIds.Contains(t.Id))
+                .Select(t => new { t.Id, t.Title, CourseId = t.Module.CourseId })
+                .ToDictionaryAsync(t => t.Id, ct);
 
-        if (candidateCourseIds.Count > 0)
-        {
-            var allCandidateTopics = await db.Topics
-                .AsNoTracking()
-                .Include(t => t.Module).ThenInclude(m => m.Course)
-                .Include(t => t.Lessons)
-                .Where(t => candidateCourseIds.Contains(t.Module.CourseId) && t.Lessons.Any())
-                .ToListAsync(ct);
-
-            var orderedTopics = allCandidateTopics
-                .OrderBy(t => courseOrderMap.TryGetValue(t.Module.CourseId, out var ord) ? ord : 999)
-                .ThenBy(t => t.Module.SortOrder)
-                .ThenBy(t => t.SortOrder)
-                .ToList();
-
-            foreach (var t in orderedTopics)
+            foreach (var dbg in assistedDebugTopics)
             {
-                if (recs.Count >= limit) break;
-                if (recs.Any(r => r.TopicId == t.Id)) continue;
-                var stage = compByTopic.TryGetValue(t.Id, out var c) ? c.EffectiveStage : CompetencyStage.NotStarted;
-                // Skip topics already Proficient (e.g., via Placement Credit) or Mastered
-                if (stage >= CompetencyStage.Proficient) continue;
-
+                if (recs.Any(r => r.TopicId == dbg.TopicId)) continue;
+                if (!dbgTopicInfo.TryGetValue(dbg.TopicId, out var topic)) continue;
                 recs.Add(new AdaptiveRecommendationDto(
-                    RecommendationType: "NextTopic",
-                    Priority: "Normal",
-                    Title: stage == CompetencyStage.NotStarted
-                        ? $"Start learning: {t.Title}"
-                        : $"Continue: {t.Title}",
-                    Reason: $"From {t.Module.Course.Title} — {t.Module.Title} ({t.Lessons.Count} interactive lesson(s) ready).",
-                    CourseId: t.Module.CourseId,
-                    TopicId: t.Id,
+                    RecommendationType: "Practice",
+                    Priority: "Medium",
+                    Title: $"Build independence: {topic.Title}",
+                    Reason: $"You recorded {dbg.Count} assisted debugging sessions on this topic. Try an independent exercise.",
+                    CourseId: topic.CourseId,
+                    TopicId: topic.Id,
                     AssessmentId: null));
+            }
+        }
+
+        // 6. Next unstarted/in-progress topic with authored lessons — lean SQL projection!
+        if (recs.Count < limit)
+        {
+            var pathCourseOrder = await db.LearningPathCourses
+                .AsNoTracking()
+                .Where(lpc => lpc.LearningPath.UserId == userId && !lpc.LearningPath.IsArchived)
+                .OrderBy(lpc => lpc.SortOrder)
+                .Select(lpc => new { lpc.CourseId, lpc.SortOrder })
+                .ToListAsync(ct);
+
+            var courseOrderMap = pathCourseOrder
+                .GroupBy(x => x.CourseId)
+                .ToDictionary(g => g.Key, g => g.Min(x => x.SortOrder));
+
+            var candidateCourseIds = pathCourseOrder.Select(x => x.CourseId).Distinct().ToList();
+            if (candidateCourseIds.Count == 0)
+            {
+                candidateCourseIds = await db.Courses
+                    .AsNoTracking()
+                    .Where(c => c.UserId == userId && !c.IsArchived)
+                    .OrderBy(c => c.CreatedAtUtc)
+                    .Select(c => c.Id)
+                    .ToListAsync(ct);
+            }
+
+            if (candidateCourseIds.Count > 0)
+            {
+                var allCandidateTopics = await db.Topics
+                    .AsNoTracking()
+                    .Where(t => candidateCourseIds.Contains(t.Module.CourseId) && t.Lessons.Any())
+                    .Select(t => new
+                    {
+                        t.Id,
+                        t.Title,
+                        t.SortOrder,
+                        ModuleTitle = t.Module.Title,
+                        ModuleSortOrder = t.Module.SortOrder,
+                        CourseId = t.Module.CourseId,
+                        CourseTitle = t.Module.Course.Title,
+                        LessonCount = t.Lessons.Count()
+                    })
+                    .ToListAsync(ct);
+
+                var orderedTopics = allCandidateTopics
+                    .OrderBy(t => courseOrderMap.TryGetValue(t.CourseId, out var ord) ? ord : 999)
+                    .ThenBy(t => t.ModuleSortOrder)
+                    .ThenBy(t => t.SortOrder)
+                    .ToList();
+
+                foreach (var t in orderedTopics)
+                {
+                    if (recs.Count >= limit) break;
+                    if (recs.Any(r => r.TopicId == t.Id)) continue;
+                    var stage = effectiveStageByTopic.TryGetValue(t.Id, out var st) ? st : CompetencyStage.NotStarted;
+                    if (stage >= CompetencyStage.Proficient) continue;
+
+                    recs.Add(new AdaptiveRecommendationDto(
+                        RecommendationType: "NextTopic",
+                        Priority: "Normal",
+                        Title: stage == CompetencyStage.NotStarted
+                            ? $"Start learning: {t.Title}"
+                            : $"Continue: {t.Title}",
+                        Reason: $"From {t.CourseTitle} — {t.ModuleTitle} ({t.LessonCount} interactive lesson(s) ready).",
+                        CourseId: t.CourseId,
+                        TopicId: t.Id,
+                        AssessmentId: null));
+                }
             }
         }
 

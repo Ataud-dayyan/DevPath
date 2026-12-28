@@ -23,42 +23,81 @@ public class DashboardAndAnalyticsController(
         var userId = User.GetUserId();
         var now = DateTime.UtcNow;
 
-        var paths = await db.LearningPaths
-            .AsNoTracking()
-            .Include(p => p.PathCourses).ThenInclude(pc => pc.Course).ThenInclude(c => c.Modules).ThenInclude(m => m.Topics)
-            .Where(p => p.UserId == userId && !p.IsArchived)
-            .OrderByDescending(p => p.CreatedAtUtc)
-            .ToListAsync(ct);
-
+        // Single lean projection for all active courses + their module/topic IDs (eliminates 2x duplicate full entity loads!)
         var courses = await db.Courses
             .AsNoTracking()
-            .Include(c => c.Modules).ThenInclude(m => m.Topics)
             .Where(c => c.UserId == userId && !c.IsArchived)
+            .Select(c => new
+            {
+                c.Id,
+                c.Status,
+                Modules = c.Modules.Select(m => new LearningPathsController.ModuleTopicLite(
+                    m.IsRequired,
+                    m.Topics.Select(t => new LearningPathsController.TopicLite(t.Id, t.IsRequired)).ToList()
+                )).ToList()
+            })
+            .ToListAsync(ct);
+
+        var courseMap = courses.ToDictionary(c => c.Id);
+
+        // Lean projection for active learning paths (reuses courseMap above!)
+        var paths = await db.LearningPaths
+            .AsNoTracking()
+            .Where(p => p.UserId == userId && !p.IsArchived)
+            .OrderByDescending(p => p.CreatedAtUtc)
+            .Select(p => new
+            {
+                p.Id,
+                p.Title,
+                p.Description,
+                p.TargetDiscipline,
+                p.EstimatedHours,
+                p.CompletionCriteria,
+                p.IsArchived,
+                p.CreatedAtUtc,
+                CourseLinks = p.PathCourses.Select(pc => new { pc.CourseId, pc.IsRequired }).ToList()
+            })
             .ToListAsync(ct);
 
         var enrolledCount = await db.CourseEnrolments.CountAsync(e => e.UserId == userId && e.Status != CourseStatus.Archived, ct);
         var comps = await db.TopicCompetencies.AsNoTracking().Where(c => c.UserId == userId).ToDictionaryAsync(c => c.TopicId, ct);
 
-        var allTopics = courses.SelectMany(c => c.Modules).SelectMany(m => m.Topics).ToList();
-        var totalTopics = allTopics.Count;
-        var completedOrMastered = allTopics.Count(t =>
-            comps.TryGetValue(t.Id, out var c) && c.EffectiveStage >= CompetencyStage.Proficient);
-        var verifiedMastered = allTopics.Count(t =>
-            comps.TryGetValue(t.Id, out var c) && c.IsVerifiedMastered);
+        var courseProgressMap = courses.ToDictionary(
+            c => c.Id,
+            c => LearningPathsController.ComputeCourseProgress(c.Status, c.Modules, comps));
+
+        var allTopicIds = courses.SelectMany(c => c.Modules).SelectMany(m => m.Topics).Select(t => t.Id).ToList();
+        var totalTopics = allTopicIds.Count;
+        var completedOrMastered = allTopicIds.Count(tid =>
+            comps.TryGetValue(tid, out var c) && c.EffectiveStage >= CompetencyStage.Proficient);
+        var verifiedMastered = allTopicIds.Count(tid =>
+            comps.TryGetValue(tid, out var c) && c.IsVerifiedMastered);
 
         var overallProgress = courses.Count == 0
             ? 0.0
-            : Math.Round(courses.Average(c => LearningPathsController.ComputeCourseProgress(c, comps)), 1);
+            : Math.Round(courses.Average(c => courseProgressMap[c.Id]), 1);
         var verifiedMasteryPct = totalTopics == 0 ? 0.0 : Math.Round((double)verifiedMastered / totalTopics * 100.0, 1);
         var completedCoursesCount = courses.Count(c =>
-            c.Status == CourseStatus.Completed || LearningPathsController.ComputeCourseProgress(c, comps) >= 100.0);
+            c.Status == CourseStatus.Completed || courseProgressMap[c.Id] >= 100.0);
 
         var dueRevisions = await db.RevisionSchedules
             .AsNoTracking()
-            .Include(r => r.Topic).ThenInclude(t => t.Module).ThenInclude(m => m.Course)
             .Where(r => r.UserId == userId && r.Status != RevisionStatus.Paused && r.NextDueAtUtc <= now.AddDays(3))
             .OrderBy(r => r.NextDueAtUtc)
             .Take(8)
+            .Select(r => new
+            {
+                r.Id,
+                r.TopicId,
+                TopicTitle = r.Topic.Title,
+                CourseId = r.Topic.Module.CourseId,
+                CourseTitle = r.Topic.Module.Course.Title,
+                r.CurrentStepIndex,
+                r.IntervalsDaysJson,
+                r.NextDueAtUtc,
+                r.ConsecutivePasses,
+                r.LastReviewedAtUtc
+            })
             .ToListAsync(ct);
 
         var awaitingRevisionCount = await db.RevisionSchedules.CountAsync(
@@ -68,8 +107,6 @@ public class DashboardAndAnalyticsController(
 
         var recentSessions = await db.StudySessions
             .AsNoTracking()
-            .Include(s => s.Course)
-            .Include(s => s.Topic)
             .Where(s => s.UserId == userId)
             .OrderByDescending(s => s.StartedAtUtc)
             .Take(6)
@@ -82,7 +119,6 @@ public class DashboardAndAnalyticsController(
 
         var recentAssessments = await db.AssessmentAttempts
             .AsNoTracking()
-            .Include(a => a.Assessment).ThenInclude(ass => ass.Topic)
             .Where(a => a.UserId == userId && a.Status != AttemptStatus.InProgress)
             .OrderByDescending(a => a.SubmittedAtUtc)
             .Take(6)
@@ -93,30 +129,31 @@ public class DashboardAndAnalyticsController(
 
         var pathSummaries = paths.Select(p =>
         {
-            var reqLinks = p.PathCourses.Where(pc => pc.IsRequired).ToList();
-            var target = reqLinks.Count > 0 ? reqLinks : p.PathCourses.ToList();
-            var avg = target.Count == 0 ? 0.0 : Math.Round(target.Average(l => LearningPathsController.ComputeCourseProgress(l.Course, comps)), 1);
-            var compReq = reqLinks.Count(l => l.Course.Status == CourseStatus.Completed || LearningPathsController.ComputeCourseProgress(l.Course, comps) >= 100.0);
+            var validLinks = p.CourseLinks.Where(l => courseMap.ContainsKey(l.CourseId)).ToList();
+            var reqLinks = validLinks.Where(pc => pc.IsRequired).ToList();
+            var target = reqLinks.Count > 0 ? reqLinks : validLinks;
+            var avg = target.Count == 0 ? 0.0 : Math.Round(target.Average(l => courseProgressMap[l.CourseId]), 1);
+            var compReq = reqLinks.Count(l => courseMap[l.CourseId].Status == CourseStatus.Completed || courseProgressMap[l.CourseId] >= 100.0);
             return new LearningPathSummaryDto(
                 p.Id, p.Title, p.Description, p.TargetDiscipline, p.EstimatedHours, p.CompletionCriteria,
-                p.IsArchived, p.PathCourses.Count, reqLinks.Count, compReq, avg, p.CreatedAtUtc);
+                p.IsArchived, p.CourseLinks.Count, reqLinks.Count, compReq, avg, p.CreatedAtUtc);
         }).ToList();
 
         var masteryDist = Enum.GetValues<CompetencyStage>().Select(stage =>
         {
             int count = stage == CompetencyStage.NotStarted
-                ? allTopics.Count(t => !comps.TryGetValue(t.Id, out var c) || c.EffectiveStage == CompetencyStage.NotStarted)
-                : allTopics.Count(t => comps.TryGetValue(t.Id, out var c) && c.EffectiveStage == stage);
+                ? allTopicIds.Count(tid => !comps.TryGetValue(tid, out var c) || c.EffectiveStage == CompetencyStage.NotStarted)
+                : allTopicIds.Count(tid => comps.TryGetValue(tid, out var c) && c.EffectiveStage == stage);
             return new NamedMetricDto(stage.ToString(), count, count);
         }).ToList();
 
         var upcomingRevisionDtos = dueRevisions.Select(r => new RevisionItemDto(
-            r.Id, r.TopicId, r.Topic.Title, r.Topic.Module.CourseId, r.Topic.Module.Course.Title,
+            r.Id, r.TopicId, r.TopicTitle, r.CourseId, r.CourseTitle,
             comps.TryGetValue(r.TopicId, out var tc) ? tc.EffectiveStage : CompetencyStage.NotStarted,
             r.CurrentStepIndex, RevisionScheduler.GetIntervals(r.IntervalsDaysJson),
             r.NextDueAtUtc, r.NextDueAtUtc <= now ? RevisionStatus.Due : RevisionStatus.Active,
             r.NextDueAtUtc <= now, r.NextDueAtUtc <= now.AddHours(-24),
-            r.ConsecutivePasses, r.LastReviewedAtUtc, r.Topic.RevisionSummaryMarkdown, [])).ToList();
+            r.ConsecutivePasses, r.LastReviewedAtUtc, string.Empty, [])).ToList();
 
         var recommendations = await recommendationService.BuildRecommendationsAsync(userId, 6, ct);
 

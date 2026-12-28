@@ -1,5 +1,19 @@
 const TOKEN_KEY = 'devpath_jwt_token';
 
+// Smart short-lived client GET cache (30s) + concurrent in-flight deduplication
+// Automatically cleared on ANY mutation (POST/PUT/PATCH/DELETE) or token change so data is never stale.
+const GET_CACHE_TTL_MS = 30_000;
+const getCache = new Map();
+const inFlightGets = new Map();
+
+function isCacheableGet(path) {
+  if (!path) return false;
+  if (path.startsWith('/auth/')) return false;
+  if (path.startsWith('/study-sessions/active')) return false;
+  if (path.includes('/attempts/')) return false;
+  return true;
+}
+
 // Global network activity bar & automatic double-tap button protection
 let activeRequests = 0;
 let lastTriggerBtn = null;
@@ -75,61 +89,110 @@ export const api = {
     return localStorage.getItem(TOKEN_KEY);
   },
 
+  clearCache() {
+    getCache.clear();
+    inFlightGets.clear();
+  },
+
   setToken(token) {
+    this.clearCache();
     if (token) localStorage.setItem(TOKEN_KEY, token);
     else localStorage.removeItem(TOKEN_KEY);
   },
 
   async request(path, options = {}) {
-    // Automatically lock & spin the clicked/submitted .btn for any in-flight API call
+    const method = (options.method || 'GET').toUpperCase();
+    const silent = Boolean(options.silent);
+    const cacheable = method === 'GET' && !options.noCache && isCacheableGet(path);
+
+    if (cacheable) {
+      const hit = getCache.get(path);
+      if (hit && hit.expiresAt > Date.now()) {
+        return hit.data;
+      }
+      if (inFlightGets.has(path)) {
+        return inFlightGets.get(path);
+      }
+    }
+
+    // Automatically lock & spin the clicked/submitted .btn for any in-flight foreground API call
     let busyBtn = null;
-    if (lastTriggerBtn && (Date.now() - lastTriggerAt) < 350) {
+    if (!silent && lastTriggerBtn && (Date.now() - lastTriggerAt) < 350) {
       busyBtn = lockButton(lastTriggerBtn);
     }
 
-    activeRequests++;
-    setGlobalLoader(true);
-
-    try {
-      const headers = { ...(options.headers || {}) };
-      const token = this.getToken();
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      if (options.body !== undefined && !(options.body instanceof FormData)) {
-        headers['Content-Type'] = 'application/json';
-      }
-
-      const res = await fetch(`/api/v1${path}`, {
-        ...options,
-        headers,
-        body: options.body !== undefined && typeof options.body !== 'string'
-          ? JSON.stringify(options.body)
-          : options.body
-      });
-
-      if (res.status === 401 && !path.startsWith('/auth/login') && !path.startsWith('/auth/magic-link/')) {
-        this.setToken(null);
-        window.dispatchEvent(new CustomEvent('devpath:unauthorized'));
-        throw new Error('Your session expired. Please sign in again.');
-      }
-
-      if (res.status === 204) return null;
-
-      const text = await res.text();
-      let data = null;
-      try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-
-      if (!res.ok) {
-        const msg = (data && (data.detail || data.title || data.message))
-          || (data && data.errors && Object.values(data.errors).flat().join(' '))
-          || `Request failed (${res.status})`;
-        throw new Error(msg);
-      }
-      return data;
-    } finally {
-      activeRequests = Math.max(0, activeRequests - 1);
-      if (activeRequests === 0) setGlobalLoader(false);
-      if (busyBtn) unlockButton(busyBtn);
+    if (!silent) {
+      activeRequests++;
+      setGlobalLoader(true);
     }
+
+    const executeFetch = async () => {
+      try {
+        const headers = { ...(options.headers || {}) };
+        const token = this.getToken();
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+        if (options.body !== undefined && !(options.body instanceof FormData)) {
+          headers['Content-Type'] = 'application/json';
+        }
+
+        const res = await fetch(`/api/v1${path}`, {
+          method,
+          headers,
+          body: options.body !== undefined && typeof options.body !== 'string'
+            ? JSON.stringify(options.body)
+            : options.body
+        });
+
+        if (res.status === 401 && !path.startsWith('/auth/login') && !path.startsWith('/auth/magic-link/')) {
+          this.setToken(null);
+          window.dispatchEvent(new CustomEvent('devpath:unauthorized'));
+          throw new Error('Your session expired. Please sign in again.');
+        }
+
+        if (res.status === 204) {
+          if (method !== 'GET') this.clearCache();
+          return null;
+        }
+
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+
+        if (!res.ok) {
+          const msg = (data && (data.detail || data.title || data.message))
+            || (data && data.errors && Object.values(data.errors).flat().join(' '))
+            || `Request failed (${res.status})`;
+          throw new Error(msg);
+        }
+
+        if (cacheable) {
+          getCache.set(path, { data, expiresAt: Date.now() + GET_CACHE_TTL_MS });
+        } else if (method !== 'GET') {
+          this.clearCache();
+        }
+
+        return data;
+      } finally {
+        if (cacheable) inFlightGets.delete(path);
+        if (!silent) {
+          activeRequests = Math.max(0, activeRequests - 1);
+          if (activeRequests === 0) setGlobalLoader(false);
+          if (busyBtn) unlockButton(busyBtn);
+        }
+      }
+    };
+
+    const promise = executeFetch();
+    if (cacheable) inFlightGets.set(path, promise);
+    return promise;
+  },
+
+  prefetch(path) {
+    if (!this.getToken() || !isCacheableGet(path)) return;
+    const hit = getCache.get(path);
+    if (hit && hit.expiresAt > Date.now()) return;
+    if (inFlightGets.has(path)) return;
+    this.request(path, { method: 'GET', silent: true }).catch(() => {});
   },
 
   get(path) { return this.request(path, { method: 'GET' }); },

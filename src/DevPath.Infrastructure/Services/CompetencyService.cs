@@ -170,6 +170,26 @@ public class CompetencyService(DevPathDbContext db)
         }
     }
 
+    public static TopicCompetencyDto BuildReadOnlyDto(
+        Topic topic,
+        Guid userId,
+        TopicCompetency? existingComp,
+        int completedLessonsCount,
+        string? courseDefaultMasteryRulesJson)
+    {
+        var comp = existingComp ?? new TopicCompetency
+        {
+            UserId = userId,
+            TopicId = topic.Id,
+            Stage = CompetencyStage.NotStarted
+        };
+
+        var rules = MasteryEvaluator.ResolveRules(topic.MasteryRulesJson, courseDefaultMasteryRulesJson);
+        var hasAnyLessonProgress = completedLessonsCount > 0;
+        var eval = MasteryEvaluator.Evaluate(comp, rules, hasAnyLessonProgress, forceNeedsRevision: false);
+        return MapToDto(topic.Title, comp, eval);
+    }
+
     public static TopicCompetencyDto MapToDto(string topicTitle, TopicCompetency comp, MasteryEvaluationResult eval) =>
         new(
             TopicId: comp.TopicId,

@@ -27,8 +27,6 @@ public class CoursesController(DevPathDbContext db) : ControllerBase
         var userId = User.GetUserId();
         var query = db.Courses
             .AsNoTracking()
-            .Include(c => c.Category)
-            .Include(c => c.Modules).ThenInclude(m => m.Topics).ThenInclude(t => t.Lessons)
             .Where(c => c.UserId == userId);
 
         if (!includeArchived) query = query.Where(c => !c.IsArchived);
@@ -44,7 +42,40 @@ public class CoursesController(DevPathDbContext db) : ControllerBase
                                      c.Technology.ToLower().Contains(term));
         }
 
-        var courses = await query.OrderBy(c => c.CreatedAtUtc).ToListAsync(ct);
+        // Lean SQL projection: fetches only IDs & counts instead of full notes/markdown
+        var courses = await query
+            .OrderBy(c => c.CreatedAtUtc)
+            .Select(c => new
+            {
+                c.Id,
+                c.Title,
+                c.Description,
+                c.CategoryId,
+                CategoryName = c.Category != null ? c.Category.Name : null,
+                c.Difficulty,
+                c.Technology,
+                c.LearningObjectivesJson,
+                c.Prerequisites,
+                c.EstimatedHours,
+                c.Status,
+                c.IsArchived,
+                c.StartDateUtc,
+                c.CompletionDateUtc,
+                c.UpdatedAtUtc,
+                Modules = c.Modules.Select(m => new
+                {
+                    m.IsRequired,
+                    Topics = m.Topics.Select(t => new
+                    {
+                        t.Id,
+                        t.IsRequired,
+                        t.EstimatedMinutes,
+                        LessonIds = t.Lessons.Select(l => l.Id).ToList()
+                    }).ToList()
+                }).ToList()
+            })
+            .ToListAsync(ct);
+
         var enrolledCourseIds = await db.CourseEnrolments
             .AsNoTracking()
             .Where(e => e.UserId == userId)
@@ -65,18 +96,20 @@ public class CoursesController(DevPathDbContext db) : ControllerBase
         var result = courses.Select(c =>
         {
             var topics = c.Modules.SelectMany(m => m.Topics).ToList();
-            var lessons = topics.SelectMany(t => t.Lessons).ToList();
-            var completedLessonCount = lessons.Count(l => completedLessons.Contains(l.Id));
+            var lessonIds = topics.SelectMany(t => t.LessonIds).ToList();
+            var completedLessonCount = lessonIds.Count(lid => completedLessons.Contains(lid));
             var masteredTopics = topics.Count(t => comps.TryGetValue(t.Id, out var tc) && tc.EffectiveStage == CompetencyStage.Mastered);
-            var progress = LearningPathsController.ComputeCourseProgress(c, comps);
+            var liteModules = c.Modules.Select(m => new LearningPathsController.ModuleTopicLite(
+                m.IsRequired, m.Topics.Select(t => new LearningPathsController.TopicLite(t.Id, t.IsRequired)).ToList()));
+            var progress = LearningPathsController.ComputeCourseProgress(c.Status, liteModules, comps);
             var computedHours = topics.Count > 0 ? Math.Round(topics.Sum(t => t.EstimatedMinutes) / 60.0, 1) : c.EstimatedHours;
 
             return new CourseSummaryDto(
-                c.Id, c.Title, c.Description, c.CategoryId, c.Category?.Name,
+                c.Id, c.Title, c.Description, c.CategoryId, c.CategoryName,
                 c.Difficulty, c.Technology, JsonHelpers.DeserializeStringList(c.LearningObjectivesJson),
                 c.Prerequisites, computedHours, c.Status, enrolledCourseIds.Contains(c.Id), c.IsArchived,
                 c.StartDateUtc, c.CompletionDateUtc, c.Modules.Count, topics.Count,
-                completedLessonCount, lessons.Count, masteredTopics, progress, c.UpdatedAtUtc);
+                completedLessonCount, lessonIds.Count, masteredTopics, progress, c.UpdatedAtUtc);
         }).ToList();
 
         return Ok(result);
@@ -86,77 +119,124 @@ public class CoursesController(DevPathDbContext db) : ControllerBase
     public async Task<ActionResult<CourseDetailDto>> GetById(Guid id, CancellationToken ct)
     {
         var userId = User.GetUserId();
+        // Lean SQL projection: counts exercises & assessments in SQL without downloading markdown/starter code
         var course = await db.Courses
             .AsNoTracking()
-            .Include(c => c.Category)
-            .Include(c => c.Resources)
-            .Include(c => c.Modules).ThenInclude(m => m.Topics).ThenInclude(t => t.Lessons)
-            .Include(c => c.Modules).ThenInclude(m => m.Topics).ThenInclude(t => t.CodingExercises)
-            .Include(c => c.Modules).ThenInclude(m => m.Topics).ThenInclude(t => t.Assessments)
-            .FirstOrDefaultAsync(c => c.Id == id && c.UserId == userId, ct)
+            .Where(c => c.Id == id && c.UserId == userId)
+            .Select(c => new
+            {
+                c.Id,
+                c.Title,
+                c.Description,
+                c.CategoryId,
+                CategoryName = c.Category != null ? c.Category.Name : null,
+                c.Difficulty,
+                c.Technology,
+                c.LearningObjectivesJson,
+                c.Prerequisites,
+                c.EstimatedHours,
+                c.Status,
+                c.IsArchived,
+                c.StartDateUtc,
+                c.CompletionDateUtc,
+                c.PersonalNotes,
+                c.DefaultMasteryRulesJson,
+                c.CreatedAtUtc,
+                c.UpdatedAtUtc,
+                Resources = c.Resources.Select(r => new LearningResourceDto(
+                    r.Id, r.CourseId, r.TopicId, r.LessonId, r.Title, r.Provider, r.Url, r.ResourceType, r.RecommendationReason, r.IsRequired)).ToList(),
+                Modules = c.Modules.OrderBy(m => m.SortOrder).Select(m => new
+                {
+                    m.Id,
+                    m.Title,
+                    m.Description,
+                    m.LearningObjectivesJson,
+                    m.Difficulty,
+                    m.EstimatedMinutes,
+                    m.SortOrder,
+                    m.IsRequired,
+                    m.Notes,
+                    Topics = m.Topics.OrderBy(t => t.SortOrder).Select(t => new
+                    {
+                        t.Id,
+                        t.Title,
+                        t.Description,
+                        t.Difficulty,
+                        t.Tier,
+                        t.EstimatedMinutes,
+                        t.SortOrder,
+                        t.IsRequired,
+                        t.MasteryRulesJson,
+                        LessonIds = t.Lessons.Select(l => l.Id).ToList(),
+                        CodingExerciseCount = t.CodingExercises.Count(),
+                        AssessmentCount = t.Assessments.Count()
+                    }).ToList()
+                }).ToList()
+            })
+            .FirstOrDefaultAsync(ct)
             ?? throw new KeyNotFoundException("Course not found.");
 
+        var topicIds = course.Modules.SelectMany(m => m.Topics).Select(t => t.Id).ToList();
         var isEnrolled = await db.CourseEnrolments.AnyAsync(e => e.UserId == userId && e.CourseId == id, ct);
-        var comps = await db.TopicCompetencies
-            .AsNoTracking()
-            .Where(tc => tc.UserId == userId)
-            .ToDictionaryAsync(tc => tc.TopicId, ct);
+        var comps = topicIds.Count == 0
+            ? new Dictionary<Guid, TopicCompetency>()
+            : await db.TopicCompetencies
+                .AsNoTracking()
+                .Where(tc => tc.UserId == userId && topicIds.Contains(tc.TopicId))
+                .ToDictionaryAsync(tc => tc.TopicId, ct);
 
-        var completedLessons = await db.LessonCompletions
-            .AsNoTracking()
-            .Where(lc => lc.UserId == userId)
-            .Select(lc => lc.LessonId)
-            .ToHashSetAsync(ct);
+        var completedLessons = topicIds.Count == 0
+            ? new HashSet<Guid>()
+            : await db.LessonCompletions
+                .AsNoTracking()
+                .Where(lc => lc.UserId == userId && topicIds.Contains(lc.Lesson.TopicId))
+                .Select(lc => lc.LessonId)
+                .ToHashSetAsync(ct);
 
-        var moduleDtos = course.Modules
-            .OrderBy(m => m.SortOrder)
-            .Select(m =>
+        var moduleDtos = course.Modules.Select(m =>
+        {
+            var topicDtos = m.Topics.Select(t =>
             {
-                var topicDtos = m.Topics
-                    .OrderBy(t => t.SortOrder)
-                    .Select(t =>
-                    {
-                        comps.TryGetValue(t.Id, out var tc);
-                        var rules = MasteryEvaluator.ResolveRules(t.MasteryRulesJson, course.DefaultMasteryRulesJson);
-                        var eval = tc is not null
-                            ? MasteryEvaluator.Evaluate(tc, rules, t.Lessons.Any(l => completedLessons.Contains(l.Id)))
-                            : null;
+                comps.TryGetValue(t.Id, out var tc);
+                var rules = MasteryEvaluator.ResolveRules(t.MasteryRulesJson, course.DefaultMasteryRulesJson);
+                var doneLessons = t.LessonIds.Count(lid => completedLessons.Contains(lid));
+                var eval = tc is not null
+                    ? MasteryEvaluator.Evaluate(tc, rules, doneLessons > 0)
+                    : null;
 
-                        return new TopicSummaryDto(
-                            t.Id, m.Id, m.Title, course.Id, course.Title, t.Title, t.Description,
-                            t.Difficulty, t.Tier, t.EstimatedMinutes, t.SortOrder, t.IsRequired,
-                            t.Lessons.Count, t.Lessons.Count(l => completedLessons.Contains(l.Id)),
-                            t.CodingExercises.Count, t.Assessments.Count,
-                            eval?.EffectiveStage ?? CompetencyStage.NotStarted,
-                            eval?.ComputedStage ?? CompetencyStage.NotStarted,
-                            eval?.HasManualOverride ?? false,
-                            eval?.CompletionPercent ?? 0.0);
-                    }).ToList();
-
-                var masteredInMod = topicDtos.Count(t => t.EffectiveStage == CompetencyStage.Mastered);
-                var modProg = topicDtos.Count == 0 ? 0.0 : Math.Round(topicDtos.Average(t => t.MasteryCompletionPercent), 1);
-
-                return new ModuleSummaryDto(
-                    m.Id, course.Id, m.Title, m.Description, JsonHelpers.DeserializeStringList(m.LearningObjectivesJson),
-                    m.Difficulty, m.EstimatedMinutes, m.SortOrder, m.IsRequired, m.Notes,
-                    topicDtos.Count, masteredInMod, modProg, topicDtos);
+                return new TopicSummaryDto(
+                    t.Id, m.Id, m.Title, course.Id, course.Title, t.Title, t.Description,
+                    t.Difficulty, t.Tier, t.EstimatedMinutes, t.SortOrder, t.IsRequired,
+                    t.LessonIds.Count, doneLessons,
+                    t.CodingExerciseCount, t.AssessmentCount,
+                    eval?.EffectiveStage ?? CompetencyStage.NotStarted,
+                    eval?.ComputedStage ?? CompetencyStage.NotStarted,
+                    eval?.HasManualOverride ?? false,
+                    eval?.CompletionPercent ?? 0.0);
             }).ToList();
 
-        var resources = course.Resources
-            .Select(r => new LearningResourceDto(r.Id, r.CourseId, r.TopicId, r.LessonId, r.Title, r.Provider, r.Url, r.ResourceType, r.RecommendationReason, r.IsRequired))
-            .ToList();
+            var masteredInMod = topicDtos.Count(t => t.EffectiveStage == CompetencyStage.Mastered);
+            var modProg = topicDtos.Count == 0 ? 0.0 : Math.Round(topicDtos.Average(t => t.MasteryCompletionPercent), 1);
+
+            return new ModuleSummaryDto(
+                m.Id, course.Id, m.Title, m.Description, JsonHelpers.DeserializeStringList(m.LearningObjectivesJson),
+                m.Difficulty, m.EstimatedMinutes, m.SortOrder, m.IsRequired, m.Notes,
+                topicDtos.Count, masteredInMod, modProg, topicDtos);
+        }).ToList();
 
         var allTopics = course.Modules.SelectMany(m => m.Topics).ToList();
         var computedHours = allTopics.Count > 0 ? Math.Round(allTopics.Sum(t => t.EstimatedMinutes) / 60.0, 1) : course.EstimatedHours;
+        var liteModules = course.Modules.Select(m => new LearningPathsController.ModuleTopicLite(
+            m.IsRequired, m.Topics.Select(t => new LearningPathsController.TopicLite(t.Id, t.IsRequired)).ToList()));
 
         return Ok(new CourseDetailDto(
-            course.Id, course.Title, course.Description, course.CategoryId, course.Category?.Name,
+            course.Id, course.Title, course.Description, course.CategoryId, course.CategoryName,
             course.Difficulty, course.Technology, JsonHelpers.DeserializeStringList(course.LearningObjectivesJson),
             course.Prerequisites, computedHours, course.Status, isEnrolled, course.IsArchived,
             course.StartDateUtc, course.CompletionDateUtc, course.PersonalNotes,
             MasteryEvaluator.ResolveRules(null, course.DefaultMasteryRulesJson),
-            LearningPathsController.ComputeCourseProgress(course, comps),
-            moduleDtos, resources, course.CreatedAtUtc, course.UpdatedAtUtc));
+            LearningPathsController.ComputeCourseProgress(course.Status, liteModules, comps),
+            moduleDtos, course.Resources, course.CreatedAtUtc, course.UpdatedAtUtc));
     }
 
     [HttpPost]

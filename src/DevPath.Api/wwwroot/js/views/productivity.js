@@ -1,5 +1,5 @@
-import { api } from '../api.js?v=16';
-import { THEMES, normalizeThemeId, esc, safeUrl, renderMarkdown, stageBadge, statusDot, formatDate, formatDateTime, toast, openModal, closeModal, confirmDialog } from '../utils.js?v=16';
+import { api } from '../api.js?v=17';
+import { THEMES, normalizeThemeId, esc, safeUrl, renderMarkdown, stageBadge, statusDot, formatDate, formatDateTime, toast, openModal, closeModal, confirmDialog } from '../utils.js?v=17';
 
 // ================== DEBUGGING JOURNAL ==================
 export async function renderDebugging(container) {

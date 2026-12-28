@@ -142,10 +142,6 @@ public class CurriculumController(
         var userId = User.GetUserId();
         var query = db.Topics
             .AsNoTracking()
-            .Include(t => t.Module).ThenInclude(m => m.Course)
-            .Include(t => t.Lessons)
-            .Include(t => t.CodingExercises)
-            .Include(t => t.Assessments)
             .Where(t => t.Module.Course.UserId == userId);
 
         if (courseId.HasValue) query = query.Where(t => t.Module.CourseId == courseId.Value);
@@ -156,20 +152,46 @@ public class CurriculumController(
             query = query.Where(t => t.Title.ToLower().Contains(term) || t.Description.ToLower().Contains(term));
         }
 
-        var topics = await query.OrderBy(t => t.Module.Course.Title).ThenBy(t => t.Module.SortOrder).ThenBy(t => t.SortOrder).ToListAsync(ct);
+        var topics = await query
+            .OrderBy(t => t.Module.Course.Title)
+            .ThenBy(t => t.Module.SortOrder)
+            .ThenBy(t => t.SortOrder)
+            .Select(t => new
+            {
+                t.Id,
+                t.ModuleId,
+                ModuleTitle = t.Module.Title,
+                CourseId = t.Module.CourseId,
+                CourseTitle = t.Module.Course.Title,
+                CourseDefaultRules = t.Module.Course.DefaultMasteryRulesJson,
+                t.Title,
+                t.Description,
+                t.Difficulty,
+                t.Tier,
+                t.EstimatedMinutes,
+                t.SortOrder,
+                t.IsRequired,
+                t.MasteryRulesJson,
+                LessonIds = t.Lessons.Select(l => l.Id).ToList(),
+                CodingExerciseCount = t.CodingExercises.Count(),
+                AssessmentCount = t.Assessments.Count()
+            })
+            .ToListAsync(ct);
+
         var comps = await db.TopicCompetencies.AsNoTracking().Where(c => c.UserId == userId).ToDictionaryAsync(c => c.TopicId, ct);
         var completedLessons = await db.LessonCompletions.AsNoTracking().Where(lc => lc.UserId == userId).Select(lc => lc.LessonId).ToHashSetAsync(ct);
 
         var items = topics.Select(t =>
         {
             comps.TryGetValue(t.Id, out var tc);
-            var rules = MasteryEvaluator.ResolveRules(t.MasteryRulesJson, t.Module.Course.DefaultMasteryRulesJson);
-            var eval = tc is not null ? MasteryEvaluator.Evaluate(tc, rules, t.Lessons.Any(l => completedLessons.Contains(l.Id))) : null;
+            var rules = MasteryEvaluator.ResolveRules(t.MasteryRulesJson, t.CourseDefaultRules);
+            var doneLessonCount = t.LessonIds.Count(id => completedLessons.Contains(id));
+            var eval = tc is not null ? MasteryEvaluator.Evaluate(tc, rules, doneLessonCount > 0) : null;
             return new TopicSummaryDto(
-                t.Id, t.ModuleId, t.Module.Title, t.Module.CourseId, t.Module.Course.Title,
+                t.Id, t.ModuleId, t.ModuleTitle, t.CourseId, t.CourseTitle,
                 t.Title, t.Description, t.Difficulty, t.Tier, t.EstimatedMinutes, t.SortOrder, t.IsRequired,
-                t.Lessons.Count, t.Lessons.Count(l => completedLessons.Contains(l.Id)),
-                t.CodingExercises.Count, t.Assessments.Count,
+                t.LessonIds.Count, doneLessonCount,
+                t.CodingExerciseCount, t.AssessmentCount,
                 eval?.EffectiveStage ?? CompetencyStage.NotStarted,
                 eval?.ComputedStage ?? CompetencyStage.NotStarted,
                 eval?.HasManualOverride ?? false,
@@ -188,33 +210,48 @@ public class CurriculumController(
         var userId = User.GetUserId();
         var topic = await db.Topics
             .AsNoTracking()
+            .AsSplitQuery()
             .Include(t => t.Module).ThenInclude(m => m.Course)
             .Include(t => t.Lessons).ThenInclude(l => l.Sections)
             .Include(t => t.Lessons).ThenInclude(l => l.Resources)
             .Include(t => t.Resources)
             .Include(t => t.Prerequisites).ThenInclude(p => p.PrerequisiteTopic)
             .Include(t => t.CodingExercises).ThenInclude(e => e.Submissions.Where(s => s.UserId == userId))
-            .Include(t => t.Assessments).ThenInclude(a => a.Questions)
             .Include(t => t.Assessments).ThenInclude(a => a.Attempts.Where(at => at.UserId == userId))
             .FirstOrDefaultAsync(t => t.Id == id && t.Module.Course.UserId == userId, ct)
             ?? throw new KeyNotFoundException("Topic not found.");
 
-        var competencyDto = await competencyService.RecalculateAndGetDtoAsync(userId, id, false, ct);
         var completions = await db.LessonCompletions
             .AsNoTracking()
             .Where(lc => lc.UserId == userId && lc.Lesson.TopicId == id)
             .ToDictionaryAsync(lc => lc.LessonId, lc => lc.CompletedAtUtc, ct);
 
-        var prereqIds = topic.Prerequisites.Select(p => p.PrerequisiteTopicId).ToList();
-        var prereqComps = await db.TopicCompetencies
+        // Fetch topic competency + prereq competencies in ONE single read-only query (zero DB writes on GET!)
+        var neededCompTopicIds = topic.Prerequisites.Select(p => p.PrerequisiteTopicId).Append(id).Distinct().ToList();
+        var compMap = await db.TopicCompetencies
             .AsNoTracking()
-            .Where(tc => tc.UserId == userId && prereqIds.Contains(tc.TopicId))
-            .ToDictionaryAsync(tc => tc.TopicId, tc => tc.EffectiveStage, ct);
+            .Where(tc => tc.UserId == userId && neededCompTopicIds.Contains(tc.TopicId))
+            .ToDictionaryAsync(tc => tc.TopicId, ct);
+
+        compMap.TryGetValue(id, out var existingComp);
+        var competencyDto = CompetencyService.BuildReadOnlyDto(
+            topic, userId, existingComp, completions.Count, topic.Module.Course.DefaultMasteryRulesJson);
 
         var prereqDtos = topic.Prerequisites.Select(p => new TopicPrerequisiteDto(
             p.PrerequisiteTopicId,
             p.PrerequisiteTopic.Title,
-            prereqComps.GetValueOrDefault(p.PrerequisiteTopicId, CompetencyStage.NotStarted))).ToList();
+            compMap.TryGetValue(p.PrerequisiteTopicId, out var pc) ? pc.EffectiveStage : CompetencyStage.NotStarted)).ToList();
+
+        // Count assessment questions in SQL without loading full question rows
+        var assessmentIds = topic.Assessments.Select(a => a.Id).ToList();
+        var questionCounts = assessmentIds.Count == 0
+            ? new Dictionary<Guid, int>()
+            : await db.Questions
+                .AsNoTracking()
+                .Where(q => q.AssessmentId.HasValue && assessmentIds.Contains(q.AssessmentId.Value))
+                .GroupBy(q => q.AssessmentId!.Value)
+                .Select(g => new { AssessmentId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.AssessmentId, x => x.Count, ct);
 
         var lessonDtos = topic.Lessons.OrderBy(l => l.SortOrder).Select(l => new LessonDto(
             l.Id, l.TopicId, l.Title, l.LessonType, l.Summary, l.SortOrder, l.EstimatedMinutes, l.ExternalUrl,
@@ -244,7 +281,8 @@ public class CurriculumController(
             return new AssessmentSummaryDto(
                 a.Id, a.CourseId, topic.Module.Course.Title, a.TopicId, topic.Title,
                 a.Title, a.Description, a.PassingScorePercent, a.TimeLimitMinutes,
-                a.QuestionCountToDraw, a.RandomizeQuestions, a.IsDiagnosticPlacement, a.Questions.Count,
+                a.QuestionCountToDraw, a.RandomizeQuestions, a.IsDiagnosticPlacement,
+                questionCounts.GetValueOrDefault(a.Id, 0),
                 a.Attempts.Count, graded.Count > 0 ? graded.Max(g => g.ScorePercent) : null,
                 graded.Any(g => g.Passed));
         }).ToList();

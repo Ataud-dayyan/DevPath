@@ -21,34 +21,33 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
     public async Task<ActionResult<List<AssessmentSummaryDto>>> GetAll(
         [FromQuery] Guid? courseId = null,
         [FromQuery] Guid? topicId = null,
+        [FromQuery] bool diagnosticOnly = false,
         CancellationToken ct = default)
     {
         var userId = User.GetUserId();
         var query = db.Assessments
             .AsNoTracking()
-            .Include(a => a.Course)
-            .Include(a => a.Topic).ThenInclude(t => t!.Module).ThenInclude(m => m.Course)
-            .Include(a => a.Questions)
-            .Include(a => a.Attempts.Where(at => at.UserId == userId))
             .Where(a =>
                 (a.Course != null && a.Course.UserId == userId) ||
                 (a.Topic != null && a.Topic.Module.Course.UserId == userId));
 
+        if (diagnosticOnly)
+            query = query.Where(a => a.IsDiagnosticPlacement);
         if (courseId.HasValue)
             query = query.Where(a => a.CourseId == courseId.Value || (a.Topic != null && a.Topic.Module.CourseId == courseId.Value));
         if (topicId.HasValue)
             query = query.Where(a => a.TopicId == topicId.Value);
 
-        var items = await query.OrderByDescending(a => a.CreatedAtUtc).ToListAsync(ct);
-        var result = items.Select(a =>
-        {
-            var graded = a.Attempts.Where(at => at.Status == AttemptStatus.Graded).ToList();
-            return new AssessmentSummaryDto(
+        // Lean SQL projection: counts questions & summarizes attempts inside Postgres without transferring 385+ full questions
+        var items = await query
+            .OrderByDescending(a => a.CreatedAtUtc)
+            .Select(a => new
+            {
                 a.Id,
-                a.CourseId ?? a.Topic?.Module.CourseId,
-                a.Course?.Title ?? a.Topic?.Module.Course.Title,
+                CourseId = a.CourseId ?? (a.Topic != null ? (Guid?)a.Topic.Module.CourseId : null),
+                CourseTitle = a.Course != null ? a.Course.Title : (a.Topic != null ? a.Topic.Module.Course.Title : null),
                 a.TopicId,
-                a.Topic?.Title,
+                TopicTitle = a.Topic != null ? a.Topic.Title : null,
                 a.Title,
                 a.Description,
                 a.PassingScorePercent,
@@ -56,11 +55,33 @@ public class AssessmentsController(DevPathDbContext db, CompetencyService compet
                 a.QuestionCountToDraw,
                 a.RandomizeQuestions,
                 a.IsDiagnosticPlacement,
-                a.Questions.Count,
-                a.Attempts.Count,
-                graded.Count > 0 ? Math.Round(graded.Max(g => g.ScorePercent), 1) : null,
-                graded.Any(g => g.Passed));
-        }).ToList();
+                QuestionCount = a.Questions.Count(),
+                AttemptCount = a.Attempts.Count(at => at.UserId == userId),
+                BestScore = a.Attempts
+                    .Where(at => at.UserId == userId && at.Status == AttemptStatus.Graded)
+                    .Select(at => (double?)at.ScorePercent)
+                    .Max(),
+                HasPassed = a.Attempts.Any(at => at.UserId == userId && at.Status == AttemptStatus.Graded && at.Passed)
+            })
+            .ToListAsync(ct);
+
+        var result = items.Select(a => new AssessmentSummaryDto(
+            a.Id,
+            a.CourseId,
+            a.CourseTitle,
+            a.TopicId,
+            a.TopicTitle,
+            a.Title,
+            a.Description,
+            a.PassingScorePercent,
+            a.TimeLimitMinutes,
+            a.QuestionCountToDraw,
+            a.RandomizeQuestions,
+            a.IsDiagnosticPlacement,
+            a.QuestionCount,
+            a.AttemptCount,
+            a.BestScore.HasValue ? Math.Round(a.BestScore.Value, 1) : null,
+            a.HasPassed)).ToList();
 
         return Ok(result);
     }

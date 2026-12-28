@@ -21,9 +21,28 @@ public class LearningPathsController(DevPathDbContext db) : ControllerBase
         var userId = User.GetUserId();
         var paths = await db.LearningPaths
             .AsNoTracking()
-            .Include(p => p.PathCourses).ThenInclude(pc => pc.Course).ThenInclude(c => c.Modules).ThenInclude(m => m.Topics)
             .Where(p => p.UserId == userId && (includeArchived || !p.IsArchived))
             .OrderByDescending(p => p.CreatedAtUtc)
+            .Select(p => new
+            {
+                p.Id,
+                p.Title,
+                p.Description,
+                p.TargetDiscipline,
+                p.EstimatedHours,
+                p.CompletionCriteria,
+                p.IsArchived,
+                p.CreatedAtUtc,
+                Courses = p.PathCourses.Select(pc => new
+                {
+                    pc.IsRequired,
+                    CourseStatus = pc.Course.Status,
+                    Modules = pc.Course.Modules.Select(m => new ModuleTopicLite(
+                        m.IsRequired,
+                        m.Topics.Select(t => new TopicLite(t.Id, t.IsRequired)).ToList()
+                    )).ToList()
+                }).ToList()
+            })
             .ToListAsync(ct);
 
         var comps = await db.TopicCompetencies
@@ -33,17 +52,17 @@ public class LearningPathsController(DevPathDbContext db) : ControllerBase
 
         var result = paths.Select(p =>
         {
-            var requiredLinks = p.PathCourses.Where(pc => pc.IsRequired).ToList();
-            var targetLinks = requiredLinks.Count > 0 ? requiredLinks : p.PathCourses.ToList();
+            var requiredLinks = p.Courses.Where(pc => pc.IsRequired).ToList();
+            var targetLinks = requiredLinks.Count > 0 ? requiredLinks : p.Courses;
 
-            var courseProgressList = targetLinks.Select(l => ComputeCourseProgress(l.Course, comps)).ToList();
+            var courseProgressList = targetLinks.Select(l => ComputeCourseProgress(l.CourseStatus, l.Modules, comps)).ToList();
             var avgProgress = courseProgressList.Count == 0 ? 0.0 : Math.Round(courseProgressList.Average(), 1);
             var completedRequired = requiredLinks.Count(l =>
-                l.Course.Status == CourseStatus.Completed || ComputeCourseProgress(l.Course, comps) >= 100.0);
+                l.CourseStatus == CourseStatus.Completed || ComputeCourseProgress(l.CourseStatus, l.Modules, comps) >= 100.0);
 
             return new LearningPathSummaryDto(
                 p.Id, p.Title, p.Description, p.TargetDiscipline, p.EstimatedHours, p.CompletionCriteria,
-                p.IsArchived, p.PathCourses.Count, requiredLinks.Count, completedRequired, avgProgress, p.CreatedAtUtc);
+                p.IsArchived, p.Courses.Count, requiredLinks.Count, completedRequired, avgProgress, p.CreatedAtUtc);
         }).ToList();
 
         return Ok(result);
@@ -55,9 +74,40 @@ public class LearningPathsController(DevPathDbContext db) : ControllerBase
         var userId = User.GetUserId();
         var path = await db.LearningPaths
             .AsNoTracking()
-            .Include(p => p.PathCourses).ThenInclude(pc => pc.Course).ThenInclude(c => c.Modules).ThenInclude(m => m.Topics)
-            .Include(p => p.PathCourses).ThenInclude(pc => pc.PrerequisiteCourse)
-            .FirstOrDefaultAsync(p => p.Id == id && p.UserId == userId, ct)
+            .Where(p => p.Id == id && p.UserId == userId)
+            .Select(p => new
+            {
+                p.Id,
+                p.Title,
+                p.Description,
+                p.TargetDiscipline,
+                p.EstimatedHours,
+                p.CompletionCriteria,
+                p.IsArchived,
+                p.CreatedAtUtc,
+                p.UpdatedAtUtc,
+                Courses = p.PathCourses
+                    .OrderBy(pc => pc.SortOrder)
+                    .Select(pc => new
+                    {
+                        pc.Id,
+                        pc.CourseId,
+                        CourseTitle = pc.Course.Title,
+                        CourseTechnology = pc.Course.Technology,
+                        CourseDifficulty = pc.Course.Difficulty,
+                        CourseStatus = pc.Course.Status,
+                        CourseEstimatedHours = pc.Course.EstimatedHours,
+                        pc.SortOrder,
+                        pc.IsRequired,
+                        pc.PrerequisiteCourseId,
+                        PrereqTitle = pc.PrerequisiteCourse != null ? pc.PrerequisiteCourse.Title : null,
+                        Modules = pc.Course.Modules.Select(m => new ModuleTopicLite(
+                            m.IsRequired,
+                            m.Topics.Select(t => new TopicLite(t.Id, t.IsRequired)).ToList()
+                        )).ToList()
+                    }).ToList()
+            })
+            .FirstOrDefaultAsync(ct)
             ?? throw new KeyNotFoundException("Learning path not found.");
 
         var comps = await db.TopicCompetencies
@@ -65,17 +115,16 @@ public class LearningPathsController(DevPathDbContext db) : ControllerBase
             .Where(tc => tc.UserId == userId)
             .ToDictionaryAsync(tc => tc.TopicId, ct);
 
-        var items = path.PathCourses
-            .OrderBy(pc => pc.SortOrder)
+        var items = path.Courses
             .Select(pc =>
             {
-                var topics = pc.Course.Modules.SelectMany(m => m.Topics).ToList();
+                var topics = pc.Modules.SelectMany(m => m.Topics).ToList();
                 var mastered = topics.Count(t => comps.TryGetValue(t.Id, out var c) && c.EffectiveStage == CompetencyStage.Mastered);
-                var progress = ComputeCourseProgress(pc.Course, comps);
+                var progress = ComputeCourseProgress(pc.CourseStatus, pc.Modules, comps);
                 return new LearningPathCourseItemDto(
-                    pc.Id, pc.CourseId, pc.Course.Title, pc.Course.Technology, pc.Course.Difficulty,
-                    pc.Course.Status, pc.Course.EstimatedHours, pc.SortOrder, pc.IsRequired,
-                    pc.PrerequisiteCourseId, pc.PrerequisiteCourse?.Title, progress, mastered, topics.Count);
+                    pc.Id, pc.CourseId, pc.CourseTitle, pc.CourseTechnology, pc.CourseDifficulty,
+                    pc.CourseStatus, pc.CourseEstimatedHours, pc.SortOrder, pc.IsRequired,
+                    pc.PrerequisiteCourseId, pc.PrereqTitle, progress, mastered, topics.Count);
             }).ToList();
 
         var requiredItems = items.Where(i => i.IsRequired).ToList();
@@ -218,13 +267,23 @@ public class LearningPathsController(DevPathDbContext db) : ControllerBase
         return NoContent();
     }
 
-    internal static double ComputeCourseProgress(Course course, Dictionary<Guid, TopicCompetency> comps)
+    internal record TopicLite(Guid Id, bool IsRequired);
+    internal record ModuleTopicLite(bool IsRequired, List<TopicLite> Topics);
+
+    internal static double ComputeCourseProgress(Course course, Dictionary<Guid, TopicCompetency> comps) =>
+        ComputeCourseProgress(
+            course.Status,
+            course.Modules.Select(m => new ModuleTopicLite(m.IsRequired, m.Topics.Select(t => new TopicLite(t.Id, t.IsRequired)).ToList())),
+            comps);
+
+    internal static double ComputeCourseProgress(CourseStatus status, IEnumerable<ModuleTopicLite> modules, Dictionary<Guid, TopicCompetency> comps)
     {
-        var requiredModules = course.Modules.Where(m => m.IsRequired).ToList();
-        var targetModules = requiredModules.Count > 0 ? requiredModules : course.Modules.ToList();
+        var modList = modules.ToList();
+        var requiredModules = modList.Where(m => m.IsRequired).ToList();
+        var targetModules = requiredModules.Count > 0 ? requiredModules : modList;
         var topics = targetModules.SelectMany(m => m.Topics).Where(t => t.IsRequired).ToList();
         if (topics.Count == 0) topics = targetModules.SelectMany(m => m.Topics).ToList();
-        if (topics.Count == 0) return course.Status == CourseStatus.Completed ? 100.0 : 0.0;
+        if (topics.Count == 0) return status == CourseStatus.Completed ? 100.0 : 0.0;
 
         double sum = 0;
         foreach (var topic in topics)
