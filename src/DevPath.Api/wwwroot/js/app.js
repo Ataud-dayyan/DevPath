@@ -1,10 +1,10 @@
-import { api } from './api.js?v=18';
-import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=18';
-import { renderHome, renderProgressHub } from './views/dashboard.js?v=18';
-import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=18';
-import { renderPracticeHub } from './views/assessments.js?v=18';
-import { renderSettings } from './views/productivity.js?v=18';
-import { startAuthCanvas, stopAuthCanvas, setAuthCanvasTheme } from './auth-bg.js?v=18';
+import { api } from './api.js?v=19';
+import { THEMES, normalizeThemeId, esc, toast, openModal, closeModal, formatMinutes, renderSkeletons, bindCopyButtons } from './utils.js?v=19';
+import { renderHome, renderProgressHub } from './views/dashboard.js?v=19';
+import { renderCatalogHub, renderLearnClassroom } from './views/curriculum.js?v=19';
+import { renderPracticeHub } from './views/assessments.js?v=19';
+import { renderSettings } from './views/productivity.js?v=19';
+import { startAuthCanvas, stopAuthCanvas, setAuthCanvasTheme } from './auth-bg.js?v=19';
 
 const state = {
   user: null,

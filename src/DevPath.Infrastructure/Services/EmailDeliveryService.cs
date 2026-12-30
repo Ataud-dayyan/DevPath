@@ -210,23 +210,26 @@ public sealed class EmailDeliveryService(
         return $"""
         <!DOCTYPE html>
         <html lang="en">
-        <body style="margin:0;padding:32px 16px;background-color:#f7f6f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#141413;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e0d8;border-radius:8px;">
+        <body style="margin:0;padding:32px 16px;background-color:#f7f6f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#0f172a;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-top:3px solid #5b9cf6;border-radius:8px;">
             <tr>
               <td style="padding:28px 32px;">
-                <h1 style="margin:0 0 12px;font-size:20px;font-weight:600;letter-spacing:-0.02em;color:#141413;">Confirm your sign-in to DAYRO Academy</h1>
-                <p style="margin:0 0 22px;font-size:14.5px;line-height:1.6;color:#4a4945;">
+                <div style="margin:0 0 18px;font-size:13px;letter-spacing:0.08em;color:#0f172a;">
+                  <strong style="font-weight:800;">DAYRO</strong> <span style="font-weight:400;color:#475569;">ACADEMY</span>
+                </div>
+                <h1 style="margin:0 0 12px;font-size:20px;font-weight:600;letter-spacing:-0.02em;color:#0f172a;">Confirm your sign-in</h1>
+                <p style="margin:0 0 22px;font-size:14.5px;line-height:1.6;color:#475569;">
                   Click the button below to verify your email address and open your learning workspace. No password needed.
                 </p>
-                <a href="{safeUrl}" style="display:inline-block;padding:11px 22px;background-color:#141413;color:#f7f6f2;text-decoration:none;border-radius:6px;font-size:14px;font-weight:600;">
+                <a href="{safeUrl}" style="display:inline-block;padding:11px 22px;background-color:#0f172a;color:#ffffff;text-decoration:none;border-radius:6px;font-size:14px;font-weight:600;">
                   Confirm &amp; Sign In &rarr;
                 </a>
-                <p style="margin:22px 0 8px;font-size:12.5px;line-height:1.5;color:#62605b;">
+                <p style="margin:22px 0 8px;font-size:12.5px;line-height:1.5;color:#64748b;">
                   This single-use link expires in <strong>{expiresInMinutes} minutes</strong>. If the button doesn't open, paste this link into your browser:
                 </p>
-                <p style="margin:0 0 20px;font-size:12px;word-break:break-all;color:#1d4ed8;">{safeUrl}</p>
-                <hr style="border:none;border-top:1px solid #e7e5de;margin:20px 0 14px;" />
-                <p style="margin:0;font-size:11.5px;color:#8a877f;">
+                <p style="margin:0 0 20px;font-size:12px;word-break:break-all;color:#2563eb;">{safeUrl}</p>
+                <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0 14px;" />
+                <p style="margin:0;font-size:11.5px;color:#94a3b8;">
                   If you didn't request this email, you can safely ignore it.
                 </p>
               </td>

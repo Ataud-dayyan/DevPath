@@ -451,9 +451,16 @@ select.theme-select:focus { outline: none; border-color: var(--accent); }
   border-top: 1px solid var(--border); text-align: center;
 }
 
-/* Brand Lockup — Matches DAYRO Portal Monogram */
-.brand-lockup { display: flex; align-items: center; gap: 0.7rem; }
+/* Brand Lockup — DAYRO Ecosystem Monogram */
+.brand-lockup { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
 .brand-lockup.compact { margin-bottom: 0; }
+.brand-logo-img {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: block; object-fit: cover; flex-shrink: 0;
+  border: 1px solid var(--border);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.brand-lockup:hover .brand-logo-img { transform: scale(1.04); }
 .brand-mark {
   width: 28px; height: 28px; border-radius: var(--radius-sm);
   background: var(--text); color: var(--bg);
@@ -466,7 +473,12 @@ select.theme-select:focus { outline: none; border-color: var(--accent); }
   letter-spacing: 0.1em; text-transform: uppercase;
   color: var(--muted); line-height: 1.1;
 }
-.brand-name { display: block; font-size: 14px; font-weight: 650; line-height: 1.2; letter-spacing: -0.015em; }
+.brand-name {
+  display: block; font-size: 13.5px; font-weight: 600; line-height: 1.2;
+  letter-spacing: 0.045em; color: var(--text);
+}
+.brand-name strong { font-weight: 750; }
+.brand-name-light { font-weight: 350; opacity: 0.88; }
 .brand-sub { display: block; font-size: 11px; line-height: 1.25; }
 
 /* Application Shell */

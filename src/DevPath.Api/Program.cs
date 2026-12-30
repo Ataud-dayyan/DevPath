@@ -201,7 +201,8 @@ app.UseStaticFiles(new StaticFileOptions
         else if (hasVersionQuery && (
             path.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
             path.EndsWith(".css", StringComparison.OrdinalIgnoreCase) ||
-            path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase)))
+            path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ||
+            path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)))
         {
             // Cache-busted (?v=XX) static assets can be cached aggressively by the browser
             ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
